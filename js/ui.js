@@ -20,7 +20,7 @@ function modal(html, lock) { $('#modalBody').innerHTML = html; $('#modal').hidde
 function closeModal() { $('#modal').hidden = true; UI.modalLock = false; }
 const crewById = id => S.crew.find(c => c.id === id) || (S.bar || []).find(c => c.id === id) || (UI.talkHero && UI.talkHero.id === id ? UI.talkHero : null);
 function drawPortraits(root) { root.querySelectorAll('canvas[data-pt]').forEach(cv => { const c = cv.dataset.pt === 'hero' ? UI.talkHero : crewById(cv.dataset.pt); if (c) Dr.portrait(cv, c); }); }
-const pt = (c, s) => `<canvas width="${s || 96}" height="${s || 96}" data-pt="${c.id}"></canvas>`;
+const pt = (c, s) => `<canvas width="${s || 40}" height="${s || 40}" data-pt="${c.id}"></canvas>`;   // 像素風：小畫布放大
 const repTxt = (f, n) => `<span style="color:${D.FAC[f].c}">${fn(f)} ${n > 0 ? '+' : ''}${n}</span>`;
 
 // ---------------- 上方列、按鈕 ----------------
@@ -114,14 +114,15 @@ function pYard() {
     list = (UI.tab === 'wpn' ? `<p class="muted small">${t('每種武器只能裝一門，只要載重允許，可以裝很多種。飛彈＝射程遠、射速慢、命中超高；主炮＝射程中、射速中、命中高；副炮＝輕、射速快、命中中低、傷害低（還能打碎隕石）。')}</p>` : '')
       + ids.map(id => partRow(id, 'yard')).join('') + `<p class="muted small">${t('更多零件請到「當地商圈」購買；各陣營的星港賣自家零件，需要足夠的聲望。')}</p>`;
   }
-  return `<div class="yard"><div><canvas class="pv" id="shipPv" width="960" height="540"></canvas><div class="card" style="margin-top:10px">${statsBox(st)}</div></div>
+  return `<div class="yard"><div><canvas class="pv" id="shipPv" width="320" height="180"></canvas><div class="card" style="margin-top:10px">${statsBox(st)}</div></div>
     <div><div class="tabs">${tabs.map(k => `<button data-ytab="${k}" class="${UI.tab === k ? 'on' : ''}">${k === 'look' ? '🎨 ' + t('外觀') : t(D.SLOT_N[k])}</button>`).join('')}</div>${list}</div></div>`;
 }
 function drawPreview(time) {
   const cv = $('#shipPv'); if (!cv) return;
   const ctx = cv.getContext('2d'), W = cv.width, H = cv.height;
-  Dr.space(ctx, W, H, time * 40, '#0b1030', { grid: true });
-  ctx.save(); ctx.translate(W * 0.52, H * 0.5 + Math.sin(time * 2) * 6); ctx.scale(1.55, 1.55); Dr.ship(ctx, S.ship, S.look, time); ctx.restore();
+  Dr.space(ctx, W, H, time * 10, '#0b1a22', { city: true, t: time });
+  const k = W / 960 * 1.55;
+  ctx.save(); ctx.translate(Math.round(W * 0.52), Math.round(H * 0.46 + Math.sin(time * 2) * 2)); ctx.scale(k, k); Dr.ship(ctx, S.ship, S.look, time); ctx.restore();
 }
 
 // ---------------- 船員 ----------------
@@ -157,7 +158,7 @@ function talk(id) {
   const extra = D.CREW_STORY_TALK[Math.min(S.story, D.CREW_STORY_TALK.length - 1)] || [];
   if (!c.me && extra.length && Math.random() < 0.5) lines = extra;
   const line = sim.pick(lines);
-  modal(`<div class="story"><div class="who">${pt(c, 128)}<b>${esc(cname(c))}</b><span class="muted small">${t(D.ROLE_N[c.role])}</span></div><p class="line">${esc(t(line))}</p><div class="brow"><button data-talk="${c.id}">💬 ${t('再聊一句')}</button><button class="primary" data-close>${t('關閉')}</button></div></div>`);
+  modal(`<div class="story"><div class="who">${pt(c, 40)}<b>${esc(cname(c))}</b><span class="muted small">${t(D.ROLE_N[c.role])}</span></div><p class="line">${esc(t(line))}</p><div class="brow"><button data-talk="${c.id}">💬 ${t('再聊一句')}</button><button class="primary" data-close>${t('關閉')}</button></div></div>`);
 }
 
 // ---------------- 星際地圖 ----------------
@@ -489,29 +490,35 @@ function onInput(e) {
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'nameInput') submitName(); if (e.key === 'Escape' && UI.panel && $('#modal').hidden) closePanel(); });
 
 // ---------------- 主迴圈 ----------------
-const cv = $('#cv'), ctx = cv.getContext('2d');
-let W = 0, H = 0, dpr = 1;
-function resize() { dpr = Math.min(2, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; }
+const cv = $('#cv'), ctx = cv.getContext('2d'), cvt = $('#cvt'), tctx = cvt.getContext('2d');
+let W = 0, H = 0, dpr = 1, PX = 3, LW = 0, LH = 0;
+function resize() {
+  dpr = Math.min(2, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight;
+  PX = W >= 1000 ? 3 : W >= 600 ? 3 : 2;
+  LW = Math.ceil(W / PX); LH = Math.ceil(H / PX); cv.width = LW; cv.height = LH;
+  cvt.width = W * dpr; cvt.height = H * dpr;
+}
 let last = performance.now(), time = 0, secT = 0, stockT = 0, saveT = 0, scroll = 0;
 function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000); last = now; time += dt;
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;
+  tctx.setTransform(dpr, 0, 0, dpr, 0, 0); tctx.clearRect(0, 0, W, H);
   const R = UI.R;
   if (R) {
     let rem = dt * UI.speed;
     if ($('#modal').hidden) while (rem > 1e-6 && !R.result) { const h = Math.min(0.05, rem); sim.step(R, h); rem -= h; }
     R.lastDt = dt * UI.speed;
-    Dr.run(ctx, W, H, R, S, time);
+    Dr.run(ctx, LW, LH, R, S, time, { c: tctx, s: PX });
     runHud();
     if (R.result && !R.ended) { R.ended = 1; setTimeout(endRun, 900); }
   } else {
     const w = UI.warp;
     if (w) { w.t += dt; if (w.t > 1.6) { S.station = w.to; S.missionsAt = ''; UI.warp = null; UI.mapSel = null; save(); topbar(); toast(t('抵達 {n}', { n: t(D.ST[S.station].n) }), 'good'); } }
     scroll += dt * (w ? 2400 : 60);
-    Dr.space(ctx, W, H, scroll, '#0b1030', { warp: w ? Math.min(1, w.t) * 30 : 0, streak: !!w });
-    if (!w) Dr.station(ctx, W, H, D.ST[S.station], time);
-    const k = Math.min(W / 900, H / 600) * 1.1;
-    ctx.save(); ctx.translate(W * (w ? 0.5 + w.t * 0.3 : 0.47), H * 0.52 + Math.sin(time * 1.6) * 6 * k); ctx.scale(k, k); Dr.ship(ctx, S.ship, S.look, time, { flame: w ? 2 : 0.8 }); ctx.restore();
+    if (!w) { Dr.space(ctx, LW, LH, scroll * 0.3, '#0b1a22', { city: false }); Dr.station(ctx, LW, LH, D.ST[S.station], time); Dr.city(ctx, LW, LH, scroll, time); }
+    else Dr.space(ctx, LW, LH, scroll, '#0b1a22', { warp: Math.min(1, w.t) * 30, streak: true });
+    const k = Math.min(LW / 900, LH / 600) * 1.25;
+    ctx.save(); ctx.translate(Math.round(LW * (w ? 0.5 + w.t * 0.3 : 0.45)), Math.round(LH * 0.47 + Math.sin(time * 1.6) * 2)); ctx.scale(k, k); Dr.ship(ctx, S.ship, S.look, time, { flame: w ? 2 : 0.8 }); ctx.restore();
     if (UI.panel === 'yard') drawPreview(time);
   }
   // 每秒：艦隊收入、刷新計時

@@ -3,6 +3,7 @@ window.G = window.G || {};
 (function () {
 const G = window.G, D = G.D;
 const Dr = G.draw = {};
+Dr.GL = 0.25;   // 像素風：低解析度畫布，光暈縮小
 const P = id => D.PARTS[id] || {};
 const TAU = Math.PI * 2;
 function poly(ctx, pts) { ctx.beginPath(); pts.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); ctx.closePath(); }
@@ -12,7 +13,7 @@ function shade(hex, k) { // k>0 變亮、k<0 變暗
   return `rgb(${f(r)},${f(g)},${f(b)})`;
 }
 Dr.shade = shade;
-function glowStroke(ctx, color, w, blur) { ctx.strokeStyle = color; ctx.lineWidth = w; ctx.shadowColor = color; ctx.shadowBlur = blur; ctx.stroke(); ctx.shadowBlur = 0; }
+function glowStroke(ctx, color, w, blur) { ctx.strokeStyle = color; ctx.lineWidth = w; ctx.shadowColor = color; ctx.shadowBlur = blur * Dr.GL; ctx.stroke(); ctx.shadowBlur = 0; }
 
 // ---------------- 飛船紙娃娃（船頭朝右，原點在船身中心）----------------
 const HULL = [
@@ -69,19 +70,27 @@ Dr.ship = function (ctx, ship, look, t, o) {
     }
   }
   // 主船身
-  const g = ctx.createLinearGradient(0, H.top, 0, H.bot);
-  g.addColorStop(0, shade(base, 0.22)); g.addColorStop(0.5, base); g.addColorStop(1, shade(base, -0.4));
-  if (hp.v === 2) { g.addColorStop(0, '#fff2b0'); g.addColorStop(0.5, '#c9a227'); g.addColorStop(1, '#5a4410'); }
-  poly(ctx, H.pts); ctx.fillStyle = g; ctx.fill();
-  ctx.strokeStyle = shade(base, -0.5); ctx.lineWidth = 2; ctx.stroke();
-  // 細節：鉚釘／裝甲板／窗
+  // 像素風：平塗色帶（上緣受光、下緣陰影）＋裝甲板接縫，參考 Quasimorph 的船
+  const hb = hp.v === 2 ? '#b8932a' : base, hh = H.bot - H.top;
+  poly(ctx, H.pts); ctx.fillStyle = hb; ctx.fill();
+  ctx.strokeStyle = '#05080a'; ctx.lineWidth = 3; ctx.stroke();
   ctx.save(); poly(ctx, H.pts); ctx.clip();
+  ctx.fillStyle = shade(hb, 0.3); ctx.fillRect(H.rear - 5, H.top - 6, 230, 6 + hh * 0.16);
+  ctx.fillStyle = shade(hb, 0.13); ctx.fillRect(H.rear - 5, H.top + hh * 0.16, 230, hh * 0.14);
+  ctx.fillStyle = shade(hb, -0.34); ctx.fillRect(H.rear - 5, H.bot - hh * 0.26, 230, hh * 0.32);
+  ctx.strokeStyle = shade(hb, -0.5); ctx.lineWidth = 1.6; ctx.beginPath();
+  for (let x = H.rear + 24; x < H.front - 12; x += 26) { ctx.moveTo(x, H.top); ctx.lineTo(x, H.bot); }
+  ctx.moveTo(H.rear, H.top + hh * 0.3); ctx.lineTo(H.front, H.top + hh * 0.3);
+  ctx.moveTo(H.rear, H.bot - hh * 0.26); ctx.lineTo(H.front, H.bot - hh * 0.26); ctx.stroke();
+  ctx.fillStyle = trim; ctx.fillRect(H.rear + 28, H.bot - hh * 0.24, 74, 3.5);          // 警示色帶
+  ctx.fillStyle = '#05080a'; for (let x = H.rear + 30; x < H.rear + 100; x += 8) ctx.fillRect(x, H.bot - hh * 0.24, 3, 3.5);
+  ctx.fillStyle = '#d8e6e3'; [[H.rear + 52, H.top + 7], [12, H.bot - 12], [H.rear + 128, mid + 3]].forEach(([x, y]) => { ctx.fillRect(x - 3, y - 3, 7, 7); ctx.fillStyle = '#05080a'; ctx.fillRect(x - 1, y - 1, 3, 3); ctx.fillStyle = '#d8e6e3'; });
   ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 1;
   if (hp.v === 0) { ctx.fillStyle = 'rgba(0,0,0,.35)'; for (let x = H.rear + 10; x < 80; x += 16) { ctx.fillRect(x, H.top + 4, 2, 2); ctx.fillRect(x, H.bot - 6, 2, 2); } }
   if (hp.v === 3) { ctx.beginPath(); for (let x = H.rear + 30; x < 80; x += 28) { ctx.moveTo(x, H.top); ctx.lineTo(x, H.bot); } ctx.stroke(); }
   if (hp.v === 4) { ctx.beginPath(); ctx.moveTo(H.rear, mid + 8); ctx.lineTo(90, mid + 8); ctx.stroke(); }
   // 舷窗
-  ctx.fillStyle = trim; ctx.shadowColor = trim; ctx.shadowBlur = 6;
+  ctx.fillStyle = trim; ctx.shadowColor = trim; ctx.shadowBlur = 6 * Dr.GL;
   for (let x = -30; x < 50; x += 14) { ctx.beginPath(); ctx.arc(x, mid - 4, 2.2, 0, TAU); ctx.fill(); }
   ctx.shadowBlur = 0;
   // 霓虹條紋
@@ -92,7 +101,7 @@ Dr.ship = function (ctx, ship, look, t, o) {
   }
   // 陣營徽章
   if (L.decal && D.FAC[L.decal]) {
-    ctx.save(); ctx.translate(-92, mid - 13); ctx.scale(0.42, 0.42); ctx.fillStyle = D.FAC[L.decal].c; ctx.globalAlpha = 0.9; ctx.shadowColor = D.FAC[L.decal].c; ctx.shadowBlur = 10; ctx.fill(new Path2D(D.FAC[L.decal].logo), 'evenodd'); ctx.restore();
+    ctx.save(); ctx.translate(-92, mid - 13); ctx.scale(0.42, 0.42); ctx.fillStyle = D.FAC[L.decal].c; ctx.globalAlpha = 0.9; ctx.shadowColor = D.FAC[L.decal].c; ctx.shadowBlur = 10 * Dr.GL; ctx.fill(new Path2D(D.FAC[L.decal].logo), 'evenodd'); ctx.restore();
   }
   ctx.restore();
   // 霓虹邊線
@@ -184,7 +193,7 @@ Dr.turret = function (ctx, t, s) {
 Dr.rock = function (ctx, r, rot) {
   ctx.save(); ctx.rotate(rot); ctx.beginPath();
   for (let i = 0; i < 9; i++) { const a = i / 9 * TAU, rr = r * (0.75 + ((i * 37) % 10) / 30); ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); }
-  ctx.closePath(); ctx.fillStyle = '#4a3f33'; ctx.fill(); ctx.strokeStyle = '#ff9d4d'; ctx.lineWidth = 1.2; ctx.shadowColor = '#ff6b3d'; ctx.shadowBlur = 6; ctx.stroke(); ctx.shadowBlur = 0; ctx.restore();
+  ctx.closePath(); ctx.fillStyle = '#4a3f33'; ctx.fill(); ctx.strokeStyle = '#ff9d4d'; ctx.lineWidth = 1.2; ctx.shadowColor = '#ff6b3d'; ctx.shadowBlur = 6 * Dr.GL; ctx.stroke(); ctx.shadowBlur = 0; ctx.restore();
 };
 
 // ---------------- 船員大頭照 ----------------
@@ -217,8 +226,8 @@ Dr.portrait = function (cv, c) {
   ctx.fillStyle = '#10131c'; ctx.beginPath(); ctx.ellipse(42, 50, 2.6, 3, 0, 0, TAU); ctx.ellipse(58, 50, 2.6, 3, 0, 0, TAU); ctx.fill();
   ctx.fillStyle = eye; ctx.beginPath(); ctx.arc(42.6, 49.4, 1, 0, TAU); ctx.arc(58.6, 49.4, 1, 0, TAU); ctx.fill();
   // 義體
-  if (L.cy === 1) { ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(32, 45, 36, 9); ctx.globalAlpha = 0.85; ctx.fillStyle = eye; ctx.shadowColor = eye; ctx.shadowBlur = 10; ctx.fillRect(33, 47, 34, 4); ctx.shadowBlur = 0; ctx.globalAlpha = 1; }
-  if (L.cy === 2) { ctx.beginPath(); ctx.arc(58, 50, 5, 0, TAU); ctx.fillStyle = '#222'; ctx.fill(); ctx.beginPath(); ctx.arc(58, 50, 2.2, 0, TAU); ctx.fillStyle = '#ff2b4a'; ctx.shadowColor = '#ff2b4a'; ctx.shadowBlur = 8; ctx.fill(); ctx.shadowBlur = 0; ctx.strokeStyle = '#8890a8'; ctx.beginPath(); ctx.moveTo(63, 50); ctx.lineTo(69, 47); ctx.moveTo(58, 55); ctx.lineTo(60, 62); ctx.stroke(); }
+  if (L.cy === 1) { ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(32, 45, 36, 9); ctx.globalAlpha = 0.85; ctx.fillStyle = eye; ctx.shadowColor = eye; ctx.shadowBlur = 10 * Dr.GL; ctx.fillRect(33, 47, 34, 4); ctx.shadowBlur = 0; ctx.globalAlpha = 1; }
+  if (L.cy === 2) { ctx.beginPath(); ctx.arc(58, 50, 5, 0, TAU); ctx.fillStyle = '#222'; ctx.fill(); ctx.beginPath(); ctx.arc(58, 50, 2.2, 0, TAU); ctx.fillStyle = '#ff2b4a'; ctx.shadowColor = '#ff2b4a'; ctx.shadowBlur = 8 * Dr.GL; ctx.fill(); ctx.shadowBlur = 0; ctx.strokeStyle = '#8890a8'; ctx.beginPath(); ctx.moveTo(63, 50); ctx.lineTo(69, 47); ctx.moveTo(58, 55); ctx.lineTo(60, 62); ctx.stroke(); }
   if (L.cy === 3) { ctx.fillStyle = '#1b1f2a'; ctx.beginPath(); ctx.moveTo(32, 56); ctx.lineTo(68, 56); ctx.lineTo(62, 70); ctx.lineTo(38, 70); ctx.fill(); ctx.strokeStyle = eye; ctx.lineWidth = 1; ctx.beginPath(); for (let k = 0; k < 4; k++) { ctx.moveTo(40 + k * 6, 60); ctx.lineTo(40 + k * 6, 67); } ctx.stroke(); }
   if (L.cy === 4) { ctx.fillStyle = '#0d0d0d'; ctx.fillRect(30, 44, 40, 10); ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.fillRect(30, 45, 40, 2); }
   if (L.cy !== 3) { ctx.strokeStyle = shade(skin, -0.45); ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(45, 62); ctx.quadraticCurveTo(50, 64, 55, 62); ctx.stroke(); }
@@ -243,40 +252,105 @@ Dr.space = function (ctx, W, H, scroll, tint, o) {
   STARS.forEach(s => {
     const x = (((s.x * W - scroll * s.z) % W) + W) % W, y = s.y * H;
     ctx.fillStyle = s.c; ctx.globalAlpha = 0.35 + s.z * 0.6;
-    if (s.z === 1 && o.warp) ctx.fillRect(x, y, Math.min(80, o.warp * 3), 1.2); else ctx.fillRect(x, y, s.r * (o.streak ? 1 + s.z * 4 : 1), s.r);
+    if (s.z === 1 && o.warp) ctx.fillRect(Math.floor(x), Math.floor(y), Math.min(60, o.warp * 2), 1); else ctx.fillRect(Math.floor(x), Math.floor(y), o.streak && s.z === 1 ? 3 : 1, 1);
   });
   ctx.globalAlpha = 1;
-  // 地平線霓虹網格（合成波）
-  if (o.grid !== false) {
-    const hy = H * 0.78; ctx.save(); ctx.globalAlpha = 0.35;
-    const lg = ctx.createLinearGradient(0, hy, 0, H); lg.addColorStop(0, 'rgba(255,43,214,0)'); lg.addColorStop(1, 'rgba(255,43,214,.25)'); ctx.fillStyle = lg; ctx.fillRect(0, hy, W, H - hy);
-    ctx.strokeStyle = '#ff2bd6'; ctx.lineWidth = 1; ctx.beginPath();
-    for (let i = 0; i < 9; i++) { const k = ((i + (scroll * 0.01) % 1) / 9); const y = hy + Math.pow(k, 2) * (H - hy); ctx.moveTo(0, y); ctx.lineTo(W, y); }
-    for (let i = -12; i <= 12; i++) { ctx.moveTo(W / 2 + i * 30, hy); ctx.lineTo(W / 2 + i * 200 - ((scroll * 0.5) % 200), H); }
-    ctx.stroke(); ctx.restore();
-  }
+  if (o.city) Dr.city(ctx, W, H, scroll, o.t || 0);
 };
 // 主畫面遠景：星港剪影（陣營色）
 Dr.station = function (ctx, W, H, st, t) {
-  const f = st.fac && D.FAC[st.fac], c = f ? f.c : '#00f0ff';
-  const x = W * 0.82, y = H * 0.3, r = Math.min(W, H) * 0.16;
-  ctx.save(); ctx.globalAlpha = 0.85;
-  const pg = ctx.createRadialGradient(x - r * 0.3, y - r * 0.3, r * 0.1, x, y, r); pg.addColorStop(0, shade(c, -0.3)); pg.addColorStop(1, '#05060d');
-  ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fillStyle = pg; ctx.fill(); glowStroke(ctx, c, 1.5, 20);
-  ctx.beginPath(); ctx.ellipse(x, y, r * 1.6, r * 0.32, -0.25, 0, TAU); glowStroke(ctx, c, 1.2, 12);
-  // 繞行的小燈
-  for (let i = 0; i < 6; i++) { const a = t * 0.3 + i; ctx.fillStyle = c; ctx.fillRect(x + Math.cos(a) * r * 1.6 * Math.cos(-0.25) - 1, y + Math.sin(a) * r * 0.32 + Math.cos(a) * r * 1.6 * Math.sin(-0.25) - 1, 2.5, 2.5); }
-  if (f) { ctx.save(); ctx.translate(x - r * 0.45, y - r * 0.45); ctx.scale(r * 0.9 / 64, r * 0.9 / 64); ctx.fillStyle = c; ctx.globalAlpha = 0.5; ctx.fill(new Path2D(f.logo), 'evenodd'); ctx.restore(); }
-  ctx.restore();
+  const f = st.fac && D.FAC[st.fac], c = f ? f.c : '#2fe6ff';
+  Dr.moon(ctx, W * 0.8, H * 0.3, Math.min(W, H) * 0.17, c, f && f.logo, t);
 };
 
+
+// 像素 cyberpunk 城市天際線（主畫面下方；兩層視差，窗戶、霓虹招牌、天線紅燈）
+function mulberry(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const WIN = ['#ff9a3c', '#2fe6ff', '#ff4fd8', '#ffd23f', '#7cff4f'];
+function makeLayer(seed, n, hmin, hmax, wmin, wmax) {
+  const r = mulberry(seed), out = []; let x = 0;
+  while (out.length < n) {
+    const w = Math.round(wmin + r() * (wmax - wmin)), h = hmin + r() * (hmax - hmin);
+    const wins = []; for (let k = 0; k < 60; k++) wins.push([r(), r(), r() < 0.45, Math.floor(r() * WIN.length), r()]);
+    out.push({ x, w, h, wins, sign: r() < 0.35 ? { c: WIN[Math.floor(r() * 3)], y: r() * 0.4, w: 0.4 + r() * 0.5, v: r() < 0.5 } : null, ant: r() < 0.3, roof: Math.floor(r() * 3) });
+    x += w + Math.round(r() * 3);
+  }
+  return { list: out, total: x };
+}
+const CITY = [makeLayer(7, 40, 0.18, 0.42, 10, 26), makeLayer(21, 34, 0.12, 0.34, 14, 34)];
+Dr.city = function (ctx, W, H, scroll, t) {
+  const base = H;
+  // 地平線霧光
+  const fog = ctx.createLinearGradient(0, H * 0.55, 0, H); fog.addColorStop(0, 'rgba(20,90,90,0)'); fog.addColorStop(1, 'rgba(30,140,130,.35)');
+  ctx.fillStyle = fog; ctx.fillRect(0, H * 0.55, W, H * 0.45);
+  CITY.forEach((L, li) => {
+    const sp = li ? 0.05 : 0.02, scale = H / 240, off = ((scroll * sp) % L.total + L.total) % L.total;
+    const facade = li ? '#0e2a2e' : '#0a1d22', edge = li ? '#1d4a4c' : '#123236';
+    for (let rep = -1; rep <= Math.ceil(W / L.total) + 1; rep++) L.list.forEach(b => {
+      const x = Math.floor(b.x - off + rep * L.total), w = b.w, h = Math.floor(b.h * H * (li ? 1 : 1.25)), y = base - h;
+      if (x > W || x + w < 0) return;
+      ctx.fillStyle = facade; ctx.fillRect(x, y, w, h);
+      ctx.fillStyle = edge; ctx.fillRect(x, y, w, 1); ctx.fillRect(x, y, 1, h);
+      if (b.roof === 1) { ctx.fillStyle = facade; ctx.fillRect(x + 2, y - 3, Math.max(3, w - 6), 3); }
+      if (b.ant) { ctx.fillStyle = edge; ctx.fillRect(x + (w >> 1), y - 8, 1, 8); if (Math.sin(t * 3 + b.x) > 0) { ctx.fillStyle = '#ff3b3b'; ctx.fillRect(x + (w >> 1), y - 9, 1, 1); } }
+      // 窗戶
+      const cols = Math.max(1, Math.floor((w - 2) / 3)), rows = Math.max(1, Math.floor((h - 4) / (li ? 4 : 3)));
+      b.wins.forEach(([u, v, on, c, bl]) => {
+        if (!on) return;
+        const cx = x + 2 + Math.floor(u * cols) * 3, cy = y + 3 + Math.floor(v * rows) * (li ? 4 : 3);
+        if (cy > base - 2) return;
+        ctx.fillStyle = WIN[c]; ctx.globalAlpha = (li ? 0.85 : 0.45) * (bl > 0.92 ? 0.5 + 0.5 * Math.sin(t * 4 + bl * 50) : 1);
+        ctx.fillRect(cx, cy, li ? 2 : 1, 1);
+      });
+      ctx.globalAlpha = 1;
+      // 霓虹招牌
+      if (b.sign && li) {
+        const s = b.sign;
+        if (s.v) { const sh = Math.floor(h * 0.3), sx = x + w - 3; ctx.fillStyle = s.c; ctx.shadowColor = s.c; ctx.shadowBlur = 3; ctx.fillRect(sx, y + Math.floor(h * s.y) + 2, 2, sh); for (let k = 2; k < sh; k += 3) { ctx.fillStyle = '#05080a'; ctx.fillRect(sx, y + Math.floor(h * s.y) + 2 + k, 2, 1); } }
+        else { const sw = Math.max(4, Math.floor(w * s.w)), sy = y + Math.floor(h * s.y) + 3; ctx.fillStyle = s.c; ctx.shadowColor = s.c; ctx.shadowBlur = 3; ctx.fillRect(x + 1, sy, sw, 3); ctx.fillStyle = '#05080a'; ctx.fillRect(x + 2, sy + 1, sw - 2, 1); }
+        ctx.shadowBlur = 0;
+      }
+    });
+  });
+};
+// 像素月球（主畫面右上，星港所在的星球；陣營色光環＋LOGO）
+Dr.moon = function (ctx, x, y, r, c, logo, t) {
+  x = Math.floor(x); y = Math.floor(y); r = Math.floor(r);
+  ctx.save(); ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.clip();
+  ctx.fillStyle = '#8b9296'; ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  ctx.fillStyle = '#a9b0b3'; ctx.beginPath(); ctx.arc(x - r * 0.25, y - r * 0.25, r * 0.85, 0, TAU); ctx.fill();
+  const rr = mulberry(99); ctx.fillStyle = '#6d7478';
+  for (let i = 0; i < 26; i++) { const a = rr() * TAU, d = rr() * r, s = 1 + rr() * r * 0.14; ctx.beginPath(); ctx.arc(x + Math.cos(a) * d, y + Math.sin(a) * d, s, 0, TAU); ctx.fill(); }
+  ctx.fillStyle = 'rgba(4,8,14,.55)'; ctx.beginPath(); ctx.arc(x + r * 0.55, y + r * 0.35, r * 1.05, 0, TAU); ctx.fill();
+  ctx.fillStyle = 'rgba(4,8,14,.45)'; ctx.beginPath(); ctx.arc(x + r * 0.85, y + r * 0.6, r * 1.0, 0, TAU); ctx.fill();
+  if (logo) { ctx.save(); ctx.translate(x - r * 0.62, y - r * 0.62); ctx.scale(r * 0.8 / 64, r * 0.8 / 64); ctx.fillStyle = c; ctx.globalAlpha = 0.55; ctx.fill(new Path2D(logo), 'evenodd'); ctx.restore(); }
+  ctx.restore();
+  ctx.save(); ctx.strokeStyle = c; ctx.lineWidth = 1; ctx.globalAlpha = 0.8;
+  ctx.beginPath(); ctx.ellipse(x, y, r * 1.55, r * 0.28, -0.22, Math.PI * 0.95, Math.PI * 2.05); ctx.stroke();
+  for (let i = 0; i < 5; i++) { const a = t * 0.25 + i * 1.3; if (Math.sin(a) < 0) continue; ctx.fillStyle = c; ctx.fillRect(Math.floor(x + Math.cos(a) * r * 1.5), Math.floor(y + Math.sin(a) * r * 0.27 - Math.cos(a) * r * 0.33), 2, 1); }
+  ctx.restore();
+};
+// 陣營 LOGO 像素圖（給介面用，取代向量 SVG）
+const LOGO_CACHE = {};
+Dr.logoURL = function (id, color) {
+  const key = id + color; if (LOGO_CACHE[key]) return LOGO_CACHE[key];
+  const f = D.FAC[id], cv = document.createElement('canvas'); cv.width = cv.height = 24;
+  const c = cv.getContext('2d'); c.scale(24 / 64, 24 / 64); c.fillStyle = color; c.fill(new Path2D(f.logo), 'evenodd');
+  if (id === 'heavy') { c.setTransform(1, 0, 0, 1, 0, 0); c.font = 'bold 6px monospace'; c.textAlign = 'center'; c.fillText('2B', 12, 14); }
+  return (LOGO_CACHE[key] = cv.toDataURL());
+};
+D.logoSVG = (id, size, color) => { const f = D.FAC[id]; if (!f) return ''; const c = color || f.c; return `<img class="logo" src="${Dr.logoURL(id, c)}" width="${size || 32}" height="${size || 32}" alt="" style="color:${c}">`; };
+
 // ---------------- 跑船畫面 ----------------
-Dr.run = function (ctx, W, H, R, S, time) {
+const T_S = T => (T ? T.s / 3 : 1);
+Dr.run = function (ctx, W, H, R, S, time, T) {
+  const tx = (str, x, y, size, color) => { if (!T) return; const c = T.c; c.font = `${size}px Cubic11, monospace`; c.textAlign = 'center'; c.fillStyle = '#05080a'; c.fillText(str, x * T.s + 2, y * T.s + 2); c.fillStyle = color; c.fillText(str, x * T.s, y * T.s); };
   const type = R.m.stages[Math.max(0, R.si)] || 'cruise', stg = D.STAGES[type];
-  const k = Math.min(W / 980, H / 560) * 1.05;
+  const k = Math.max(Math.min(W / 980, H / 560) * 1.05, W / 520);   // 直式手機：以寬度為準，船不要太小
   const sx = W * 0.4, sy = H * 0.46;
   R.scroll = (R.scroll || 0) + (R.lastDt || 0) * R.st.speed * 2.2;
   Dr.space(ctx, W, H, R.scroll, stg.bg, { streak: true });
+  if (type === 'cruise' || type === 'pirate' || type === 'chase') Dr.moon(ctx, W * 0.82 - ((R.scroll * 0.01) % (W * 1.6)) + W * 0.3, H * 0.22, Math.min(W, H) * 0.09, '#2fe6ff', null, time);
   const front = d => sx + d * (W - sx - 70 * k) / 1400, back = d => sx + d * (sx - 50 * k) / 1200;
   const X = d => (d >= 0 ? front(d) : back(d));
   // 黑洞
@@ -302,7 +376,7 @@ Dr.run = function (ctx, W, H, R, S, time) {
     else if (en.type === 'blockade') Dr.turret(ctx, time, 0.9 * k);
     else { ctx.scale((en.d > 0 ? -1 : 1) * 0.62 * k, 0.62 * k); Dr.ship(ctx, Dr.PIRATE, Dr.PIRATE_LOOK, time, { flame: 1 }); }
     ctx.restore();
-    if (en.alive) { const bw = 90 * k; ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(ex - bw / 2, ey - 62 * k, bw, 7); ctx.fillStyle = '#ff3b5c'; ctx.fillRect(ex - bw / 2, ey - 62 * k, bw * Math.max(0, en.hp / en.max), 7); ctx.fillStyle = '#fff'; ctx.font = `${Math.round(12 * Math.max(0.9, k))}px sans-serif`; ctx.textAlign = 'center'; ctx.fillText(G.t(en.n), ex, ey - 68 * k); ctx.textAlign = 'left'; }
+    if (en.alive) { const bw = Math.round(90 * k), bx = Math.round(ex - bw / 2), by = Math.round(ey - 62 * k); ctx.fillStyle = '#05080a'; ctx.fillRect(bx - 1, by - 1, bw + 2, 4); ctx.fillStyle = '#ff3b5c'; ctx.fillRect(bx, by, Math.round(bw * Math.max(0, en.hp / en.max)), 2); tx(G.t(en.n), ex, ey - 68 * k, 16, '#ffffff'); }
   }
   // 自己的船
   ctx.save(); ctx.translate(sx, sy + Math.sin(time * 2) * 4 * k); ctx.scale(0.75 * k, 0.75 * k);
@@ -318,7 +392,7 @@ Dr.run = function (ctx, W, H, R, S, time) {
     ctx.save();
     if (s.en) { if (s.kind === 'claw') { ctx.beginPath(); ctx.arc(x, sy, 24 * k * p, 0, TAU); glowStroke(ctx, '#7cff4f', 3, 16); } else { ctx.beginPath(); ctx.moveTo(x, y1); ctx.lineTo(x + (x0 > x1 ? 26 : -26) * k, y1); glowStroke(ctx, '#ff3b5c', 3, 12); } }
     else if (s.kind === 'missile') { ctx.fillStyle = '#fff'; ctx.fillRect(x - 4, y - 2, 8, 4); ctx.beginPath(); ctx.moveTo(x - 4, y); ctx.lineTo(x - 22 * k, y + 2); glowStroke(ctx, S.look.glow, 2, 12); }
-    else if (s.kind === 'main') { ctx.beginPath(); ctx.arc(x, y, 4 * k, 0, TAU); ctx.fillStyle = '#f5e663'; ctx.shadowColor = '#f5e663'; ctx.shadowBlur = 14; ctx.fill(); }
+    else if (s.kind === 'main') { ctx.beginPath(); ctx.arc(x, y, 4 * k, 0, TAU); ctx.fillStyle = '#f5e663'; ctx.shadowColor = '#f5e663'; ctx.shadowBlur = 14 * Dr.GL; ctx.fill(); }
     else { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 18 * k, y); glowStroke(ctx, S.look.trim, 2, 10); }
     ctx.restore();
   });
@@ -327,8 +401,8 @@ Dr.run = function (ctx, W, H, R, S, time) {
   R.fx.forEach(f => {
     if (f.t < 0) return;
     if (f.k === 'boom') { const x = X(f.d), y = sy + f.y * k, r = (10 + f.t * 60) * f.s * k; ctx.save(); ctx.globalAlpha = Math.max(0, 1 - f.t / 0.6); ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fillStyle = '#ffb35c'; ctx.globalCompositeOperation = 'lighter'; ctx.fill(); ctx.restore(); }
-    if (f.k === 'num') { const x = f.d != null ? X(f.d) : sx, y = sy + (f.y - f.t * 40) * k; ctx.globalAlpha = Math.max(0, 1 - f.t / 1.2); ctx.fillStyle = f.c; ctx.font = `bold ${Math.round(16 * Math.max(0.9, k))}px sans-serif`; ctx.fillText(f.v, x, y); ctx.globalAlpha = 1; }
-    if (f.k === 'txt') { ctx.globalAlpha = Math.max(0, 1 - f.t / (f.life || 1.4)); ctx.fillStyle = f.c; ctx.font = `bold ${Math.round(17 * Math.max(0.9, k))}px sans-serif`; ctx.shadowColor = f.c; ctx.shadowBlur = 10; ctx.fillText(f.v, sx, sy - 90 * k - f.t * 20); ctx.shadowBlur = 0; ctx.globalAlpha = 1; }
+    if (f.k === 'num') { const x = f.d != null ? X(f.d) : sx, y = sy + (f.y - f.t * 40) * k; if (T) T.c.globalAlpha = Math.max(0, 1 - f.t / 1.2); tx(f.v, x, y, 18, f.c); if (T) T.c.globalAlpha = 1; }
+    if (f.k === 'txt') { if (T) T.c.globalAlpha = Math.max(0, 1 - f.t / (f.life || 1.4)); tx(f.v, sx, sy - 90 * k - f.t * 6, 20, f.c); if (T) T.c.globalAlpha = 1; }
   });
   ctx.textAlign = 'left';
 };

@@ -109,9 +109,9 @@ D.PARTS = {
   s_chick: { slot: 'wpn', type: 'missile', n: '炸雞追蹤飛彈', w: 8, range: 850, cd: 3.5, dmg: 34, acc: 0.97, cost: 15000, fac: 'tsmc', rep: 35, d: '用炸雞香味鎖定目標。沒有人逃得過炸雞。' },
 };
 D.START_PARTS = ['h_old', 'b_cab', 'w_blunt', 'e_ion', 'c_small', 'g_pulse'];
-D.START_LOOK = { hull: '#28304a', trim: '#00f0ff', glow: '#ff2bd6', stripe: 1, decal: '' };
-D.PAINT = ['#28304a', '#3a2346', '#1d3b3a', '#4a2a22', '#2b2b2b', '#46413a', '#c8ccd8', '#16203a', '#5a1f2c', '#2f4a20'];
-D.NEON = ['#00f0ff', '#ff2bd6', '#f5e663', '#7cff4f', '#ff6b3d', '#b57bff', '#ffffff', '#2fffd0'];
+D.START_LOOK = { hull: '#3f5f5c', trim: '#ff4d5a', glow: '#2fe6ff', stripe: 0, decal: '' };
+D.PAINT = ['#3f5f5c', '#2f4a4f', '#4a5560', '#28304a', '#3a2346', '#5a3a3a', '#2b2b2b', '#6b6f5a', '#c8ccd8', '#4a2a22'];
+D.NEON = ['#ff4d5a', '#2fe6ff', '#ff4fd8', '#ff9a3c', '#ffd23f', '#7cff4f', '#b57bff', '#ffffff'];
 // 船名：預設「{公司}號」
 D.FLEET = [
   { id: 'f1', n: '小型貨船', cost: 15000, inc: 70, d: '自動跑短程航線，每分鐘賺一點。' },
