@@ -1,7 +1,7 @@
 // English（key＝繁中原文；新增字串後跑 node tools/i18n.js --missing 看還缺哪些）
 window.G = window.G || {}; G.I18N = G.I18N || {};
 G.I18N.en = {
-"霓虹星運": "Neon Freight",
+"星際貨運": "Star Freight",
 "語言 Language": "Language 語言",
 "繁體中文": "繁體中文", "简体中文": "简体中文",
 "melody 長度": "melody length",
@@ -250,7 +250,7 @@ G.I18N.en = {
 "系統設定": "Settings", "背景音樂": "Music", "開啟": "On", "全部是程式即時合成的原創合成波音樂。": "All original synthwave, synthesized live in code.",
 "霓虹船塢": "Neon Dock", "星際航線": "Star Lane", "海盜交火": "Pirate Firefight",
 "船塢待命・夜景合成波・A 小調 92 BPM": "Dock · night synthwave · A minor 92 BPM", "跑船・高速公路合成波・E 小調 120 BPM": "Run · highway synthwave · E minor 120 BPM", "交戰・暗黑合成波・D 小調 148 BPM": "Combat · darksynth · D minor 148 BPM",
-"支持作者": "Support the author", "喜歡這款遊戲的話，歡迎抖內請作者喝杯咖啡，讓霓虹星運繼續開下去！": "If you enjoy the game, buy the author a coffee and keep Neon Freight flying!", "抖內作者": "Donate", "作者其他遊戲": "More games by the author",
+"支持作者": "Support the author", "喜歡這款遊戲的話，歡迎抖內請作者喝杯咖啡，讓星際貨運繼續開下去！": "If you enjoy the game, buy the author a coffee and keep Star Freight flying!", "抖內作者": "Donate", "作者其他遊戲": "More games by the author",
 "天空裂洞物語": "Sky Rift Idle", "喵汪星人吸貓擼狗店": "Meowoof Pet Shop", "殭屍之王": "Zombie King", "死前去一趟馬爾地夫": "Maldives Before I Die",
 "存檔": "Save", "進度自動存在這台裝置的瀏覽器裡。要換裝置時，先匯出再到新裝置匯入。": "Progress is saved in this browser. To switch devices, export here and import there.",
 "下載存檔": "Download save", "複製存檔代碼": "Copy save code", "匯入存檔": "Import save", "選擇下載的存檔檔案，或貼上存檔代碼。": "Pick a downloaded save file, or paste a save code.", "選擇檔案": "Choose file", "或在這裡貼上存檔代碼": "Or paste a save code here", "讀取": "Load",

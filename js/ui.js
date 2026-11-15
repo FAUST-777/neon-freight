@@ -28,7 +28,7 @@ const NAV_TOP = [['missions', '📦', '任務'], ['yard', '🛠️', '改造飛�
 const NAV_BOT = [['market', '🏪', '當地商圈'], ['bar', '🍸', '星際酒吧'], ['stock', '📈', '星際交易所'], ['fleet', '🚀', '運輸艦隊']];
 function topbar() {
   const st = sim.stats(S), here = D.ST[S.station];
-  $('#brand').innerHTML = t('霓虹星運') + (G.settings.lang === 'en' ? '' : '<small>NEON FREIGHT</small>') + (S.name ? `<button class="pname" data-donatebox>${esc(S.name)}</button>` : '');
+  $('#brand').innerHTML = t('星際貨運') + (G.settings.lang === 'en' ? '' : '<small>STAR FREIGHT</small>') + (S.name ? `<button class="pname" data-donatebox>${esc(S.name)}</button>` : '');
   $('#res').innerHTML = `<span>💰 <b>${fmt(S.cr)}</b></span><span class="hp">🛡 <b>${Math.ceil(S.hp)}/${st.hp}</b></span><span>📍 ${t(here.n)}</span>`;
 }
 function navs() {
@@ -403,7 +403,7 @@ function settingsModal() {
     <div class="sgroup"><div class="slabel">🌐 ${t('語言 Language')}</div><div class="wrow">${G.LANGS.map(l => `<button data-lang="${l.id}" class="${st.lang === l.id ? 'on' : ''}">${l.n}</button>`).join('')}</div></div>
     <div class="sgroup"><div class="slabel">🎵 ${t('背景音樂')}</div><div class="wrow"><label><input type="checkbox" data-bgmon ${st.bgmOn !== false ? 'checked' : ''}> ${t('開啟')}</label><span>🔊</span><input id="bgmVol" type="range" min="0" max="100" value="${v}" ${st.bgmOn === false ? 'disabled' : ''}><b id="bgmVolN">${v}</b></div>
       <p class="muted small">${t('全部是程式即時合成的原創合成波音樂。')}${G.BGM && G.BGM.current() ? `　♪ ${t(D.BGM_N[G.BGM.current()])}` : ''}</p></div>
-    <div class="sgroup"><div class="slabel">☕ ${t('支持作者')}</div><p class="muted small">${t('喜歡這款遊戲的話，歡迎抖內請作者喝杯咖啡，讓霓虹星運繼續開下去！')}</p><a class="donate" href="${D.DONATE_URL}" target="_blank" rel="noopener noreferrer">💖 ${t('抖內作者')}</a>${otherGames()}</div>
+    <div class="sgroup"><div class="slabel">☕ ${t('支持作者')}</div><p class="muted small">${t('喜歡這款遊戲的話，歡迎抖內請作者喝杯咖啡，讓星際貨運繼續開下去！')}</p><a class="donate" href="${D.DONATE_URL}" target="_blank" rel="noopener noreferrer">💖 ${t('抖內作者')}</a>${otherGames()}</div>
     <div class="sgroup"><div class="slabel">💾 ${t('存檔')}</div><p class="muted small">${t('進度自動存在這台裝置的瀏覽器裡。要換裝置時，先匯出再到新裝置匯入。')}</p>
       <div class="wrow"><button class="primary" data-savedl>⬇ ${t('下載存檔')}</button><button data-savecopy>📋 ${t('複製存檔代碼')}</button><button data-saveimp>📥 ${t('匯入存檔')}</button></div></div>
     <div class="sgroup"><div class="slabel">📖 ${t('劇情')}</div><div class="wrow"><button data-replay>${t('重看序章')}</button></div></div>
@@ -413,12 +413,12 @@ function settingsModal() {
     <div class="brow"><button class="primary" data-close>${t('關閉')}</button></div>`;
   $('#modal').hidden = false; UI.modalLock = false;
 }
-function applyLang() { topbar(); navs(); renderPanel(); settingsModal(); const s = $('#splashTitle'); if (s) s.innerHTML = `<b>${t('霓虹星運')}</b><small>NEON FREIGHT</small>`; document.title = t('霓虹星運'); }
+function applyLang() { topbar(); navs(); renderPanel(); settingsModal(); const s = $('#splashTitle'); if (s) s.innerHTML = `<b>${t('星際貨運')}</b><small>STAR FREIGHT</small>`; document.title = t('星際貨運'); }
 
 // ---------------- 事件 ----------------
 let hardArm = 0;
 function onClick(e) {
-  if (e.target.closest('[data-donatebox]')) { modal(`<h2>${t('支持作者')}</h2><p>${t('喜歡這款遊戲的話，歡迎抖內請作者喝杯咖啡，讓霓虹星運繼續開下去！')}</p><div class="brow"><a class="donate" href="${D.DONATE_URL}" target="_blank" rel="noopener noreferrer">💖 ${t('抖內作者')}</a><button data-close>${t('關閉')}</button></div>${otherGames()}`); return; }
+  if (e.target.closest('[data-donatebox]')) { modal(`<h2>${t('支持作者')}</h2><p>${t('喜歡這款遊戲的話，歡迎抖內請作者喝杯咖啡，讓星際貨運繼續開下去！')}</p><div class="brow"><a class="donate" href="${D.DONATE_URL}" target="_blank" rel="noopener noreferrer">💖 ${t('抖內作者')}</a><button data-close>${t('關閉')}</button></div>${otherGames()}`); return; }
   if (e.target.id === 'modal') { if (!UI.modalLock) closeModal(); return; }
   const b = e.target.closest('button'); if (!b || b.disabled) return;
   const d = b.dataset;
@@ -542,8 +542,8 @@ function init() {
   resize(); addEventListener('resize', resize);
   document.addEventListener('click', onClick); document.addEventListener('change', onChange); document.addEventListener('input', onInput);
   addEventListener('beforeunload', save);
-  document.title = t('霓虹星運');
-  const st = $('#splashTitle'); if (st) st.innerHTML = `<b>${t('霓虹星運')}</b><small>NEON FREIGHT</small>`;
+  document.title = t('星際貨運');
+  const st = $('#splashTitle'); if (st) st.innerHTML = `<b>${t('星際貨運')}</b><small>STAR FREIGHT</small>`;
   topbar(); navs();
   if (G.BGM) G.BGM.init();
   if (!S.name) askName(prologue);

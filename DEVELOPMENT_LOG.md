@@ -97,3 +97,14 @@
 
 **驗證（puppeteer）**
 - 6 種組合的船（含海盜船）畫成對照圖確認造型；三支流程測試全部重跑，無 page error；桌機戰鬥畫面、手機跑船截圖確認不重疊。
+
+## 第 4 輪：遊戲改名「星際貨運」（2026-11-16）
+**需求**：「幫我同步第五個遊戲 改名為 星際貨運」
+
+**做法**
+- 遊戲名「霓虹星運 NEON FREIGHT」→「星際貨運 STAR FREIGHT」：網頁標題、開場標題、左上品牌、抖內文字、README、CLAUDE.md、程式註解
+- 英文 Star Freight，簡中「星际货运」由 tools/i18n.js 重新產生
+- repo 名稱（neon-freight）、存檔 key（neon-freight-save-v1）、設定 key 都不改，舊存檔照常讀得到
+- 「霓虹船塢」「霓虹邊線」這類一般用詞沒動
+
+**驗證（puppeteer）**：繁中／英文各載入一次，標題、開場、左上品牌都是新名字，無 page error／console error
