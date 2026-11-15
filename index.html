@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#05060d">
+<title>霓虹星運</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&display=swap">
+<link rel="stylesheet" href="style.css">
+  <!-- Vercel Web Analytics：只在線上 vercel.app 載入 -->
+  <script>
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (/\.vercel\.app$/.test(location.hostname)) { const s = document.createElement('script'); s.defer = true; s.src = '/_vercel/insights/script.js'; document.head.appendChild(s); }
+  </script>
+</head>
+<body>
+<!-- 開場動畫：全白 → 變黑 → 白色 LOGO → 遊戲標題（點一下可跳過） -->
+<div id="splash" aria-hidden="true"><img src="assets/logo_w.png" alt="DOGGOD"><div id="splashTitle"><b>霓虹星運</b><small>NEON FREIGHT</small></div></div>
+<script>
+(function () {
+  var el = document.getElementById('splash'), done = false;
+  function end() { if (done) return; done = true; el.classList.add('out'); setTimeout(function () { el.remove(); }, 700); }
+  setTimeout(end, 5600); el.addEventListener('click', end);
+})();
+</script>
+<div id="app">
+  <canvas id="cv"></canvas>
+  <header class="top">
+    <div class="brand" id="brand"></div>
+    <div class="res" id="res"></div>
+    <button id="btnSet" class="iconbtn" aria-label="settings">⚙</button>
+  </header>
+  <nav class="nav topnav" id="topnav"></nav>
+  <nav class="nav botnav" id="botnav"></nav>
+  <div id="runui" hidden>
+    <div class="runtop" id="runtop"></div>
+    <div class="runbot">
+      <div class="hpbar"><i id="runhp"></i><span id="runhpT"></span></div>
+      <div class="stagebar" id="stagebar"></div>
+      <div class="speeds" id="speeds"></div>
+    </div>
+  </div>
+  <section id="panel" hidden><div class="phead"><h2 id="ptitle"></h2><button class="iconbtn" data-pclose>✕</button></div><div class="pbody" id="pbody"></div></section>
+  <div id="toast" hidden></div>
+</div>
+<div id="modal" hidden><div class="mbox" id="modalBody"></div></div>
+
+<script src="js/i18n.js"></script>
+<script src="lang/en.js"></script>
+<script src="lang/zh-CN.js"></script>
+<script src="js/data.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/draw.js"></script>
+<script src="js/bgm.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>

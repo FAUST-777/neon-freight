@@ -1,0 +1,549 @@
+// 介面：主畫面、各功能面板、跑船、劇情、系統設定
+window.G = window.G || {};
+(function () {
+const G = window.G, D = G.D, sim = G.sim, Dr = G.draw, t = G.t;
+const UI = G.UI = { panel: null, tab: 'hull', mus: 'dock', speed: 1, R: null };
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const fmt = n => Math.round(n).toLocaleString('en-US');
+const fn = id => t(D.FAC[id].n);
+const pn = id => t(D.PARTS[id].n);
+const cname = c => (c.me ? S.name : c.nk ? (G.settings.lang === 'en' ? t(c.nk[1]) + ' ' + t(c.nk[0]) : t(c.nk[0]) + t(c.nk[1])) : t(c.n));
+let S = null, noSave = false;
+const save = () => { if (!noSave && S) { S.last = Date.now(); sim.save(S); } };
+UI.debug = () => ({ S, R: UI.R });
+
+// ---------------- 小工具 ----------------
+let toastT = 0;
+function toast(msg, cls) { const el = $('#toast'); el.textContent = msg; el.className = cls || ''; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { el.hidden = true; }, 2600); }
+function modal(html, lock) { $('#modalBody').innerHTML = html; $('#modal').hidden = false; UI.modalLock = !!lock; drawPortraits($('#modalBody')); }
+function closeModal() { $('#modal').hidden = true; UI.modalLock = false; }
+const crewById = id => S.crew.find(c => c.id === id) || (S.bar || []).find(c => c.id === id) || (UI.talkHero && UI.talkHero.id === id ? UI.talkHero : null);
+function drawPortraits(root) { root.querySelectorAll('canvas[data-pt]').forEach(cv => { const c = cv.dataset.pt === 'hero' ? UI.talkHero : crewById(cv.dataset.pt); if (c) Dr.portrait(cv, c); }); }
+const pt = (c, s) => `<canvas width="${s || 96}" height="${s || 96}" data-pt="${c.id}"></canvas>`;
+const repTxt = (f, n) => `<span style="color:${D.FAC[f].c}">${fn(f)} ${n > 0 ? '+' : ''}${n}</span>`;
+
+// ---------------- 上方列、按鈕 ----------------
+const NAV_TOP = [['missions', '📦', '任務'], ['yard', '🛠️', '改造飛船'], ['crew', '👥', '查看船內'], ['map', '🌌', '星際地圖']];
+const NAV_BOT = [['market', '🏪', '當地商圈'], ['bar', '🍸', '星際酒吧'], ['stock', '📈', '星際交易所'], ['fleet', '🚀', '運輸艦隊']];
+function topbar() {
+  const st = sim.stats(S), here = D.ST[S.station];
+  $('#brand').innerHTML = t('霓虹星運') + (G.settings.lang === 'en' ? '' : '<small>NEON FREIGHT</small>') + (S.name ? `<button class="pname" data-donatebox>${esc(S.name)}</button>` : '');
+  $('#res').innerHTML = `<span>💰 <b>${fmt(S.cr)}</b></span><span class="hp">🛡 <b>${Math.ceil(S.hp)}/${st.hp}</b></span><span>📍 ${t(here.n)}</span>`;
+}
+function navs() {
+  const b = ([id, ic, n]) => `<button data-nav="${id}" class="${UI.panel === id ? 'on' : ''} ${id === 'missions' && !S.stats.runs ? 'blink' : ''} ${id === 'missions' && sim.storyMission(S) ? 'dot' : ''}"><span class="ic">${ic}</span>${t(n)}</button>`;
+  $('#topnav').innerHTML = NAV_TOP.map(b).join('');
+  $('#botnav').innerHTML = NAV_BOT.map(b).join('');
+}
+function openPanel(id) {
+  UI.panel = id; $('#panel').hidden = false; renderPanel(); navs();
+}
+function closePanel() { UI.panel = null; $('#panel').hidden = true; navs(); }
+function renderPanel() {
+  if (!UI.panel) return;
+  const title = [...NAV_TOP, ...NAV_BOT].find(n => n[0] === UI.panel);
+  $('#ptitle').textContent = title ? title[1] + ' ' + t(title[2]) : '';
+  const body = { missions: pMissions, yard: pYard, crew: pCrew, map: pMap, market: pMarket, bar: pBar, stock: pStock, fleet: pFleet }[UI.panel]();
+  const sc = $('#pbody').scrollTop;
+  $('#pbody').innerHTML = body; $('#pbody').scrollTop = sc;
+  drawPortraits($('#pbody'));
+  if (UI.panel === 'stock') drawSparks();
+}
+
+// ---------------- 任務 ----------------
+function stageIcons(m) { return `<span class="stg">${m.stages.map(s => `<i title="${esc(t(D.STAGES[s].n))}">${D.STAGES[s].i}</i>`).join('')}</span>`; }
+function missionCard(m) {
+  const f = D.FAC[m.fac], bad = sim.check(S, m), reward = Math.round(m.reward * (1 + sim.stats(S).cha * 0.01));
+  const reps = m.story != null ? '' : [repTxt(m.fac, m.diff * 2), ...f.rival.map(r => repTxt(r, -Math.ceil(m.diff * 0.8)))].join('　');
+  const req = m.req ? (m.req.spd ? t('速度 ≥ {n}', { n: m.req.spd }) : m.req.mass ? t('總重 ≤ {n}t', { n: m.req.mass }) : t('武裝 ≥ {n}', { n: m.req.fire })) : '';
+  return `<div class="card ${m.story != null ? 'story' : ''}">
+    <h3>${D.logoSVG(m.fac, 26)}<span style="color:${f.c}">${fn(m.fac)}</span>${m.tag ? `<span class="tag ${m.story != null ? 'warn' : ''}">${m.story != null ? '★ ' : ''}${t(m.tag)}</span>` : ''}${m.cold ? `<span class="tag" style="color:#4dd2ff">❄ ${t('冷凍')}</span>` : ''}<span class="sp"></span><span class="money">💰 ${fmt(reward)}</span></h3>
+    <div class="row small"><span>📦 ${t(m.cargo)}・${m.wt}t</span><span>➜ ${t(D.ST[m.to].n)}（${t('距離')} ${m.dist}）</span><span>${t('難度')}：${t(D.DIFF_N[m.diff])}</span>${req ? `<span class="warn">⚠ ${req}</span>` : ''}</div>
+    <div class="row small" style="margin-top:4px">${stageIcons(m)}<span class="sp"></span>${reps}</div>
+    <div class="row" style="margin-top:6px"><span class="reasons">${bad.map(esc).join('・')}</span><span class="sp"></span><button class="primary" data-go="${m.id}" ${bad.length ? 'disabled' : ''}>${t('出發')} ▶</button></div></div>`;
+}
+function pMissions() {
+  sim.refreshMissions(S);
+  const st = sim.stats(S), sm = sim.storyMission(S);
+  const left = Math.max(0, Math.ceil(D.MISSION_REFRESH - S.missionsT));
+  return `<div class="row small" style="margin-bottom:8px"><span>🛡 ${t('船體')} ${Math.ceil(S.hp)}/${st.hp}</span><span>⚡ ${t('速度')} ${st.speed}</span><span>⚖ ${t('載重')} ${st.used}/${st.load}t</span><span>📦 ${t('貨艙')} ${st.cap}t</span><span>🎯 ${t('火力')} ${st.fire}</span><span class="sp"></span>
+    ${S.hp < st.hp ? `<button data-repair>🔧 ${t('修理')}（${fmt(sim.repairCost(S))}）</button>` : ''}<span class="muted" id="mRef">${t('{n} 秒後刷新', { n: left })}</span></div>
+    ${sm ? missionCard(sm) : ''}${S.missions.map(missionCard).join('') || `<p class="muted">${t('目前沒有任務。')}</p>`}
+    <p class="muted small">${t('完成任務會讓委託陣營聲望上升，但它的對手陣營聲望會下降。聲望太低（{n} 以下）的陣營不會給你任務。', { n: D.REP_BAN })}</p>`;
+}
+
+// ---------------- 改造飛船 ----------------
+const STAT_LINE = p => [p.hp ? t('船體 {n}', { n: p.hp }) : '', p.load ? t('載重 {n}t', { n: p.load }) : '', p.armor ? t('裝甲 +{n}', { n: p.armor }) : '', p.thrust ? t('推力 {n}', { n: p.thrust }) : '', p.eva ? t('閃避 +{n}%', { n: p.eva }) : '', p.acc ? t('命中 +{n}%', { n: p.acc }) : '', p.seats ? t('貨運座位 {n}', { n: p.seats }) : '', p.cap ? t('貨艙 {n}t', { n: p.cap }) : '', p.cold ? t('❄ 冷凍') : '', p.rock ? t('隕石傷害 -{n}%', { n: p.rock }) : '',
+  p.range ? t('射程 {a}・射速 {b}/s・傷害 {c}・命中 {d}%', { a: p.range, b: (1 / p.cd).toFixed(1), c: p.dmg, d: Math.round(p.acc * 100) }) : '', t('重 {n}t', { n: p.w })].filter(Boolean).join('・');
+function partRow(id, mode) {
+  const p = D.PARTS[id], eq = p.slot === 'wpn' ? S.ship.wpn.includes(id) : S.ship[p.slot] === id;
+  const fac = p.fac ? D.FAC[p.fac] : null;
+  let btn = '';
+  if (mode === 'yard') btn = p.slot === 'wpn' ? `<button data-wtoggle="${id}" class="${eq ? 'on' : ''}">${eq ? t('卸下') : t('裝上')}</button>` : eq ? `<span class="good small">${t('使用中')}</span>` : `<button data-equip="${id}">${t('裝上')}</button>`;
+  else {
+    const own = S.own[id], lock = p.fac && S.rep[p.fac] < p.rep;
+    btn = own ? (eq || D.START_PARTS.includes(id) ? `<span class="muted small">${t('已擁有')}</span>` : `<button data-sell="${id}">${t('賣出')} ${fmt(p.cost / 2)}</button>`)
+      : lock ? `<span class="bad small">🔒 ${t('需要聲望 {n}', { n: p.rep })}</span>` : `<button class="primary" data-buy="${id}" ${S.cr < p.cost ? 'disabled' : ''}>💰 ${fmt(p.cost)}</button>`;
+  }
+  return `<div class="part ${eq ? 'eq' : ''}">${fac ? D.logoSVG(p.fac, 22) : '<span style="width:22px;text-align:center">⚙</span>'}<div class="pi"><b>${t(p.n)}</b>${p.type ? ` <span class="tag small">${t(D.WTYPE_N[p.type])}</span>` : ''}<small>${STAT_LINE(p)}</small><small>${t(p.d)}</small></div>${btn}</div>`;
+}
+function statsBox(st) {
+  const over = st.used > st.load;
+  return `<div class="kv">
+    <span>⚖ ${t('載重')}</span><b class="${over ? 'bad' : ''}">${st.used} / ${st.load}t</b>
+    <span></span><div class="bar ${over ? 'over' : ''}"><i style="width:${Math.min(100, st.used / st.load * 100)}%"></i></div>
+    <span>🛡 ${t('船體')}</span><b>${st.hp}</b><span>🧱 ${t('裝甲')}</span><b>${st.armor}</b>
+    <span>⚡ ${t('速度')}</span><b>${st.speed}</b><span>💨 ${t('閃避')}</span><b>${Math.round(st.eva)}%</b>
+    <span>🎯 ${t('火力')}</span><b>${st.fire}</b><span>📏 ${t('最遠射程')}</span><b>${st.range}</b>
+    <span>📦 ${t('貨艙')}</span><b>${st.cap}t${st.cold ? ' ❄' : ''}</b><span>🔧 ${t('航行維修')}</span><b>${st.repair.toFixed(1)}/s</b>
+  </div><p class="muted small">${t('速度＝引擎推力 ÷ 總重。零件、武器、船員和貨物都有重量。')}</p>`;
+}
+function pYard() {
+  const st = sim.stats(S), tabs = [...D.SLOTS, 'wpn', 'look'];
+  let list = '';
+  if (UI.tab === 'look') {
+    const L = S.look, sw = (k, arr) => arr.map(c => `<button class="swatch ${L[k] === c ? 'on' : ''}" style="background:${c}" data-look="${k}" data-v="${c}"></button>`).join('');
+    list = `<div class="card"><h3>${t('船身塗裝')}</h3><div class="row">${sw('hull', D.PAINT)}<input type="color" data-lookc="hull" value="${L.hull}"></div></div>
+      <div class="card"><h3>${t('霓虹邊線')}</h3><div class="row">${sw('trim', D.NEON)}<input type="color" data-lookc="trim" value="${L.trim}"></div></div>
+      <div class="card"><h3>${t('引擎光')}</h3><div class="row">${sw('glow', D.NEON)}<input type="color" data-lookc="glow" value="${L.glow}"></div></div>
+      <div class="card"><h3>${t('條紋')}</h3><div class="row">${[0, 1, 2].map(n => `<button data-look="stripe" data-v="${n}" class="${L.stripe === n ? 'on' : ''}">${[t('無'), t('單線'), t('雙線')][n]}</button>`).join('')}</div></div>
+      <div class="card"><h3>${t('陣營徽章')}</h3><div class="row"><button data-look="decal" data-v="" class="${!L.decal ? 'on' : ''}">${t('無')}</button>${D.FACTIONS.map(f => `<button data-look="decal" data-v="${f.id}" class="${L.decal === f.id ? 'on' : ''}" title="${esc(t(f.n))}">${D.logoSVG(f.id, 22)}</button>`).join('')}</div></div>`;
+  } else {
+    const ids = Object.keys(D.PARTS).filter(id => S.own[id] && D.PARTS[id].slot === UI.tab);
+    list = (UI.tab === 'wpn' ? `<p class="muted small">${t('每種武器只能裝一門，只要載重允許，可以裝很多種。飛彈＝射程遠、射速慢、命中超高；主炮＝射程中、射速中、命中高；副炮＝輕、射速快、命中中低、傷害低（還能打碎隕石）。')}</p>` : '')
+      + ids.map(id => partRow(id, 'yard')).join('') + `<p class="muted small">${t('更多零件請到「當地商圈」購買；各陣營的星港賣自家零件，需要足夠的聲望。')}</p>`;
+  }
+  return `<div class="yard"><div><canvas class="pv" id="shipPv" width="960" height="540"></canvas><div class="card" style="margin-top:10px">${statsBox(st)}</div></div>
+    <div><div class="tabs">${tabs.map(k => `<button data-ytab="${k}" class="${UI.tab === k ? 'on' : ''}">${k === 'look' ? '🎨 ' + t('外觀') : t(D.SLOT_N[k])}</button>`).join('')}</div>${list}</div></div>`;
+}
+function drawPreview(time) {
+  const cv = $('#shipPv'); if (!cv) return;
+  const ctx = cv.getContext('2d'), W = cv.width, H = cv.height;
+  Dr.space(ctx, W, H, time * 40, '#0b1030', { grid: true });
+  ctx.save(); ctx.translate(W * 0.52, H * 0.5 + Math.sin(time * 2) * 6); ctx.scale(1.55, 1.55); Dr.ship(ctx, S.ship, S.look, time); ctx.restore();
+}
+
+// ---------------- 船員 ----------------
+function crewCard(c, mode) {
+  const tr = D.TRAITS[c.trait] || D.TRAITS[0], sp = D.SPECIES.find(s => s.id === c.sp);
+  const roles = ['cap', 'eng', 'wpn', 'crg', 'none'];
+  let ctrl = '';
+  if (mode === 'crew') ctrl = `<div class="row" style="margin-top:4px"><select data-role="${c.id}">${roles.map(r => `<option value="${r}" ${c.role === r ? 'selected' : ''}>${t(D.ROLE_N[r])}</option>`).join('')}</select><button data-talk="${c.id}">💬</button>${c.me ? '' : `<button data-fire="${c.id}" title="${esc(t('解雇'))}">✕</button>`}</div>`;
+  else ctrl = `<div class="row" style="margin-top:4px"><span class="money">💰 ${fmt(c.fee)}</span><button class="primary" data-hire="${c.id}" ${S.cr < c.fee || S.crew.length >= sim.crewMax(S) ? 'disabled' : ''}>${t('招募')}</button></div>`;
+  return `<div class="cc">${pt(c)}<div class="ci"><b>${esc(cname(c))}</b>${c.hero ? ' <span class="tag warn">★</span>' : ''} <span class="muted">${t(sp ? sp.n : '')}・${t(tr.n)}</span>
+    <div class="st5">${D.STATS.map(k => `<span>${t(D.STAT_N[k])}<em>${c.st[k]}</em></span>`).join('')}</div>
+    <span class="muted">${c.me ? t('老闆（不支薪）') : t('薪水 {n}／趟', { n: c.wage })}</span>${ctrl}</div></div>`;
+}
+function pCrew() {
+  const seats = D.PARTS[S.ship.bridge].seats || 0, crg = sim.cargoCrew(S);
+  const sec = (title, list, note) => `<div class="seat">▸ ${title}${note ? ` <span class="muted">${note}</span>` : ''}</div><div class="crew">${list.map(c => crewCard(c, 'crew')).join('') || `<p class="muted small">${t('（空位）')}</p>`}</div>`;
+  return `<p class="muted small">${t('船員坐上崗位才會發揮能力，也會增加 1t 重量。')}${D.ROLES.map(r => `　${t(D.ROLE_N[r])}：${t(D.ROLE_D[r])}`).join('')}　${t('貨運隊員')}：${t(D.ROLE_D.crg)}</p>
+    ${D.ROLES.map(r => sec(t(D.ROLE_N[r]), S.crew.filter(c => c.role === r))).join('')}
+    ${sec(t('貨運隊員'), crg, `${crg.length}/${seats}（${t('艦橋決定座位數')}）`)}
+    ${sec(t('待命'), S.crew.filter(c => c.role === 'none'), `${t('船員上限')} ${S.crew.length}/${sim.crewMax(S)}`)}`;
+}
+function setRole(id, role) {
+  const c = S.crew.find(x => x.id === id); if (!c) return;
+  if (role === 'crg' && c.role !== 'crg' && sim.cargoCrew(S).length >= (D.PARTS[S.ship.bridge].seats || 0)) { toast(t('貨運座位已滿，換更大的艦橋可以多坐人'), 'bad'); renderPanel(); return; }
+  if (D.ROLES.includes(role)) { const o = sim.crewByRole(S, role); if (o && o !== c) o.role = c.role === 'crg' || D.ROLES.includes(c.role) ? c.role : 'none'; }
+  c.role = role; save(); renderPanel(); topbar();
+}
+function talk(id) {
+  const c = S.crew.find(x => x.id === id); if (!c) return;
+  let lines = (D.TRAITS[c.trait] || D.TRAITS[0]).talk.slice();
+  if (c.hero) lines = D.HEROES[c.hero].talk.slice();
+  if (c.me) lines = ['（你對著窗外的星星自言自語）舅舅，這艘破船我會好好開的。', '（帳本上的數字，好像比昨天少了一點點……）'];
+  const extra = D.CREW_STORY_TALK[Math.min(S.story, D.CREW_STORY_TALK.length - 1)] || [];
+  if (!c.me && extra.length && Math.random() < 0.5) lines = extra;
+  const line = sim.pick(lines);
+  modal(`<div class="story"><div class="who">${pt(c, 128)}<b>${esc(cname(c))}</b><span class="muted small">${t(D.ROLE_N[c.role])}</span></div><p class="line">${esc(t(line))}</p><div class="brow"><button data-talk="${c.id}">💬 ${t('再聊一句')}</button><button class="primary" data-close>${t('關閉')}</button></div></div>`);
+}
+
+// ---------------- 星際地圖 ----------------
+function pMap() {
+  const here = S.station, lines = [];
+  D.STATIONS.forEach((a, i) => D.STATIONS.forEach((b, j) => { if (j > i && D.dist(a.id, b.id) < 45) lines.push(`<line x1="${a.x}%" y1="${a.y}%" x2="${b.x}%" y2="${b.y}%" stroke="${a.id === here || b.id === here ? '#ff2bd6' : '#1f2a4a'}" stroke-width="1" stroke-dasharray="4 4"/>`); }));
+  const sel = D.ST[UI.mapSel || here], f = sel.fac && D.FAC[sel.fac], cost = sim.travelCost(S, sel.id);
+  return `<div class="map"><svg class="lines">${lines.join('')}</svg>${D.STATIONS.map(s => { const c = s.fac ? D.FAC[s.fac].c : '#ffffff'; return `<button class="node ${s.id === here ? 'here' : ''}" data-msel="${s.id}" style="left:${s.x}%;top:${s.y}%;color:${c}"><div class="ball">${s.fac ? D.logoSVG(s.fac, 22) : '⚓'}</div><span>${t(s.n)}</span></button>`; }).join('')}</div>
+    <div class="card" style="margin-top:10px"><h3>${f ? D.logoSVG(sel.fac, 26) : '⚓'} ${t(sel.n)} ${f ? `<span class="tag" style="color:${f.c}">${fn(sel.fac)}・${t(sim.repTier(S.rep[sel.fac]))} ${S.rep[sel.fac]}</span>` : ''}</h3>
+      <p class="small">${t(sel.d)}</p>${f ? `<p class="muted small">${t(f.d)}</p>` : ''}
+      <div class="row">${sel.id === here ? `<span class="good">📍 ${t('你在這裡')}</span>` : `<span>${t('距離')} ${D.dist(here, sel.id)}・${t('燃料費')} <span class="money">${fmt(cost)}</span></span><span class="sp"></span><button class="primary" data-travel="${sel.id}" ${S.cr < cost ? 'disabled' : ''}>🚀 ${t('跳躍過去')}</button>`}</div></div>
+    <div class="card"><h3>${t('陣營聲望')}</h3>${D.FACTIONS.map(x => `<div class="row small" style="margin-bottom:4px">${D.logoSVG(x.id, 20)}<span style="width:170px;color:${x.c}">${fn(x.id)}</span><div class="bar" style="flex:1"><i style="width:${(S.rep[x.id] + 100) / 2}%"></i></div><b style="width:90px;text-align:right">${S.rep[x.id]}・${t(sim.repTier(S.rep[x.id]))}</b></div>`).join('')}
+      <p class="muted small">${t('送貨也會移動停泊地點：任務成功後，你會停在目的地星港。')}</p></div>`;
+}
+function travel(id) {
+  const cost = sim.travelCost(S, id); if (S.cr < cost || id === S.station) return;
+  S.cr -= cost; UI.warp = { t: 0, to: id }; closePanel(); save(); topbar();
+}
+
+// ---------------- 當地商圈 ----------------
+function pMarket() {
+  const st = D.ST[S.station], f = st.fac, spot = D.SPOTS[S.station];
+  const ids = Object.keys(D.PARTS).filter(id => !D.PARTS[id].fac || D.PARTS[id].fac === f).filter(id => D.PARTS[id].cost > 0 || S.own[id]);
+  const stS = sim.stats(S);
+  const spotDone = S.spots[S.station];
+  return `<div class="card"><h3>🔧 ${t('船塢維修')}</h3><div class="row"><span>${t('船體')} ${Math.ceil(S.hp)}/${stS.hp}</span><span class="sp"></span><button data-repair ${S.hp >= stS.hp ? 'disabled' : ''}>${t('全部修好')}（${fmt(sim.repairCost(S))}）</button></div></div>
+    <div class="card story"><h3>📍 ${t('特殊地點')}：${t(st.spot)}</h3><div class="row"><span class="muted small">${spotDone ? t('你已經來過這裡了。') : t('好像有什麼事情會發生……')}</span><span class="sp"></span><button data-spot>${t('前往')}</button></div></div>
+    <div class="card"><h3>${f ? D.logoSVG(f, 24) + ' ' + t('{n} 專賣零件', { n: fn(f) }) + `<span class="tag">${t('你的聲望')} ${S.rep[f]}</span>` : t('自由港雜貨（通用零件）')}</h3>
+      ${ids.filter(id => D.PARTS[id].fac).map(id => partRow(id, 'shop')).join('')}
+      <div class="seat">▸ ${t('通用零件')}</div>${ids.filter(id => !D.PARTS[id].fac).map(id => partRow(id, 'shop')).join('')}</div>`;
+}
+function doSpot() {
+  const sp = D.SPOTS[S.station], key = S.station;
+  const name = esc(S.name);
+  let lines = sp.txt.map(x => t(x, { name })), after = null;
+  if (S.spots[key]) { modal(`<div class="story"><p class="line">${lines[0]}</p><div class="brow"><button class="primary" data-close>${t('離開')}</button></div></div>`); return; }
+  if (sp.hero) {
+    const need = sp.story != null ? S.story >= sp.story : S.rep[D.ST[key].fac] >= sp.rep;
+    if (!need) { modal(`<div class="story"><p class="line">${lines[0]}</p><p class="muted">${sp.story != null ? t('（劇情推進後再來看看吧。）') : t('（對方好像還不信任你。{f} 聲望達到 {n} 再來吧。）', { f: fn(D.ST[key].fac), n: sp.rep })}</p><div class="brow"><button class="primary" data-close>${t('離開')}</button></div></div>`); return; }
+    if (S.crew.length >= sim.crewMax(S)) { modal(`<div class="story"><p class="line">${lines.join('\n')}</p><p class="bad">${t('船員已滿，先騰出一個位置再來吧。')}</p><div class="brow"><button class="primary" data-close>${t('離開')}</button></div></div>`); return; }
+    const c = sim.hero(S, sp.hero); if (c) after = t('{n} 加入了你的船員！', { n: t(c.n) });
+  }
+  if (sp.gift) { S.cr += sp.gift; after = t('獲得 {n} 星幣', { n: fmt(sp.gift) }); }
+  S.spots[key] = 1; save(); topbar(); renderPanel();
+  UI.story = { lines, i: 0, done: () => { if (after) toast(after, 'good'); } };
+  storyPage();
+}
+
+// ---------------- 星際酒吧 ----------------
+function pBar() {
+  if (S.barAt !== S.station || !S.bar.length) { const lvl = Math.min(6, Math.floor(S.done / 4)); S.bar = [0, 1, 2].map(() => sim.genCrew(S, lvl)); S.barAt = S.station; S.barT = 0; save(); }
+  return `<p class="muted small">${t('酒吧裡的人每 {n} 分鐘會換一批，到別的星港也會遇到不同的人。船員上限 {a}/{b}（艦橋座位越多，上限越高）。', { n: D.BAR_REFRESH / 60, a: S.crew.length, b: sim.crewMax(S) })}</p>
+    <div class="crew">${S.bar.map(c => crewCard(c, 'bar')).join('')}</div>
+    <p class="muted small" style="margin-top:12px">${t('有些特別的人不會出現在酒吧——他們在各星港的「特殊地點」等你。')}</p>`;
+}
+function hire(id) {
+  const c = S.bar.find(x => x.id === id); if (!c || S.cr < c.fee || S.crew.length >= sim.crewMax(S)) return;
+  S.cr -= c.fee; S.bar = S.bar.filter(x => x !== c); delete c.fee; S.crew.push(c);
+  toast(t('{n} 加入了你的船員！到「查看船內」安排崗位', { n: cname(c) }), 'good'); save(); topbar(); renderPanel();
+}
+
+// ---------------- 星際交易所 ----------------
+function pStock() {
+  const val = D.FACTIONS.reduce((a, f) => a + S.stk[f.id] * S.price[f.id], 0);
+  return `<p class="muted small">${t('股價每 {n} 秒跳動一次。幫某個陣營送貨會讓它的股價小漲；劇情事件會讓股價暴漲或崩盤。', { n: D.STOCK_TICK })}</p>
+    <div class="card"><div class="row"><span>${t('持股市值')} <span class="money">${fmt(val)}</span></span></div></div>
+    ${D.FACTIONS.map(f => { const h = S.hist[f.id], p = S.price[f.id], p0 = h[Math.max(0, h.length - 13)] || p, ch = (p / p0 - 1) * 100, own = S.stk[f.id], avg = own ? S.stkCost[f.id] / own : 0;
+      return `<div class="card"><div class="stk">${D.logoSVG(f.id, 30)}<div><b style="color:${f.c}">${fn(f.id)}</b><div class="small"><span class="money">${p.toFixed(2)}</span> <span class="${ch >= 0 ? 'up' : 'down'}">${ch >= 0 ? '▲' : '▼'}${Math.abs(ch).toFixed(1)}%</span>　${t('持有')} ${fmt(own)}${own ? `（${t('均價')} ${avg.toFixed(1)}）` : ''}</div></div><canvas data-spark="${f.id}" width="240" height="72"></canvas>
+        <div class="row">${[1, 10, 100].map(n => `<button data-sbuy="${f.id}" data-n="${n}" ${S.cr < p * n ? 'disabled' : ''}>${t('買')} ${n}</button>`).join('')}<button data-ssell="${f.id}" data-n="10" ${own ? '' : 'disabled'}>${t('賣')} 10</button><button data-ssell="${f.id}" data-n="all" ${own ? '' : 'disabled'}>${t('全賣')}</button></div></div></div>`; }).join('')}`;
+}
+function drawSparks() {
+  document.querySelectorAll('canvas[data-spark]').forEach(cv => {
+    const f = cv.dataset.spark, h = S.hist[f], ctx = cv.getContext('2d'), W = cv.width, H = cv.height;
+    ctx.clearRect(0, 0, W, H); if (h.length < 2) return;
+    const mn = Math.min(...h), mx = Math.max(...h), y = v => H - 6 - (v - mn) / Math.max(0.01, mx - mn) * (H - 12);
+    ctx.beginPath(); h.forEach((v, i) => { const x = i / (h.length - 1) * W; i ? ctx.lineTo(x, y(v)) : ctx.moveTo(x, y(v)); });
+    ctx.strokeStyle = D.FAC[f].c; ctx.lineWidth = 2; ctx.shadowColor = D.FAC[f].c; ctx.shadowBlur = 6; ctx.stroke();
+  });
+}
+
+// ---------------- 艦隊 ----------------
+function pFleet() {
+  const rate = sim.fleetRate(S) * 60;
+  return `<div class="card"><div class="row"><span>${t('艦隊收入')} <span class="money">${fmt(rate)}</span> ${t('星幣／分鐘')}</span><span class="sp"></span><span class="muted small">${t('離線也會賺（最多 {n} 小時）', { n: D.OFFLINE_MAX_H })}</span></div></div>
+    ${D.FLEET.map(f => { const c = sim.fleetCost(S, f); return `<div class="card"><h3>🚀 ${t(f.n)} <span class="tag">${t('擁有')} ${S.fleet[f.id] || 0}</span><span class="sp"></span><span class="money">+${fmt(f.inc)}/${t('分')}</span></h3><div class="row"><span class="muted small">${t(f.d)}</span><span class="sp"></span><button class="primary" data-fleet="${f.id}" ${S.cr < c ? 'disabled' : ''}>💰 ${fmt(c)}</button></div></div>`; }).join('')}
+    <p class="muted small">${t('艦隊會自動跑固定航線賺錢；你的旗艦還是要親自出任務。')}</p>`;
+}
+
+// ---------------- 跑船 ----------------
+function startRun(id) {
+  const m = id.startsWith('story') ? sim.storyMission(S) : S.missions.find(x => x.id === id);
+  if (!m || sim.check(S, m).length) return;
+  if (m.story != null) { const sm = D.STORY[m.story]; UI.story = { lines: sm.intro.map(x => t(x, { name: esc(S.name) })), who: sm.who, fac: sm.fac, i: 0, done: () => go(m) }; storyPage(); return; }
+  go(m);
+}
+function go(m) {
+  UI.R = sim.startRun(S, m); UI.speed = 1; UI.mus = 'run';
+  closePanel(); $('#topnav').hidden = true; $('#botnav').hidden = true; $('#runui').hidden = false;
+  $('#runtop').innerHTML = `${D.logoSVG(m.fac, 18)} <b>${t(m.cargo)}</b>（${m.wt}t）➜ ${t(D.ST[m.to].n)}`;
+  $('#speeds').innerHTML = [1, 2, 4].map(n => `<button data-speed="${n}" class="${n === 1 ? 'on' : ''}">×${n}</button>`).join('');
+  runHud(true);
+}
+function runHud(full) {
+  const R = UI.R; if (!R) return;
+  const pct = R.hp / R.st.hp * 100;
+  $('#runhp').style.width = pct + '%'; $('#runhpT').textContent = `🛡 ${Math.ceil(R.hp)} / ${R.st.hp}`;
+  if (full || R.si !== UI.lastSi) {
+    UI.lastSi = R.si;
+    $('#stagebar').innerHTML = R.m.stages.map((s, i) => `<div class="sg ${i < R.si ? 'done' : i === R.si ? 'cur' : ''}"><i style="width:0"></i><span>${D.STAGES[s].i} ${t(D.STAGES[s].n)}</span></div>`).join('');
+  }
+  const cur = $('#stagebar').children[R.si]; if (cur) cur.firstChild.style.width = (R.pos / D.STAGE_LEN * 100) + '%';
+  const fight = R.en && R.en.alive; UI.mus = fight ? 'fight' : 'run';
+}
+function endRun() {
+  const R = UI.R, out = sim.finish(S, R);
+  UI.R = null; UI.mus = 'dock'; $('#runui').hidden = true; $('#topnav').hidden = false; $('#botnav').hidden = false;
+  save(); topbar(); navs();
+  const reps = Object.entries(out.rep).filter(([, n]) => n).map(([f, n]) => repTxt(f, n)).join('<br>');
+  const body = out.win
+    ? `<h2>✅ ${t('貨物安全送達！')}</h2><div class="sum"><span>${t('報酬')}</span><b class="money">+${fmt(out.m.reward)}</b>${out.loot ? `<span>${t('戰利品／撿到的')}</span><b class="money">+${fmt(out.loot)}</b>` : ''}<span>${t('船員薪水')}</span><b class="bad">-${fmt(out.wage)}</b><span>${t('淨賺')}</span><b class="money">${fmt(out.cr)}</b><span>${t('擊破')}</span><b>${out.kills}</b><span>${t('目前停泊')}</span><b>${t(D.ST[S.station].n)}</b></div>`
+    : `<h2 class="bad">💥 ${t('任務失敗')}</h2><p>${t(out.why || '飛船被打沉了')}。${t('貨物全毀，飛船被拖回港口。')}</p><div class="sum"><span>${t('拖船費＋薪水')}</span><b class="bad">${fmt(out.cr)}</b></div>`;
+  modal(`${body}${reps ? `<p class="small">${t('聲望變化')}<br>${reps}</p>` : ''}<div class="brow"><button class="primary" data-afterrun>${t('繼續')}</button></div>`, true);
+  UI.after = out;
+}
+function afterRun() {
+  const out = UI.after; UI.after = null; closeModal();
+  if (out && out.story != null) {
+    const sm = D.STORY[out.story];
+    UI.story = { lines: sm.news.map(x => t(x, { name: esc(S.name) })), news: 1, i: 0, done: () => {
+      if (sm.fx.hero) toast(t('也許可以去{p}的「{s}」看看……', { p: t(D.ST.lab.n), s: t(D.ST.lab.spot) }), '');
+      if (S.story >= D.STORY.length && !S.choice) choiceModal();
+    } };
+    storyPage();
+  }
+}
+function choiceModal() {
+  const C = D.CHOICE;
+  modal(`<div class="story"><h2>📡 ${t('未知通訊')}</h2><p class="line">${C.q.map(x => t(x, { name: esc(S.name) })).join('\n')}</p>
+    ${C.opts.map(o => `<button class="choice" data-choice="${o.id}"><b>${t(o.n)}</b><small>${t(o.d)}</small></button>`).join('')}</div>`, true);
+}
+function choose(id) {
+  const o = D.CHOICE.opts.find(x => x.id === id); if (!o || S.choice) return;
+  S.choice = id;
+  if (o.fx.cr) S.cr += o.fx.cr;
+  Object.entries(o.fx.rep || {}).forEach(([f, n]) => sim.addRep(S, f, n));
+  save(); topbar();
+  UI.story = { lines: o.end.map(x => t(x)).concat([t(D.CHOICE.fin)]), i: 0, done: null };
+  storyPage();
+}
+
+// ---------------- 劇情頁 ----------------
+function storyPage() {
+  const st = UI.story, last = st.i >= st.lines.length - 1;
+  const who = st.who ? `<div class="who">${D.logoSVG(st.fac, 40)}<b>${t(st.who)}</b></div>` : st.news ? `<div class="who">📺 <b>${t('銀河新聞台')}</b></div>` : '';
+  modal(`<div class="story">${who}<div class="pg">${st.i + 1} / ${st.lines.length}</div><p class="line">${st.lines[st.i]}</p>
+    <div class="brow">${last ? '' : `<button data-storyskip>${t('跳過')}</button>`}<button class="primary" data-storynext>${last ? (st.done && st.who ? t('接下任務') : t('繼續')) : t('下一頁')}</button></div></div>`, true);
+}
+function storyEnd() { const st = UI.story; UI.story = null; closeModal(); if (st && st.done) st.done(); }
+
+// ---------------- 名字 ----------------
+const NAME_MAX = 20;
+const WIDE = [[0x1100, 0x115f], [0x2e80, 0xa4cf], [0xac00, 0xd7a3], [0xf900, 0xfaff], [0xfe30, 0xfe4f], [0xff00, 0xff60], [0xffe0, 0xffe6], [0x20000, 0x3fffd]];
+const BAD = [[0x0, 0x1f], [0x7f, 0x9f], [0x200b, 0x200f], [0x2028, 0x202e], [0x2060, 0x206f], [0xfeff, 0xfeff], [0x3c, 0x3c], [0x3e, 0x3e]];
+const inR = (cp, r) => r.some(([a, b]) => cp >= a && cp <= b);
+const nameWidth = n => Array.from(n).reduce((w, ch) => w + (inR(ch.codePointAt(0), WIDE) ? 2 : 1), 0);
+const cleanName = raw => Array.from(String(raw || '').normalize('NFC')).filter(ch => !inR(ch.codePointAt(0), BAD)).join('').trim().replace(/\s+/g, ' ');
+function askName(done) {
+  UI.nameDone = done;
+  modal(`<div class="story"><h2>${t('請輸入你的名字')}</h2><p class="muted">${t('你的名字也會是運輸公司的名字。最多 {a} 個中文字或 {b} 個英文字。', { a: NAME_MAX / 2, b: NAME_MAX })}</p>
+    <input id="nameInput" class="text-input" autocomplete="off" placeholder="${esc(t('例如：阿星'))}">
+    <div class="nrow"><small id="nameErr" class="bad"></small><small id="nameCount" class="muted">0/${NAME_MAX}</small></div>
+    <div class="brow"><button class="primary" data-namego>${t('確定')}</button></div></div>`, true);
+  setTimeout(() => { const el = $('#nameInput'); if (el) el.focus(); }, 60);
+}
+function submitName() {
+  const n = cleanName(($('#nameInput') || {}).value), err = $('#nameErr');
+  if (!n) { err.textContent = t('名字不能空白'); return; }
+  if (nameWidth(n) > NAME_MAX) { err.textContent = t('名字太長了'); return; }
+  S.name = n; S.crew[0].n = n; save(); topbar();
+  const d = UI.nameDone; UI.nameDone = null; if (d) d();
+}
+function prologue() { UI.story = { lines: D.PROLOGUE.map(x => t(x, { name: esc(S.name) })), i: 0, done: () => { toast(t('歡迎，{n}！先到「任務」接第一張單吧', { n: S.name }), 'good'); } }; storyPage(); }
+
+// ---------------- 存檔匯出／匯入 ----------------
+const SAVE_PREFIX = 'NEONFREIGHT-SAVE1:', SAVE_PREFIX_Z = 'NEONFREIGHT-SAVE1Z:';
+const toB64 = u8 => { let b = ''; for (let i = 0; i < u8.length; i += 0x8000) b += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(b).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+const fromB64 = b => { b = b.replace(/-/g, '+').replace(/_/g, '/'); while (b.length % 4) b += '='; const r = atob(b), u = new Uint8Array(r.length); for (let i = 0; i < r.length; i++) u[i] = r.charCodeAt(i); return u; };
+const pipe = async (u8, stream) => new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(stream)).arrayBuffer());
+async function exportSave() {
+  save(); const u8 = new TextEncoder().encode(JSON.stringify(S));
+  if (window.CompressionStream) { try { return SAVE_PREFIX_Z + toB64(await pipe(u8, new CompressionStream('gzip'))); } catch (e) { /* 不支援就不壓縮 */ } }
+  return SAVE_PREFIX + toB64(u8);
+}
+async function parseSave(code) {
+  try {
+    code = String(code || '').replace(/\s+/g, ''); let u8;
+    if (code.startsWith(SAVE_PREFIX_Z)) u8 = await pipe(fromB64(code.slice(SAVE_PREFIX_Z.length)), new DecompressionStream('gzip'));
+    else if (code.startsWith(SAVE_PREFIX)) u8 = fromB64(code.slice(SAVE_PREFIX.length));
+    else return null;
+    const v = JSON.parse(new TextDecoder().decode(u8));
+    return v && v.v === 1 && v.ship ? v : null;
+  } catch (e) { return null; }
+}
+UI.exportSave = exportSave; UI.parseSave = parseSave;
+async function saveDownload() {
+  const code = await exportSave(), d = new Date(), p2 = n => String(n).padStart(2, '0');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([code], { type: 'text/plain' }));
+  a.download = `neonfreight_save_${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}_${p2(d.getHours())}${p2(d.getMinutes())}.txt`;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  toast(t('存檔已下載，到另一台裝置用「匯入存檔」選這個檔案'), 'good');
+}
+async function saveCopy() {
+  const code = await exportSave();
+  try { await navigator.clipboard.writeText(code); toast(t('存檔代碼已複製，到另一台裝置「匯入存檔」貼上'), 'good'); }
+  catch (e) { modal(`<h2>📋 ${t('複製存檔代碼')}</h2><textarea class="text-input code" readonly onclick="this.select()">${code}</textarea><div class="brow"><button data-set>◀ ${t('系統設定')}</button><button class="primary" data-close>${t('關閉')}</button></div>`); }
+}
+function saveImportModal() {
+  UI.pendingSave = null;
+  modal(`<h2>📥 ${t('匯入存檔')}</h2><p class="muted small">${t('選擇下載的存檔檔案，或貼上存檔代碼。')}</p>
+    <label class="filebtn">📂 ${t('選擇檔案')}<input type="file" data-savefile accept=".txt,text/plain" hidden></label>
+    <textarea id="saveCode" class="text-input code" placeholder="${esc(t('或在這裡貼上存檔代碼'))}" spellcheck="false" autocomplete="off"></textarea>
+    <div class="brow"><button data-set>◀ ${t('系統設定')}</button><button class="primary" data-savepaste>${t('讀取')}</button></div>`);
+}
+async function saveCheck(code) {
+  const v = await parseSave(code);
+  if (!v) { toast(t('存檔代碼不正確'), 'bad'); return; }
+  UI.pendingSave = v;
+  modal(`<h2>${t('確定要匯入這個存檔嗎？')}</h2><div class="sum"><span>${t('名字')}</span><b>${esc(v.name || '—')}</b><span>${t('星幣')}</span><b>${fmt(v.cr || 0)}</b><span>${t('完成任務')}</span><b>${v.done || 0}</b><span>${t('船員')}</span><b>${(v.crew || []).length}</b></div>
+    <p class="bad small">${t('目前這台裝置上的進度會被覆蓋，無法復原。')}</p><div class="brow"><button data-saveimp>${t('取消')}</button><button class="danger" data-saveok>${t('確定匯入')}</button></div>`);
+}
+function applyImport() { if (!UI.pendingSave) return; noSave = true; try { localStorage.setItem(G.SAVE_KEY, JSON.stringify(UI.pendingSave)); } catch (e) { noSave = false; toast(t('存檔代碼不正確'), 'bad'); return; } location.reload(); }
+
+// ---------------- 系統設定 ----------------
+const otherGames = () => `<div class="ogames"><div class="oglabel">🎮 ${t('作者其他遊戲')}</div><div class="oglist">
+  <a class="oglink" href="https://sky-rift-idle.vercel.app" target="_blank" rel="noopener noreferrer">☁️ ${t('天空裂洞物語')}</a>
+  <a class="oglink" href="https://meowoof-shop-claude.vercel.app" target="_blank" rel="noopener noreferrer">🐱 ${t('喵汪星人吸貓擼狗店')}</a>
+  <a class="oglink" href="https://zombie-king.vercel.app" target="_blank" rel="noopener noreferrer">🧟 ${t('殭屍之王')}</a>
+  <a class="oglink" href="https://maldives-before-i-die.vercel.app" target="_blank" rel="noopener noreferrer">🏝️ ${t('死前去一趟馬爾地夫')}</a></div></div>`;
+function settingsModal() {
+  const st = G.settings, v = st.bgmVol == null ? 50 : st.bgmVol;
+  $('#modalBody').innerHTML = `<h2>⚙ ${t('系統設定')}</h2>
+    <div class="sgroup"><div class="slabel">🌐 ${t('語言 Language')}</div><div class="wrow">${G.LANGS.map(l => `<button data-lang="${l.id}" class="${st.lang === l.id ? 'on' : ''}">${l.n}</button>`).join('')}</div></div>
+    <div class="sgroup"><div class="slabel">🎵 ${t('背景音樂')}</div><div class="wrow"><label><input type="checkbox" data-bgmon ${st.bgmOn !== false ? 'checked' : ''}> ${t('開啟')}</label><span>🔊</span><input id="bgmVol" type="range" min="0" max="100" value="${v}" ${st.bgmOn === false ? 'disabled' : ''}><b id="bgmVolN">${v}</b></div>
+      <p class="muted small">${t('全部是程式即時合成的原創合成波音樂。')}${G.BGM && G.BGM.current() ? `　♪ ${t(D.BGM_N[G.BGM.current()])}` : ''}</p></div>
+    <div class="sgroup"><div class="slabel">☕ ${t('支持作者')}</div><p class="muted small">${t('喜歡這款遊戲的話，歡迎抖內請作者喝杯咖啡，讓霓虹星運繼續開下去！')}</p><a class="donate" href="${D.DONATE_URL}" target="_blank" rel="noopener noreferrer">💖 ${t('抖內作者')}</a>${otherGames()}</div>
+    <div class="sgroup"><div class="slabel">💾 ${t('存檔')}</div><p class="muted small">${t('進度自動存在這台裝置的瀏覽器裡。要換裝置時，先匯出再到新裝置匯入。')}</p>
+      <div class="wrow"><button class="primary" data-savedl>⬇ ${t('下載存檔')}</button><button data-savecopy>📋 ${t('複製存檔代碼')}</button><button data-saveimp>📥 ${t('匯入存檔')}</button></div></div>
+    <div class="sgroup"><div class="slabel">📖 ${t('劇情')}</div><div class="wrow"><button data-replay>${t('重看序章')}</button></div></div>
+    <div class="sgroup"><div class="slabel">🔮 ${t('神秘模式')}</div><div class="wrow"><input id="secretCode" type="password" autocomplete="off" placeholder="${esc(t('輸入密碼'))}"><button class="primary" data-secret>${t('確定')}</button></div></div>
+    <div class="sgroup"><div class="slabel">🗑️ ${t('重置遊戲紀錄')}</div><div class="wrow"><button class="danger" data-hardreset>${t('清除所有進度，重新開始')}</button></div></div>
+    <div class="sgroup"><div class="slabel">📄 ${t('製作')}</div><p class="muted small">${t('程式、美術、音樂全部由程式繪製／合成，沒有使用外部素材。陣營名稱皆為虛構惡搞，與真實企業無關。')}</p></div>
+    <div class="brow"><button class="primary" data-close>${t('關閉')}</button></div>`;
+  $('#modal').hidden = false; UI.modalLock = false;
+}
+function applyLang() { topbar(); navs(); renderPanel(); settingsModal(); const s = $('#splashTitle'); if (s) s.innerHTML = `<b>${t('霓虹星運')}</b><small>NEON FREIGHT</small>`; document.title = t('霓虹星運'); }
+
+// ---------------- 事件 ----------------
+let hardArm = 0;
+function onClick(e) {
+  if (e.target.closest('[data-donatebox]')) { modal(`<h2>${t('支持作者')}</h2><p>${t('喜歡這款遊戲的話，歡迎抖內請作者喝杯咖啡，讓霓虹星運繼續開下去！')}</p><div class="brow"><a class="donate" href="${D.DONATE_URL}" target="_blank" rel="noopener noreferrer">💖 ${t('抖內作者')}</a><button data-close>${t('關閉')}</button></div>${otherGames()}`); return; }
+  if (e.target.id === 'modal') { if (!UI.modalLock) closeModal(); return; }
+  const b = e.target.closest('button'); if (!b || b.disabled) return;
+  const d = b.dataset;
+  if (b.id === 'btnSet') { settingsModal(); return; }
+  if ('close' in d) { closeModal(); return; }
+  if ('pclose' in d) { closePanel(); return; }
+  if (d.nav) { if (UI.panel === d.nav) closePanel(); else openPanel(d.nav); return; }
+  if ('namego' in d) { submitName(); return; }
+  if (('storynext' in d || 'storyskip' in d) && !UI.story) return;
+  if ('storynext' in d) { if (UI.story.i >= UI.story.lines.length - 1) storyEnd(); else { UI.story.i++; storyPage(); } return; }
+  if ('storyskip' in d) { UI.story.i = UI.story.lines.length - 1; storyPage(); return; }
+  if ('replay' in d) { UI.story = { lines: D.PROLOGUE.map(x => t(x, { name: esc(S.name) })), i: 0 }; storyPage(); return; }
+  if ('afterrun' in d) { afterRun(); return; }
+  if (d.choice) { choose(d.choice); return; }
+  if (d.lang) { G.setLang(d.lang); applyLang(); return; }
+  if ('set' in d) { settingsModal(); return; }
+  if ('savedl' in d) { saveDownload(); return; }
+  if ('savecopy' in d) { saveCopy(); return; }
+  if ('saveimp' in d) { saveImportModal(); return; }
+  if ('savepaste' in d) { saveCheck(($('#saveCode') || {}).value); return; }
+  if ('saveok' in d) { applyImport(); return; }
+  if ('secret' in d) {
+    const code = (($('#secretCode') || {}).value || '').trim();
+    if (code === D.SECRET_CODE) { S.cr += D.SECRET_CR; D.FACTIONS.forEach(f => sim.addRep(S, f.id, 30)); save(); topbar(); renderPanel(); toast(t('神秘力量湧現：星幣 +{n}、所有陣營聲望 +30！', { n: fmt(D.SECRET_CR) }), 'good'); closeModal(); }
+    else toast(t('密碼不對…'), 'bad');
+    return;
+  }
+  if ('hardreset' in d) {
+    if (Date.now() - hardArm < 3000) { noSave = true; try { localStorage.removeItem(G.SAVE_KEY); } catch (er) { /* 無痕 */ } location.reload(); }
+    else { hardArm = Date.now(); b.classList.add('arm'); b.textContent = t('再按一次確認（3 秒內）'); }
+    return;
+  }
+  if ('repair' in d) { const c = Math.min(S.cr, sim.repairCost(S)); const hp = sim.stats(S).hp; if (c <= 0) return; S.cr -= c; S.hp = Math.min(hp, S.hp + c / D.REPAIR_PER_HP); save(); topbar(); renderPanel(); toast(t('修理完成'), 'good'); return; }
+  if (d.go) { startRun(d.go); return; }
+  if (d.speed) { UI.speed = +d.speed; document.querySelectorAll('[data-speed]').forEach(x => x.classList.toggle('on', x === b)); return; }
+  // 改造
+  if (d.ytab) { UI.tab = d.ytab; renderPanel(); return; }
+  if (d.equip) { const p = D.PARTS[d.equip]; const oldHp = sim.stats(S).hp; S.ship[p.slot] = d.equip; if (p.slot === 'hull') S.hp = Math.min(sim.stats(S).hp, S.hp * sim.stats(S).hp / oldHp); if (p.slot === 'bridge') { const seats = p.seats || 0; sim.cargoCrew(S).slice(seats).forEach(c => { c.role = 'none'; }); } save(); topbar(); renderPanel(); return; }
+  if (d.wtoggle) { const w = S.ship.wpn, i = w.indexOf(d.wtoggle); if (i >= 0) w.splice(i, 1); else w.push(d.wtoggle); save(); renderPanel(); return; }
+  if (d.look) { S.look[d.look] = d.look === 'stripe' ? +d.v : d.v; save(); renderPanel(); return; }
+  // 商圈
+  if (d.buy) { const p = D.PARTS[d.buy]; if (S.cr < p.cost || S.own[d.buy]) return; S.cr -= p.cost; S.own[d.buy] = 1; save(); topbar(); renderPanel(); toast(t('買下了 {n}！到「改造飛船」裝上', { n: t(p.n) }), 'good'); return; }
+  if (d.sell) { const p = D.PARTS[d.sell]; if (!S.own[d.sell]) return; delete S.own[d.sell]; S.cr += Math.floor(p.cost / 2); save(); topbar(); renderPanel(); return; }
+  if ('spot' in d) { doSpot(); return; }
+  // 船員
+  if (d.talk) { talk(d.talk); return; }
+  if (d.fire) { if (b.classList.contains('arm')) { S.crew = S.crew.filter(c => c.id !== d.fire); save(); renderPanel(); topbar(); } else { b.classList.add('arm'); b.textContent = t('確定？'); } return; }
+  if (d.hire) { hire(d.hire); return; }
+  // 地圖
+  if (d.msel) { UI.mapSel = d.msel; renderPanel(); return; }
+  if (d.travel) { travel(d.travel); return; }
+  // 交易所
+  if (d.sbuy) { if (sim.buyStock(S, d.sbuy, +d.n)) { save(); topbar(); renderPanel(); } return; }
+  if (d.ssell) { const g = sim.sellStock(S, d.ssell, d.n === 'all' ? S.stk[d.ssell] : +d.n); if (g) { toast(t('賣出得到 {n} 星幣', { n: fmt(g) }), 'good'); save(); topbar(); renderPanel(); } return; }
+  // 艦隊
+  if (d.fleet) { const f = D.FLEET.find(x => x.id === d.fleet), c = sim.fleetCost(S, f); if (S.cr < c) return; S.cr -= c; S.fleet[f.id] = (S.fleet[f.id] || 0) + 1; save(); topbar(); renderPanel(); toast(t('{n} 加入艦隊！', { n: t(f.n) }), 'good'); return; }
+}
+function onChange(e) {
+  const el = e.target, d = el.dataset;
+  if ('savefile' in d) { const f = el.files && el.files[0]; if (f) f.text().then(saveCheck); return; }
+  if ('bgmon' in d) { G.settings.bgmOn = el.checked; G.saveSettings(); const v = $('#bgmVol'); if (v) v.disabled = !el.checked; if (G.BGM) G.BGM.update(); return; }
+  if (d.role) { setRole(d.role, el.value); return; }
+  if (d.lookc) { S.look[d.lookc] = el.value; save(); renderPanel(); return; }
+}
+function onInput(e) {
+  if (e.target.id === 'nameInput') { const w = nameWidth(cleanName(e.target.value)), c = $('#nameCount'); if (c) { c.textContent = `${w}/${NAME_MAX}`; c.classList.toggle('bad', w > NAME_MAX); } return; }
+  if (e.target.id === 'bgmVol') { G.settings.bgmVol = +e.target.value; G.saveSettings(); const n = $('#bgmVolN'); if (n) n.textContent = e.target.value; if (G.BGM) G.BGM.update(); }
+}
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'nameInput') submitName(); if (e.key === 'Escape' && UI.panel && $('#modal').hidden) closePanel(); });
+
+// ---------------- 主迴圈 ----------------
+const cv = $('#cv'), ctx = cv.getContext('2d');
+let W = 0, H = 0, dpr = 1;
+function resize() { dpr = Math.min(2, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; }
+let last = performance.now(), time = 0, secT = 0, stockT = 0, saveT = 0, scroll = 0;
+function frame(now) {
+  const dt = Math.min(0.1, (now - last) / 1000); last = now; time += dt;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const R = UI.R;
+  if (R) {
+    let rem = dt * UI.speed;
+    if ($('#modal').hidden) while (rem > 1e-6 && !R.result) { const h = Math.min(0.05, rem); sim.step(R, h); rem -= h; }
+    R.lastDt = dt * UI.speed;
+    Dr.run(ctx, W, H, R, S, time);
+    runHud();
+    if (R.result && !R.ended) { R.ended = 1; setTimeout(endRun, 900); }
+  } else {
+    const w = UI.warp;
+    if (w) { w.t += dt; if (w.t > 1.6) { S.station = w.to; S.missionsAt = ''; UI.warp = null; UI.mapSel = null; save(); topbar(); toast(t('抵達 {n}', { n: t(D.ST[S.station].n) }), 'good'); } }
+    scroll += dt * (w ? 2400 : 60);
+    Dr.space(ctx, W, H, scroll, '#0b1030', { warp: w ? Math.min(1, w.t) * 30 : 0, streak: !!w });
+    if (!w) Dr.station(ctx, W, H, D.ST[S.station], time);
+    const k = Math.min(W / 900, H / 600) * 1.1;
+    ctx.save(); ctx.translate(W * (w ? 0.5 + w.t * 0.3 : 0.47), H * 0.52 + Math.sin(time * 1.6) * 6 * k); ctx.scale(k, k); Dr.ship(ctx, S.ship, S.look, time, { flame: w ? 2 : 0.8 }); ctx.restore();
+    if (UI.panel === 'yard') drawPreview(time);
+  }
+  // 每秒：艦隊收入、刷新計時
+  secT += dt;
+  if (secT >= 1) {
+    secT -= 1;
+    if (sim.idle(S, 1) && !R) topbar();
+    S.missionsT += 1; S.barT += 1;
+    if (S.missionsT >= D.MISSION_REFRESH && !R) { sim.refreshMissions(S, true); if (UI.panel === 'missions') renderPanel(); }
+    if (S.barT >= D.BAR_REFRESH) { S.bar = []; S.barT = 0; if (UI.panel === 'bar') renderPanel(); }
+    const mr = $('#mRef'); if (mr) mr.textContent = t('{n} 秒後刷新', { n: Math.max(0, Math.ceil(D.MISSION_REFRESH - S.missionsT)) });
+  }
+  stockT += dt; if (stockT >= D.STOCK_TICK) { stockT = 0; sim.stockTick(S); if (UI.panel === 'stock') renderPanel(); }
+  saveT += dt; if (saveT >= 10) { saveT = 0; save(); }
+  requestAnimationFrame(frame);
+}
+function init() {
+  S = sim.load();
+  const off = sim.offline(S);
+  if (S.name && S.crew[0]) S.crew[0].n = S.name;
+  resize(); addEventListener('resize', resize);
+  document.addEventListener('click', onClick); document.addEventListener('change', onChange); document.addEventListener('input', onInput);
+  addEventListener('beforeunload', save);
+  document.title = t('霓虹星運');
+  const st = $('#splashTitle'); if (st) st.innerHTML = `<b>${t('霓虹星運')}</b><small>NEON FREIGHT</small>`;
+  topbar(); navs();
+  if (G.BGM) G.BGM.init();
+  if (!S.name) askName(prologue);
+  else if (off) toast(t('離線期間艦隊賺了 {n} 星幣', { n: fmt(off) }), 'good');
+  if (S.story >= D.STORY.length && !S.choice && S.name) choiceModal();
+  requestAnimationFrame(frame);
+}
+UI.noSave = v => { noSave = v; };
+init();
+})();
