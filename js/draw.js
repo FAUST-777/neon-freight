@@ -40,7 +40,7 @@ const SPINE = [
   { pts: [[-130, -10], [82, -10], [102, 0], [102, 8], [82, 14], [-130, 14]], top: -10, bot: 14, front: 102, rear: -130 },
   // 第 5 輪：A 型重載（方正大肚子）、B 型快遞（細長尖）
   { pts: [[-132, -16], [-120, -21], [76, -21], [94, -11], [94, 14], [80, 24], [-132, 24]], top: -21, bot: 24, front: 94, rear: -132 },
-  { pts: [[-120, -5], [-100, -10], [40, -10], [118, 0], [118, 2], [40, 8], [-120, 8]], top: -10, bot: 8, front: 118, rear: -120 },
+  { pts: [[-120, -5], [-100, -10], [40, -10], [104, -1], [104, 2], [40, 8], [-120, 8]], top: -10, bot: 8, front: 104, rear: -120, bowAt: 80 },
 ];
 Dr.HULL = SPINE;
 // 鋸齒火焰（草圖的引擎尾焰）
@@ -58,7 +58,7 @@ Dr.ship = function (ctx, ship, look, t, o) {
   o = o || {};
   const L = look || D.START_LOOK, hp = P(ship.hull), SP = SPINE[hp.v || 0];
   const base = hp.v === 2 ? '#b8932a' : L.hull, trim = L.trim, glow = L.glow;
-  const T = SP.top, Bt = SP.bot, F = SP.front, R = SP.rear, ym = (T + Bt) / 2;
+  const T = SP.top, Bt = SP.bot, F = SP.bowAt || SP.front, R = SP.rear, ym = (T + Bt) / 2;   // bowAt：艦首接在船身哪裡（尖船身要往後接）
   const fl = (o.flame == null ? 1 : o.flame) * (0.85 + Math.sin(t * 28) * 0.1 + Math.random() * 0.08);
   ctx.save(); ctx.lineJoin = 'miter';
   // ---- 引擎（艦尾）：外殼＋疊在一起的噴口＋鋸齒火焰 ----
