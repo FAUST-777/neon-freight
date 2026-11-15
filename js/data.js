@@ -71,7 +71,7 @@ D.PARTS = {
   h_gold:  { slot: 'hull', n: '荒闆鍍金船殼', v: 2, hp: 280, armor: 3, cap: 66, spd: 1.05, cost: 14000, fac: 'boss', rep: 20, d: '鍍了一層真金。海盜看到會更想搶，但也更難打穿。' },
   h_mine:  { slot: 'hull', n: '天空洞礦工船殼', v: 4, hp: 320, armor: 4, cap: 110, spd: 0.78, cost: 17000, fac: 'rift', rep: 20, d: '專門載礦石的寬體船殼，容量驚人但很笨重。' },
   h_mech:  { slot: 'hull', n: '2B9S 裝甲船殼', v: 3, hp: 460, armor: 7, cap: 72, spd: 0.9, cost: 26000, fac: 'heavy', rep: 30, d: '機甲等級的複合裝甲，正面挨一發主炮都不痛不癢。' },
-  h_eco:   { slot: 'hull', n: '藍星碳纖維船殼', v: 1, hp: 240, armor: 2, cap: 70, spd: 1.2, cost: 20000, fac: 'eco', rep: 30, d: '用回收海洋塑膠做的超輕船殼。輕，非常輕。' },
+  h_eco:   { slot: 'hull', n: '藍星碳纖維船殼', v: 7, hp: 240, armor: 2, cap: 70, spd: 1.2, cost: 20000, fac: 'eco', rep: 30, d: '用回收海洋塑膠做的超輕船殼。輕，非常輕。' },
   // 艦橋（seats＝可以坐幾個貨運隊員）
   b_cab:   { slot: 'bridge', n: '基本駕駛艙', v: 0, w: 4, seats: 1, cost: 0, d: '一張椅子、一個方向盤，和一個咖啡杯架。' },
   b_tac:   { slot: 'bridge', n: '戰術指揮艦橋', v: 1, w: 7, seats: 2, eva: 4, acc: 5, cost: 3500, d: '有全息戰術桌的艦橋，打起來比較有指揮官的感覺。' },
@@ -147,7 +147,7 @@ D.JOBS = [
   { id: 'templar', n: '聖堂騎士', st: { pil: 4, eng: 12, gun: 5, lab: 5 }, d: '把引擎當聖物保養，維修手法虔誠又精準。' },
 ];
 // 紙娃娃：髮型（頭、臉的位置全部固定，頭飾才對得準）
-D.HAIRSTYLES = ['刺蝟短髮', '長直髮', '莫霍克', '寸頭', '鮑伯頭', '側剃旁分', '馬尾', '長捲髮', '普通旁分', '長直髮旁分', '忍者綁頭'];
+D.HAIRSTYLES = ['刺蝟短髮', '長直髮', '莫霍克', '寸頭', '鮑伯頭', '側剃旁分', '馬尾', '長捲髮', '長直髮旁分', '忍者綁頭'];   // 第 7 輪刪掉「普通旁分」
 D.GENDER_N = { m: '男', f: '女' };
 // 頭飾（當地商圈賣；fac＝只在該陣營星港賣）
 D.HW = {
@@ -287,6 +287,7 @@ D.STAGES = {
   alien:    { n: '異形怪物', i: '👾', bg: '#06200f' },
   storm:    { n: '離子風暴', i: 'ϟ', bg: '#081a2a' },
   blockade: { n: '集團封鎖線', i: '▣', bg: '#1f1a06' },
+  ghost:    { n: '鬼盜船', i: '💀', bg: '#0a1a16' },
 };
 D.STAGE_LEN = 1600;        // 每段的航行距離
 D.SPEED_SCALE = 1.0;       // 顯示速度 → 每秒前進距離
@@ -295,9 +296,21 @@ D.DIFF_N = ['', '', '', '簡單', '普通', '中等', '困難', '地獄'];
 D.ENEMY = {
   pirate:   { n: '海盜船', hp: 70, dmg: 6, cd: 1.1, acc: 0.6, range: 420, eva: 8, spd: 0, hold: 240 },
   chase:    { n: '海盜快艇', hp: 55, dmg: 5, cd: 0.9, acc: 0.55, range: 380, eva: 12, spd: 110 },
-  alien:    { n: '虛空異形', hp: 120, dmg: 16, cd: 1.6, acc: 0.7, range: 150, eva: 5, spd: 125 },
-  blockade: { n: '封鎖砲台', hp: 200, dmg: 12, cd: 1.5, acc: 0.65, range: 650, eva: 0, spd: 0, hold: 300 },
+  alien:    { n: '虛空異形', hp: 210, dmg: 16, cd: 1.6, acc: 0.7, range: 130, eva: 5, spd: 0 },   // 第 7 輪：血變多、速度跟你差不多（快的船甩得掉）、只有被追到很近才會被咬
+  blockade: { n: '封鎖坦克', hp: 200, dmg: 12, cd: 1.5, acc: 0.65, range: 650, eva: 0, spd: 0, hold: 300 },
+  ghost:    { n: '鬼盜船', hp: 190, dmg: 11, cd: 0.95, acc: 0.72, range: 540, eva: 14, spd: 0, hold: 260, loot: 2.2 },   // 高級海盜：更強更硬、戰利品多
 };
+// 第 7 輪：異形種類（每次異形階段隨機一種；hp／dmg 是倍率）
+D.ALIENS = [
+  { id: 'nautilus', n: '虛空鸚鵡螺', hp: 1.25, dmg: 0.9 },
+  { id: 'squid', n: '巨型星際烏賊', hp: 1.1, dmg: 1.1 },
+  { id: 'hydra', n: '九頭星海蛇', hp: 1.35, dmg: 1.15 },
+  { id: 'clam', n: '觸手蚌殼怪', hp: 1.3, dmg: 0.95 },
+  { id: 'crab', n: '星際大螃蟹怪', hp: 1.2, dmg: 1.05 },
+  { id: 'eye', n: '虛空眼球怪', hp: 0.95, dmg: 1.2 },
+];
+D.BAR_REROLL = 500;          // 星際酒吧花錢刷新應徵者
+D.SECRET_ROOM = '666666';    // 神秘模式：拿到全部佈置品＋寵物
 D.ENEMY_SCALE = d => 1 + (d - 3) * 0.45;    // 難度 3→1 倍、7→2.8 倍
 D.FAIL_TOW = 0.3;          // 被打沉：拖船費＝報酬 × 30%
 

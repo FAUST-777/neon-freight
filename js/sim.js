@@ -19,7 +19,7 @@ sim.newGame = function () {
     fleet: {}, fleetAcc: 0, done: 0, story: 0, newsSeen: 0, choice: null, spots: {}, heroes: {},
     missions: [], missionsAt: '', missionsT: 0, bar: [], barAt: '', barT: 0,
     stats: { runs: 0, wins: 0, fails: 0, earned: 0, kills: 0 }, last: Date.now(),
-    lv: 1, xp: 0, pts: 0, created: 0, skins: {}, lookPart: {}, hwOwn: {},
+    lv: 1, xp: 0, pts: 0, created: 0, skins: {}, lookPart: {}, hwOwn: {}, hairV: 7,
     perks: {}, room: { pets: {}, decor: {}, placed: [] },
   };
   D.START_PARTS.forEach(id => { S.own[id] = 1; });
@@ -32,14 +32,15 @@ sim.load = function () {
   let S = null;
   try { S = JSON.parse(localStorage.getItem(G.SAVE_KEY)); } catch (e) { S = null; }
   if (!S || S.v !== 1) return sim.newGame();
+  const oldHair = !S.hairV;   // 合併預設值之前先記住：舊存檔還沒做髮型編號調整
   const base = sim.newGame();
   for (const k in base) if (S[k] === undefined) S[k] = base[k];
   D.FACTIONS.forEach(f => { if (S.rep[f.id] == null) S.rep[f.id] = 0; if (!S.price[f.id]) S.price[f.id] = D.STOCK0[f.id]; if (!S.hist[f.id]) S.hist[f.id] = [S.price[f.id]]; if (S.stk[f.id] == null) S.stk[f.id] = 0; });
-  sim.migrate(S);
+  sim.migrate(S, oldHair);
   return S;
 };
 // 第 5 輪：舊存檔升級（容量制、四項能力、三款開場船身、紙娃娃）
-sim.migrate = function (S) {
+sim.migrate = function (S, oldHair) {
   D.START_PARTS.forEach(id => { S.own[id] = 1; });
   if (!D.PARTS[S.ship.hull]) S.ship.hull = 'h_old';
   S.crew.forEach(c => {
@@ -54,6 +55,8 @@ sim.migrate = function (S) {
   const cnt = {}; S.ship.wpn = S.ship.wpn.filter(id => { const ty = (D.PARTS[id] || {}).type; if (!ty) return false; cnt[ty] = (cnt[ty] || 0) + 1; return cnt[ty] <= D.WPN_MAX[ty]; });
   if (!S.look.pc) S.look.pc = {};
   if (!S.room) S.room = { pets: {}, decor: {}, placed: [] };
+  // 第 7 輪：刪掉「普通旁分」（8），後面兩種往前移
+  if (oldHair) { const fix = c => { const L = c.look; if (!L) return; if (L.hs === 8) L.hs = 5; else if (L.hs === 9) L.hs = 8; else if (L.hs === 10) L.hs = 9; }; S.crew.forEach(fix); (S.bar || []).forEach(fix); S.hairV = 7; }
 };
 sim.save = function (S) { try { localStorage.setItem(G.SAVE_KEY, JSON.stringify(S)); } catch (e) { /* 無痕模式 */ } };
 
@@ -148,8 +151,8 @@ sim.addRep = function (S, fac, n) { if (!fac || S.rep[fac] == null) return 0; co
 sim.repTier = r => (r >= 60 ? '盟友' : r >= 30 ? '信任' : r >= 10 ? '友好' : r > -10 ? '中立' : r > D.REP_BAN ? '冷淡' : '敵對');
 
 // ---------------- 任務 ----------------
-const HAZ_EASY = ['pirate', 'aster', 'chase', 'pirate', 'aster'];
-const HAZ_HARD = ['hole', 'alien', 'storm', 'blockade', 'chase', 'pirate', 'aster'];
+const HAZ_EASY = ['pirate', 'aster', 'chase', 'pirate', 'aster', 'alien'];
+const HAZ_HARD = ['hole', 'alien', 'alien', 'storm', 'blockade', 'chase', 'pirate', 'aster', 'ghost', 'ghost'];
 sim.genMission = function (S, fac, easy) {
   const here = S.station;
   const dests = D.STATIONS.filter(s => s.id !== here);
@@ -159,8 +162,9 @@ sim.genMission = function (S, fac, easy) {
   const stages = [];
   for (let i = 0; i < diff; i++) {
     const r = Math.random();
-    if (i === 0 && r < 0.5) { stages.push('cruise'); continue; }
-    stages.push(r < 0.22 ? 'cruise' : diff >= 5 && r < 0.62 ? pick(HAZ_HARD) : pick(HAZ_EASY));
+    const calm = diff < 6;   // 第 7 輪：困難以上沒有平穩航行
+    if (calm && i === 0 && r < 0.5) { stages.push('cruise'); continue; }
+    stages.push(calm && r < 0.22 ? 'cruise' : diff >= 5 && (r < 0.62 || !calm) ? pick(HAZ_HARD) : pick(HAZ_EASY));
   }
   const cargo = pick(D.CARGO[fac]);
   const wt = easy ? ri(4, Math.max(6, Math.min(30, sim.stats(S).free))) : ri(5, 10 + diff * 7 + S.done);
@@ -207,19 +211,23 @@ function enter(R) {
   const type = R.m.stages[R.si], k = D.ENEMY_SCALE(R.m.diff);
   const E = D.ENEMY[type];
   if (E) {
-    R.en = { type, n: E.n, hp: E.hp * k, max: E.hp * k, dmg: E.dmg * (0.7 + k * 0.3), cd: E.cd, acc: E.acc, range: E.range, eva: E.eva, spd: E.spd ? E.spd * (0.85 + k * 0.15) : 0, hold: E.hold || 0, t: rnd(0.5, 1), alive: true };
-    R.en.d = type === 'chase' ? -260 : type === 'alien' ? -420 : 1400;
-    if (type === 'chase' || type === 'alien') R.en.spd = Math.max(R.en.spd, R.st.speed * rnd(0.85, 1.05) * (type === 'alien' ? 1.05 : 1));
+    const A = type === 'alien' ? pick(D.ALIENS) : null, hm = A ? A.hp : 1, dm = A ? A.dmg : 1;
+    R.en = { type, sp: A && A.id, n: A ? A.n : E.n, hp: E.hp * k * hm, max: E.hp * k * hm, dmg: E.dmg * (0.7 + k * 0.3) * dm, cd: E.cd, acc: E.acc, range: E.range, eva: E.eva, spd: E.spd ? E.spd * (0.85 + k * 0.15) : 0, hold: E.hold || 0, loot: E.loot || 1, t: rnd(0.5, 1), alive: true };
+    R.en.d = type === 'chase' ? -260 : type === 'alien' ? -330 : 1400;
+    if (type === 'chase') R.en.spd = Math.max(R.en.spd, R.st.speed * rnd(0.85, 1.05));
+    if (type === 'alien') R.en.spd = Math.max(R.st.speed * rnd(0.95, 1.15), 95 + R.m.diff * 8);   // 速度跟你差不多：慢船會被追上、快船甩得掉
   }
   if (type === 'hole') R.pull = 40 + R.m.diff * 15;
   if (type === 'cruise' && Math.random() < 0.55) R.evtAt = rnd(0.3, 0.7); else R.evtAt = -1;
   R.log.push({ t: R.t, k: D.STAGES[type].n });
 }
 const dmgAfterArmor = (d, armor) => Math.max(d * 0.25, d - armor);
-function hurt(R, d, why) {
+// cont＝持續傷害（黑洞、離子風暴）：不閃紅、不每一格跳數字，累積到 3 點才跳一次
+function hurt(R, d, why, cont) {
   if (R.defBuff) d *= 1 - R.st.cruiseDef / 100;
-  R.hp -= d; R.dmgTaken += d; R.flash = 0.25;
-  R.fx.push({ k: 'num', x: 0, y: -40, v: '-' + Math.round(d), t: 0, c: '#ff4d6d' });
+  R.hp -= d; R.dmgTaken += d;
+  if (cont) { R.contAcc = (R.contAcc || 0) + d; if (R.contAcc >= 3) { R.fx.push({ k: 'num', x: 0, y: -40, v: '-' + Math.round(R.contAcc), t: 0, c: '#ff9db0' }); R.contAcc = 0; } }
+  else { R.flash = 0.25; R.fx.push({ k: 'num', x: 0, y: -40, v: '-' + Math.round(d), t: 0, c: '#ff4d6d' }); }
   if (R.hp <= 0) { R.hp = 0; R.result = 'fail'; R.why = why; }
 }
 sim.step = function (R, dt) {
@@ -233,12 +241,12 @@ sim.step = function (R, dt) {
   if (type === 'hole') {
     const P = R.pull;
     if (st.speed >= P) v = st.speed - P * 0.45;
-    else { v = Math.max(35, st.speed * 0.4); hurt(R, ((P - st.speed) * 0.03 + 0.4) * dt, '被黑洞撕碎了'); }
+    else { v = Math.max(35, st.speed * 0.4); hurt(R, ((P - st.speed) * 0.03 + 0.4) * dt, '被黑洞撕碎了', 1); }
   }
   // 離子風暴：持續損傷，輪機長越強越少
   if (type === 'storm') {
     const red = Math.min(0.65, (sim.crewEng(R) || 0) * 0.035);
-    hurt(R, (0.5 + R.m.diff * 0.3) * (1 - red) * dt, '被離子風暴燒穿了');
+    hurt(R, (0.5 + R.m.diff * 0.3) * (1 - red) * dt, '被離子風暴燒穿了', 1);
     if (Math.random() < dt * 0.6) { R.fx.push({ k: 'bolt', x: rnd(-200, 400), t: 0 }); if (Math.random() < 0.35) hurt(R, (3 + R.m.diff) * (1 - red), '被離子風暴燒穿了'); }
   }
   // 敵人移動
@@ -293,12 +301,12 @@ sim.step = function (R, dt) {
     s.t += dt;
     if (s.t < s.dur || s.done) return;
     s.done = 1;
-    if (s.en) { if (s.hit) hurt(R, s.dmg, type === 'alien' ? '被異形撕裂了' : type === 'blockade' ? '被封鎖砲台擊沉了' : '被海盜擊沉了'); else R.fx.push({ k: 'txt', v: G.t('閃避'), t: 0, c: '#00f0ff' }); return; }
+    if (s.en) { if (s.hit) hurt(R, s.dmg, type === 'alien' ? '被異形撕裂了' : type === 'blockade' ? '被封鎖坦克擊沉了' : type === 'ghost' ? '被鬼盜船擊沉了' : '被海盜擊沉了'); else R.fx.push({ k: 'txt', v: G.t('閃避'), t: 0, c: '#00f0ff' }); return; }
     if (s.rock) { if (!s.hit) s.rock.aimed = 0; if (s.hit) { s.rock.hp = 0; R.fx.push({ k: 'boom', d: s.rock.d, y: s.rock.y, t: 0, s: 0.5 }); } return; }
     if (!en || !en.alive) return;
     if (s.hit) {
       en.hp -= s.dmg; R.fx.push({ k: 'num', d: en.d, y: -30, v: '-' + Math.round(s.dmg), t: 0, c: '#f5e663' }); R.fx.push({ k: 'boom', d: en.d, y: rnd(-15, 15), t: 0, s: 0.4 });
-      if (en.hp <= 0) { en.alive = false; R.kills++; const loot = Math.round((40 + R.m.diff * 30 * rnd(0.6, 1.4)) * (1 + (R.st.loot || 0) / 100)); R.loot += loot; R.fx.push({ k: 'boom', d: en.d, y: 0, t: 0, s: 1.6 }); R.fx.push({ k: 'txt', v: G.t('擊破！戰利品 +{n}', { n: loot }), t: 0, c: '#f5e663' }); }
+      if (en.hp <= 0) { en.alive = false; R.kills++; if (en.type === 'alien') { R.alienKills = (R.alienKills || 0) + 1; R.fx.push({ k: 'txt', v: G.t('打倒異形！艦長室會多一隻動物'), t: 0, life: 2.5, c: '#7cff4f' }); } const loot = Math.round((40 + R.m.diff * 30 * rnd(0.6, 1.4)) * (en.loot || 1) * (1 + (R.st.loot || 0) / 100)); R.loot += loot; R.fx.push({ k: 'boom', d: en.d, y: 0, t: 0, s: 1.6 }); R.fx.push({ k: 'txt', v: G.t('擊破！戰利品 +{n}', { n: loot }), t: 0, c: '#f5e663' }); }
     } else R.fx.push({ k: 'num', d: en.d, y: -30, v: 'MISS', t: 0, c: '#8890a8' });
   });
   R.shots = R.shots.filter(s => !s.done);
@@ -332,6 +340,7 @@ sim.finish = function (S, R) {
     out.reward = Math.round(m.reward * (1 + (R.st.reward || 0) / 100));
     out.cr = out.reward + R.loot - out.wage;
     out.gift = sim.roomGift(S);
+    out.alienGifts = []; for (let i = 0; i < (R.alienKills || 0); i++) out.alienGifts.push(sim.roomGift(S, 1));   // 打死異形：追加動物
     S.cr += out.cr; S.stats.wins++; S.stats.earned += out.cr;
     S.hp = Math.max(1, Math.round(R.hp));
     S.station = m.to;
@@ -364,7 +373,9 @@ sim.finish = function (S, R) {
 };
 
 // ---------------- 艦長室：任務完成隨機給一隻寵物或一件佈置品（不重複；全收集完改給星幣）----------------
-sim.roomGift = function (S) {
+sim.roomGift = function (S, petFirst) {
+  const pets = Object.keys(D.PETS).filter(id => !S.room.pets[id]);
+  if (petFirst && pets.length) { const id = pick(pets); S.room.pets[id] = 1; return { k: 'pet', id }; }
   const pool = Object.keys(D.PETS).filter(id => !S.room.pets[id]).map(id => ['pet', id]).concat(Object.keys(D.DECOR).filter(id => !S.room.decor[id]).map(id => ['decor', id]));
   if (!pool.length) { S.cr += D.ROOM_DONE_CR; return { k: 'cr', n: D.ROOM_DONE_CR }; }
   const [k, id] = pick(pool);

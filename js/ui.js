@@ -336,6 +336,7 @@ function roomTap(e) {
 function pBar() {
   if (S.barAt !== S.station || !S.bar.length) { const lvl = Math.min(6, Math.floor(S.done / 4)); S.bar = [0, 1, 2].map(() => sim.genCrew(S, lvl)); S.barAt = S.station; S.barT = 0; save(); }
   return `<p class="muted small">${t('酒吧裡的人每 {n} 分鐘會換一批，到別的星港也會遇到不同的人。船員上限 {a}/{b}。', { n: D.BAR_REFRESH / 60, a: S.crew.length, b: sim.crewMax(S) })}</p>
+    <div class="row" style="margin-bottom:8px"><span class="muted small">${t('不滿意這批應徵者？')}</span><button data-reroll ${S.cr < D.BAR_REROLL ? 'disabled' : ''}>🔄 ${t('花錢刷新應徵者')} 💰${fmt(D.BAR_REROLL)}</button></div>
     <div class="crew">${S.bar.map(c => crewCard(c, 'bar')).join('')}</div>
     <p class="muted small" style="margin-top:12px">${t('有些特別的人不會出現在酒吧——他們在各星港的「特殊地點」等你。')}</p>`;
 }
@@ -406,8 +407,9 @@ function endRun() {
     ? `<h2>✅ ${t('貨物安全送達！')}</h2><div class="sum"><span>${t('報酬')}</span><b class="money">+${fmt(out.reward)}</b>${out.loot ? `<span>${t('戰利品／撿到的')}</span><b class="money">+${fmt(out.loot)}</b>` : ''}<span>${t('船員薪水')}</span><b class="bad">-${fmt(out.wage)}</b><span>${t('淨賺')}</span><b class="money">${fmt(out.cr)}</b><span>${t('擊破')}</span><b>${out.kills}</b><span>${t('目前停泊')}</span><b>${t(D.ST[S.station].n)}</b><span>${t('經驗')}</span><b class="good">+${out.xp}</b></div>`
     : `<h2 class="bad">💥 ${t('任務失敗')}</h2><p>${t(out.why || '飛船被打沉了')}。${t('貨物全毀，飛船被拖回港口。')}</p><div class="sum"><span>${t('拖船費＋薪水')}</span><b class="bad">${fmt(out.cr)}</b><span>${t('經驗')}</span><b class="good">+${out.xp}</b></div>`;
   const g = out.gift, giftTxt = !g ? '' : g.k === 'pet' ? `<p class="gift">🐾 ${t('獲得寵物：{n}（{d}）', { n: t(D.PETS[g.id].n), d: t(D.PETS[g.id].d) })}</p>` : g.k === 'decor' ? `<p class="gift">🛋 ${t('獲得佈置品：{n}（到艦長室擺放）', { n: t(D.DECOR[g.id].n) })}</p>` : `<p class="gift">🎁 ${t('艦長室已經收集完了，改給 {n} 星幣', { n: fmt(g.n) })}</p>`;
+  const ag = (out.alienGifts || []).map(x => x.k === 'pet' ? `<p class="gift">👾 ${t('打倒異形的獎勵：{n}（{d}）', { n: t(D.PETS[x.id].n), d: t(D.PETS[x.id].d) })}</p>` : x.k === 'decor' ? `<p class="gift">👾 ${t('打倒異形的獎勵：{n}', { n: t(D.DECOR[x.id].n) })}</p>` : `<p class="gift">👾 ${t('打倒異形的獎勵：{n} 星幣', { n: fmt(x.n) })}</p>`).join('');
   const lvTxt = out.lvUp ? `<p class="lvup">⭐ ${t('升級！Lv.{n}，獲得 {p} 點能力點（點左上名字分配）', { n: S.lv, p: out.lvUp * D.LV_PTS })}</p>` : '';
-  modal(`${body}${giftTxt}${lvTxt}${reps ? `<p class="small">${t('聲望變化')}<br>${reps}</p>` : ''}<div class="brow"><button class="primary" data-afterrun>${t('繼續')}</button></div>`, true);
+  modal(`${body}${giftTxt}${ag}${lvTxt}${reps ? `<p class="small">${t('聲望變化')}<br>${reps}</p>` : ''}<div class="brow"><button class="primary" data-afterrun>${t('繼續')}</button></div>`, true);
   UI.after = out;
 }
 function afterRun() {
@@ -630,6 +632,7 @@ function onClick(e) {
   if ('saveok' in d) { applyImport(); return; }
   if ('secret' in d) {
     const code = (($('#secretCode') || {}).value || '').trim();
+    if (code === D.SECRET_ROOM) { Object.keys(D.PETS).forEach(k => { S.room.pets[k] = 1; }); Object.keys(D.DECOR).forEach(k => { S.room.decor[k] = 1; }); save(); topbar(); renderPanel(); toast(t('神秘力量湧現：艦長室拿到全部佈置品和寵物！'), 'good'); closeModal(); return; }
     if (code === D.SECRET_CODE) { S.cr += D.SECRET_CR; D.FACTIONS.forEach(f => sim.addRep(S, f.id, 30)); save(); topbar(); renderPanel(); toast(t('神秘力量湧現：星幣 +{n}、所有陣營聲望 +30！', { n: fmt(D.SECRET_CR) }), 'good'); closeModal(); }
     else toast(t('密碼不對…'), 'bad');
     return;
@@ -667,6 +670,7 @@ function onClick(e) {
   if (d.talk) { talk(d.talk); return; }
   if (d.fire) { if (b.classList.contains('arm')) { S.crew = S.crew.filter(c => c.id !== d.fire); closeModal(); save(); renderPanel(); topbar(); } else { b.classList.add('arm'); b.textContent = t('確定？'); } return; }
   if (d.hire) { hire(d.hire); return; }
+  if ('reroll' in d) { if (S.cr < D.BAR_REROLL) return; S.cr -= D.BAR_REROLL; S.bar = []; S.barT = 0; save(); topbar(); renderPanel(); toast(t('來了一批新的應徵者！'), 'good'); return; }
   // 地圖
   if (d.msel) { UI.mapSel = d.msel; renderPanel(); return; }
   if (d.travel) { travel(d.travel); return; }
