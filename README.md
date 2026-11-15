@@ -34,4 +34,4 @@
 | `js/i18n.js`、`lang/*.js` | 多語系：key＝繁中原文；`lang/zh-CN.js` 由 `tools/i18n.js` 自動產生 |
 
 ## 部署
-Vercel（`main` 自動部署；`dev` 不部署）。
+Vercel（`main` 自動部署；`dev` 不部署）。正式網址：https://star-freight-game.vercel.app（Vercel 專案 faust777s-projects/star-freight）

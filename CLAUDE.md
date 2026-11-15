@@ -6,6 +6,7 @@
 - **開工前**：`git fetch`，切到 `dev` 並拉到最新（`git checkout dev && git pull`）。
 - **每次改完**：commit 後 push 到 `dev`。
 - **不要直接 push `main`**：用戶說「上版／上板／部署」才把 `dev` 合併進 `main` 並 push（main 會自動部署到 Vercel）。
+- 正式網址：https://star-freight-game.vercel.app（Vercel 專案 faust777s-projects/star-freight，接 GitHub neon-freight 的 main）。
 - 不要 push `claude/` 開頭的分支（會吃 Vercel 預覽額度）。
 
 ## 每輪改動
