@@ -41,7 +41,7 @@ D.logoSVG = (id, size, color) => { const f = D.FAC[id]; if (!f) return ''; const
 
 // ---------------- 星港（星際地圖）----------------
 D.STATIONS = [
-  { id: 'k77', n: '自由港 K-77', fac: null, x: 50, y: 50, d: '不屬於任何集團的灰色港口。舅舅的船就停在這裡。', spot: '舅舅的舊倉庫' },
+  { id: 'k77', n: '自由港 K-77', fac: null, x: 50, y: 50, d: '不屬於任何集團的灰色港口。祖母的船就停在這裡。', spot: '祖母的舊倉庫' },
   { id: 'tower', n: '荒闆金融塔', fac: 'boss', x: 80, y: 20, d: '一座插在小行星上的金色高塔，每一層都是一間銀行。', spot: '金牙陳的辦公室' },
   { id: 'meow', n: '喵汪星', fac: 'cat', x: 22, y: 22, d: '整顆星球都是貓跳台。入境要先摸三隻貓。', spot: '貓咪神社' },
   { id: 'belt', n: '天空洞礦帶', fac: 'rift', x: 12, y: 60, d: '圍繞著銀河裂縫的礦坑群，空氣裡都是碎晶粉塵。', spot: '廢棄礦坑' },
@@ -66,7 +66,7 @@ D.PARTS = {
   // 開場三款（隨時免費切換）：A 載重高速度慢／B 載重低速度快／C 介於兩者
   h_haul:  { slot: 'hull', n: 'A型 重載貨運船殼', v: 5, hp: 175, armor: 3, cap: 60, spd: 0.8, cost: 0, d: '方方正正的大肚子貨船。裝得多，但起步像在推冰箱。' },
   h_dart:  { slot: 'hull', n: 'B型 疾風快遞船殼', v: 6, hp: 110, armor: 0, eva: 4, cap: 26, spd: 1.25, cost: 0, d: '又細又尖的快遞船，貨艙小到只放得下急件。' },
-  h_old:   { slot: 'hull', n: 'C型 破鐵號舊船殼', v: 0, hp: 130, armor: 1, cap: 42, spd: 1, cost: 0, d: '舅舅留下來的老船殼，鉚釘比鋼板還多。不快不慢、不大不小。' },
+  h_old:   { slot: 'hull', n: 'C型 破鐵號舊船殼', v: 0, hp: 130, armor: 1, cap: 42, spd: 1, cost: 0, d: '祖母留下來的老船殼，鉚釘比鋼板還多。不快不慢、不大不小。' },
   h_std:   { slot: 'hull', n: '標準貨運船殼', v: 1, hp: 210, armor: 2, cap: 58, spd: 1, cost: 4500, d: '銀河最常見的貨運船殼，耐用又好修。' },
   h_gold:  { slot: 'hull', n: '荒闆鍍金船殼', v: 2, hp: 280, armor: 3, cap: 66, spd: 1.05, cost: 14000, fac: 'boss', rep: 20, d: '鍍了一層真金。海盜看到會更想搶，但也更難打穿。' },
   h_mine:  { slot: 'hull', n: '天空洞礦工船殼', v: 4, hp: 320, armor: 4, cap: 110, spd: 0.78, cost: 17000, fac: 'rift', rep: 20, d: '專門載礦石的寬體船殼，容量驚人但很笨重。' },
@@ -96,7 +96,7 @@ D.PARTS = {
   c_kitchen:{ slot: 'cargo', n: '中央廚房貨艙', v: 2, w: 12, cap: 55, cold: 1, cost: 12000, fac: 'tsmc', rep: 20, d: '自帶冷凍和油炸設備，送到的時候炸雞還是熱的。' },
   c_mega:  { slot: 'cargo', n: '天空洞巨型礦艙', v: 3, w: 22, cap: 95, cost: 19000, fac: 'rift', rep: 30, d: '可以裝下一整座小山。' },
   // 武器：副炮
-  g_pulse: { slot: 'wpn', type: 'gun', n: '7.7mm 脈衝機砲', w: 3, range: 300, cd: 0.5, dmg: 4, acc: 0.55, cost: 0, d: '舅舅的船上唯一的武器。聊勝於無。' },
+  g_pulse: { slot: 'wpn', type: 'gun', n: '7.7mm 脈衝機砲', w: 3, range: 300, cd: 0.5, dmg: 4, acc: 0.55, cost: 0, d: '祖母退休後唯一沒賣掉的武器。她說「留一門，防身就好」。' },
   g_laser: { slot: 'wpn', type: 'gun', n: '雙聯雷射副炮', w: 4, range: 330, cd: 0.4, dmg: 5, acc: 0.6, cost: 2600, d: '便宜好用的雷射副炮，能把小隕石打碎。' },
   g_cat:   { slot: 'wpn', type: 'gun', n: '逗貓雷射點', w: 2, range: 300, cd: 0.25, dmg: 3, acc: 0.68, cost: 6000, fac: 'cat', rep: 10, d: '原本是拿來逗貓的。結果海盜也會分心。' },
   g_fab:   { slot: 'wpn', type: 'gun', n: 'TSMC 3奈米速射砲', w: 5, range: 360, cd: 0.2, dmg: 6, acc: 0.62, cost: 14000, fac: 'tsmc', rep: 25, d: '一秒五發，每發都有晶圓等級的精度。' },
@@ -112,10 +112,11 @@ D.PARTS = {
   s_drill: { slot: 'wpn', type: 'missile', n: '天空洞鑽地飛彈', w: 16, range: 1000, cd: 5, dmg: 72, acc: 0.97, cost: 25000, fac: 'rift', rep: 30, d: '本來是拿來炸礦坑的。拿來炸船也很好用。' },
   s_chick: { slot: 'wpn', type: 'missile', n: '炸雞追蹤飛彈', w: 8, range: 850, cd: 3.5, dmg: 34, acc: 0.97, cost: 15000, fac: 'tsmc', rep: 35, d: '用炸雞香味鎖定目標。沒有人逃得過炸雞。' },
 };
+D.WPN_MAX = { main: 4, missile: 3, gun: 4 };   // 第 6 輪：主炮最多 4 門、飛彈 3 個、副炮 4 門
 D.START_PARTS = ['h_haul', 'h_dart', 'h_old', 'b_cab', 'w_blunt', 'e_ion', 'c_small', 'g_pulse'];
 D.SKIN_COST = p => Math.max(500, Math.round(p.cost * 0.3 / 10) * 10);   // 擷取外觀的費用
 D.START_LOOK = { hull: '#3f5f5c', trim: '#ff4d5a', glow: '#2fe6ff', stripe: 0, decal: '' };
-D.PAINT = ['#3f5f5c', '#2f4a4f', '#4a5560', '#28304a', '#3a2346', '#5a3a3a', '#2b2b2b', '#6b6f5a', '#c8ccd8', '#4a2a22'];
+D.PAINT = ['#3f5f5c', '#2f4a4f', '#4a5560', '#28304a', '#3a2346', '#5a3a3a', '#2b2b2b', '#6b6f5a', '#c8ccd8', '#4a2a22', '#b8932a', '#6f9ea8', '#7a7f8c', '#c86a9e', '#2a5a8a', '#8a2a2a'];
 D.NEON = ['#ff4d5a', '#2fe6ff', '#ff4fd8', '#ff9a3c', '#ffd23f', '#7cff4f', '#b57bff', '#ffffff'];
 // 船名：預設「{公司}號」
 D.FLEET = [
@@ -146,7 +147,7 @@ D.JOBS = [
   { id: 'templar', n: '聖堂騎士', st: { pil: 4, eng: 12, gun: 5, lab: 5 }, d: '把引擎當聖物保養，維修手法虔誠又精準。' },
 ];
 // 紙娃娃：髮型（頭、臉的位置全部固定，頭飾才對得準）
-D.HAIRSTYLES = ['刺蝟短髮', '長直髮', '莫霍克', '寸頭', '鮑伯頭', '側剃旁分', '馬尾', '長捲髮'];
+D.HAIRSTYLES = ['刺蝟短髮', '長直髮', '莫霍克', '寸頭', '鮑伯頭', '側剃旁分', '馬尾', '長捲髮', '普通旁分', '長直髮旁分', '忍者綁頭'];
 D.GENDER_N = { m: '男', f: '女' };
 // 頭飾（當地商圈賣；fac＝只在該陣營星港賣）
 D.HW = {
@@ -158,6 +159,79 @@ D.HW = {
   antenna: { n: '天線髮夾', cost: 1000 },
   catear:  { n: '貓耳髮箍', cost: 2200, fac: 'cat' },
   crown:   { n: '荒闆小皇冠', cost: 6000, fac: 'boss' },
+  // 第 6 輪
+  catfluff:{ n: '貓耳頭飾', cost: 1600 },
+  gasmask: { n: '黑色防毒口罩', cost: 1400 },
+  devil:   { n: '惡魔角', cost: 1800 },
+  bunny:   { n: '兔耳', cost: 1500 },
+  oxhorn:  { n: '牛角', cost: 1700 },
+  ramhorn: { n: '羊角', cost: 1700 },
+  sniper:  { n: '狙擊電子眼罩', cost: 2600 },
+  patch:   { n: '獨眼罩', cost: 800 },
+};
+// ---------------- 飛船優化（技能樹：同一排由左到右，要先開左邊那格）----------------
+// fx：hpP 船體%／armor 裝甲／acc 命中%／rate 射速%／dmgP 傷害%／stageAtk 每過一階段傷害%／cruiseDef 平穩航行後下一階段減傷%
+//     spdP 速度%／eva 閃避／rock 隕石減傷%／capP 容量%／repair 航行維修／loot 戰利品%／reward 任務報酬%
+D.PERK_ROWS = [{ n: '船體', i: '🛡' }, { n: '火力', i: '🎯' }, { n: '機動', i: '⚡' }, { n: '營運', i: '💰' }];
+D.PERK_COST = [2000, 6000, 15000, 35000, 80000];
+D.PERKS = [
+  { id: 'hp1', row: 0, tier: 0, n: '強化龍骨', d: '船體 +5%', fx: { hpP: 5 } },
+  { id: 'cruise', row: 0, tier: 1, n: '巡航整備', d: '平穩航行之後的下一個階段，受到的傷害 -5%', fx: { cruiseDef: 5 } },
+  { id: 'arm1', row: 0, tier: 2, n: '複合裝甲層', d: '裝甲 +2', fx: { armor: 2 } },
+  { id: 'hp2', row: 0, tier: 3, n: '加厚艙壁', d: '船體 +10%', fx: { hpP: 10 } },
+  { id: 'hp3', row: 0, tier: 4, n: '星海女王的船骨', d: '船體 +15%、裝甲 +2', fx: { hpP: 15, armor: 2 } },
+  { id: 'acc1', row: 1, tier: 0, n: '校準準星', d: '命中 +5%', fx: { acc: 5 } },
+  { id: 'stack', row: 1, tier: 1, n: '越打越順手', d: '任務每過一個階段，攻擊傷害 +2%（階段越多，最後傷害越高）', fx: { stageAtk: 2 } },
+  { id: 'rate1', row: 1, tier: 2, n: '冷卻迴路', d: '射速 +8%', fx: { rate: 8 } },
+  { id: 'dmg1', row: 1, tier: 3, n: '穿甲彈頭', d: '攻擊傷害 +10%', fx: { dmgP: 10 } },
+  { id: 'dmg2', row: 1, tier: 4, n: '海盜女王的教誨', d: '攻擊傷害 +15%、每階段傷害再 +1%', fx: { dmgP: 15, stageAtk: 1 } },
+  { id: 'spd1', row: 2, tier: 0, n: '引擎調校', d: '速度 +5%', fx: { spdP: 5 } },
+  { id: 'eva1', row: 2, tier: 1, n: '閃避程序', d: '閃避 +3%', fx: { eva: 3 } },
+  { id: 'rock1', row: 2, tier: 2, n: '隕石雷達', d: '隕石傷害 -15%', fx: { rock: 15 } },
+  { id: 'spd2', row: 2, tier: 3, n: '超載推進', d: '速度 +10%', fx: { spdP: 10 } },
+  { id: 'eva2', row: 2, tier: 4, n: '幽靈航跡', d: '閃避 +5%、速度 +5%', fx: { eva: 5, spdP: 5 } },
+  { id: 'cap1', row: 3, tier: 0, n: '貨艙重整', d: '容量 +5%', fx: { capP: 5 } },
+  { id: 'rep1', row: 3, tier: 1, n: '自動維修無人機', d: '航行中維修 +0.3/秒', fx: { repair: 0.3 } },
+  { id: 'loot1', row: 3, tier: 2, n: '戰利品掃描', d: '戰利品 +25%', fx: { loot: 25 } },
+  { id: 'rew1', row: 3, tier: 3, n: '老字號招牌', d: '任務報酬 +8%', fx: { reward: 8 } },
+  { id: 'rew2', row: 3, tier: 4, n: '星海女王的人脈', d: '任務報酬 +12%、容量 +5%', fx: { reward: 12, capP: 5 } },
+];
+// ---------------- 艦長室：寵物（特殊能力，重複的能力無效）、佈置品（放在房間裡會一直生星幣，離線也算）----------------
+// 每完成一趟任務隨機給一樣還沒有的；全部收集完改給星幣
+D.ROOM_DONE_CR = 800;
+D.PETS = {
+  cat:      { n: '太空橘貓', fx: { st: 'pil' }, d: '全體船員 駕駛 +3', fly: 0 },
+  robodog:  { n: '機械柯基', fx: { st: 'eng' }, d: '全體船員 工程 +3', fly: 0 },
+  parrot:   { n: '雷射鸚鵡', fx: { st: 'gun' }, d: '全體船員 射擊 +3', fly: 1 },
+  hamster:  { n: '倉鼠搬運工', fx: { st: 'lab' }, d: '全體船員 搬運 +3', fly: 0 },
+  turtle:   { n: '太空烏龜', fx: { hpP: 5 }, d: '船體 +5%', fly: 0 },
+  jelly:    { n: '發光水母', fx: { eva: 3 }, d: '閃避 +3%', fly: 1 },
+  fox:      { n: '星狐', fx: { spdP: 5 }, d: '速度 +5%', fly: 0 },
+  owl:      { n: '夜視貓頭鷹', fx: { acc: 5 }, d: '命中 +5%', fly: 1 },
+  hedgehog: { n: '鋼刺蝟', fx: { armor: 1 }, d: '裝甲 +1', fly: 0 },
+  chick:    { n: '晶圓小雞', fx: { capP: 5 }, d: '容量 +5%', fly: 0 },
+  octo:     { n: '小章魚', fx: { st: 'lab' }, d: '全體船員 搬運 +3', fly: 0 },
+  bunny:    { n: '月兔', fx: { st: 'pil' }, d: '全體船員 駕駛 +3', fly: 0 },
+};
+D.PET_ST = 3;   // 寵物給全體船員的能力加值
+// kind：wall 掛牆上／floor 放地上；w,h＝在 320×180 房間裡的大小；inc＝放在房間裡每分鐘生多少星幣
+D.DECOR = {
+  flag:   { n: '祖母的海盜旗', kind: 'wall', w: 26, h: 30, inc: 8 },
+  neon:   { n: '霓虹招牌', kind: 'wall', w: 34, h: 14, inc: 6 },
+  map:    { n: '星圖掛毯', kind: 'wall', w: 30, h: 22, inc: 5 },
+  clock:  { n: '復古掛鐘', kind: 'wall', w: 14, h: 14, inc: 4 },
+  helm:   { n: '船舵掛飾', kind: 'wall', w: 20, h: 20, inc: 5 },
+  plant:  { n: '太空盆栽', kind: 'floor', w: 14, h: 22, inc: 4 },
+  tank:   { n: '水母魚缸', kind: 'floor', w: 28, h: 28, inc: 7 },
+  juke:   { n: '復古點唱機', kind: 'floor', w: 18, h: 28, inc: 9 },
+  sofa:   { n: '懶骨頭沙發', kind: 'floor', w: 24, h: 14, inc: 5 },
+  globe:  { n: '全息地球儀', kind: 'floor', w: 16, h: 26, inc: 8 },
+  lamp:   { n: '熔岩燈', kind: 'floor', w: 8, h: 18, inc: 4 },
+  chest:  { n: '海盜寶箱', kind: 'floor', w: 20, h: 14, inc: 10 },
+  arcade: { n: '街機台', kind: 'floor', w: 16, h: 30, inc: 9 },
+  bar:    { n: '迷你吧台', kind: 'floor', w: 32, h: 20, inc: 8 },
+  tower:  { n: '貓跳台', kind: 'floor', w: 18, h: 34, inc: 5 },
+  bed:    { n: '艦長床', kind: 'floor', w: 40, h: 16, inc: 6 },
 };
 D.SURNAME = ['林', '陳', '黃', '張', '李', '王', '吳', '劉', '蔡', '楊', '許', '鄭', '謝', '郭', '洪', '曾', '邱', '廖', '賴', '周'];
 D.GIVEN = ['小霓', '阿光', '星辰', '子彈', '阿電', '銀河', '小鐵', '夜鷹', '阿積', '零號', '小雷', '阿碼', '霓虹', '晶晶', '大炮', '阿飛', '小月', '阿浪', '鋼牙', '小蘿'];
@@ -233,7 +307,10 @@ D.STOCK0 = { boss: 180, cat: 64, rift: 92, bio: 120, tsmc: 150, eco: 48, heavy: 
 // ---------------- 劇情 ----------------
 D.PROLOGUE = [
   '西元 3077 年。人類早就不再仰望星空——星空是拿來運貨的。',
-  '你，{name}，繼承了舅舅留下的「{name}星際運輸」：一艘破鐵號、一筆還不完的債，和一張自由港 K-77 的停泊證。',
+  '你，{name}，很小的時候父母就死在一場貨船事故裡。把你養大的，是祖母。',
+  '祖母年輕時是全銀河最有名的海盜——「星海女王」。七大集團的金庫，她幾乎每一間都闖過。',
+  '退休後，她開了一間小小的運輸公司，說要「改走正道」。上個月，她走了。',
+  '她留給你「{name}星際運輸」：一艘破鐵號、一筆還不完的債、一張自由港 K-77 的停泊證，和一句話：「別讓任何人告訴你箱子裡裝什麼。自己打開來看。」',
   '七大集團瓜分了銀河：荒闆財團、吸貓嚕狗集團、天空洞開採實業、兩隻雨傘生醫科技、TSMC台雞店餐飲集團、馬爾地夫環保集團、2B9S生化重工。',
   '他們都需要貨運。他們都不在乎箱子裡裝的是什麼。',
   '你也不該在乎——至少一開始是這樣。',
@@ -242,7 +319,7 @@ D.PROLOGUE = [
 // 劇情任務：need＝完成幾趟任務後出現
 D.STORY = [
   { need: 2, fac: 'boss', to: 'belt', cargo: '保險箱（請勿打開）', wt: 12, diff: 4, reward: 6000, stages: ['cruise', 'pirate', 'aster', 'cruise'], who: '金牙陳',
-    intro: ['我是荒闆財團的金牙陳。聽說你的船便宜又不問問題。', '把這個保險箱送到天空洞礦帶第 3 礦坑。不要打開，不要問，不要遲到。', '報酬六千星幣。你舅舅欠我們的利息，就先不算了。'],
+    intro: ['我是荒闆財團的金牙陳。聽說你的船便宜又不問問題。', '把這個保險箱送到天空洞礦帶第 3 礦坑。不要打開，不要問，不要遲到。', '報酬六千星幣。星海女王當年從我們金庫拿走的東西……就當作你在還債吧。'],
     news: ['【銀河快訊】天空洞礦帶第 3 礦坑發生「重力崩塌」，兩千名礦工失聯。', '調查人員在崩塌中心找到一顆「重力種子」的殘骸——一種能讓裂縫瞬間擴大的違禁裝置。', '當天下午，荒闆財團以五折價格收購了天空洞開採實業 30% 的股份。', '……你想起那個「請勿打開」的保險箱。'],
     fx: { stock: { rift: -0.4, boss: 0.3 }, rep: { rift: -8 } } },
   { need: 5, fac: 'bio', to: 'meow', cargo: '冷凍疫苗 ×2000 箱', wt: 18, diff: 5, reward: 9000, cold: 1, stages: ['cruise', 'storm', 'chase', 'cruise', 'alien'], who: '雨傘公關 白小姐',
@@ -268,7 +345,7 @@ D.CHOICE = {
 };
 // 特殊地點
 D.SPOTS = {
-  k77:   { txt: ['倉庫裡堆滿舅舅的舊東西：一本寫滿債務的帳簿、一張全家福，和一個寫著「給 {name}」的鐵盒。', '鐵盒裡有一張紙條：「船會老，貨會舊，只有你選擇載什麼，是你自己的。」，還有一疊星幣。'], gift: 1500 },
+  k77:   { txt: ['倉庫裡堆滿祖母的舊東西：一面褪色的海盜旗、一本寫滿債務的帳簿、一張你父母還在時的全家福，和一個寫著「給 {name}」的鐵盒。', '鐵盒裡有一張紙條：「船會老，貨會舊，只有你選擇載什麼，是你自己的。——奶奶」，還有一疊星幣。'], gift: 1500 },
   tower: { txt: ['金牙陳的辦公室在第 88 層。牆上掛著一張銀河地圖，上面插滿了紅色的小旗子。', '每一面小旗子旁邊，都寫著一個運輸公司的名字。你的名字也在上面。'] },
   meow:  { txt: ['神社裡有上百隻貓。一隻戴著飛行護目鏡的橘貓走了過來，盯著你看了很久。', '「喵。」牠好像想跟你走。'], hero: 'meow', rep: 10 },
   belt:  { txt: ['廢棄礦坑深處傳來敲打聲。一個白髮老礦工還在獨自挖礦。', '「公司說這裡挖完了。我不信。這下面……有什麼東西在發光。」'], hero: 'rocky', rep: 10 },

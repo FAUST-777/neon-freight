@@ -20,6 +20,7 @@ sim.newGame = function () {
     missions: [], missionsAt: '', missionsT: 0, bar: [], barAt: '', barT: 0,
     stats: { runs: 0, wins: 0, fails: 0, earned: 0, kills: 0 }, last: Date.now(),
     lv: 1, xp: 0, pts: 0, created: 0, skins: {}, lookPart: {}, hwOwn: {},
+    perks: {}, room: { pets: {}, decor: {}, placed: [] },
   };
   D.START_PARTS.forEach(id => { S.own[id] = 1; });
   D.FACTIONS.forEach(f => { S.rep[f.id] = 0; S.stk[f.id] = 0; S.stkCost[f.id] = 0; S.price[f.id] = D.STOCK0[f.id]; S.hist[f.id] = [D.STOCK0[f.id]]; });
@@ -49,13 +50,17 @@ sim.migrate = function (S) {
   });
   if ((S.missions || []).some(m => m.req && m.req.mass)) S.missionsAt = '';   // 舊的「易碎（總重）」任務重抽
   S.created = S.name && S.crew[0] && S.crew[0].job ? 1 : 0;
+  // 第 6 輪：武器數量上限、零件各自的顏色、艦長室
+  const cnt = {}; S.ship.wpn = S.ship.wpn.filter(id => { const ty = (D.PARTS[id] || {}).type; if (!ty) return false; cnt[ty] = (cnt[ty] || 0) + 1; return cnt[ty] <= D.WPN_MAX[ty]; });
+  if (!S.look.pc) S.look.pc = {};
+  if (!S.room) S.room = { pets: {}, decor: {}, placed: [] };
 };
 sim.save = function (S) { try { localStorage.setItem(G.SAVE_KEY, JSON.stringify(S)); } catch (e) { /* 無痕模式 */ } };
 
 // ---------------- 船員 ----------------
 sim.crewByRole = (S, r) => S.crew.find(c => c.role === r);
 sim.cargoCrew = S => S.crew.filter(c => c.role === 'crg');
-sim.crewMax = S => 4 + (D.PARTS[S.ship.bridge].seats || 0) + 2;
+sim.crewMax = () => 20;   // 第 6 輪：僱傭上限 20 人
 sim.genCrew = function (S, lvl) {
   const sp = (() => { const tot = D.SPECIES.reduce((a, s) => a + s.w, 0); let r = Math.random() * tot; for (const s of D.SPECIES) { r -= s.w; if (r < 0) return s.id; } return 'human'; })();
   const st = {}; D.STATS.forEach(k => { st[k] = ri(2, 7 + lvl); });
@@ -81,27 +86,37 @@ sim.hero = function (S, id) {
 
 // ---------------- 飛船數值 ----------------
 sim.parts = S => D.SLOTS.map(s => S.ship[s]).concat(S.ship.wpn);
+// 飛船優化＋寵物能力加總（寵物：同樣的能力只算一次）
+sim.petFx = S => { const seen = {}, out = []; Object.keys(S.room.pets).forEach(id => { const p = D.PETS[id]; if (!p) return; const k = JSON.stringify(p.fx); out.push({ id, on: !seen[k] }); seen[k] = 1; }); return out; };
+sim.bonus = function (S) {
+  const b = { st: {} }, add = fx => Object.entries(fx).forEach(([k, v]) => { if (k === 'st') b.st[v] = (b.st[v] || 0) + D.PET_ST; else b[k] = (b[k] || 0) + v; });
+  D.PERKS.forEach(p => { if (S.perks[p.id]) add(p.fx); });
+  sim.petFx(S).forEach(x => { if (x.on) add(D.PETS[x.id].fx); });
+  return b;
+};
+sim.perkOpen = (S, p) => p.tier === 0 || D.PERKS.some(q => q.row === p.row && q.tier === p.tier - 1 && S.perks[q.id]);
 sim.stats = function (S) {
-  const P = id => D.PARTS[id] || {};
+  const P = id => D.PARTS[id] || {}, B = sim.bonus(S), bv = k => B[k] || 0;
   const hull = P(S.ship.hull), br = P(S.ship.bridge), eng = P(S.ship.engine), cg = P(S.ship.cargo);
   const all = sim.parts(S).map(P);
   const cap = sim.crewByRole(S, 'cap'), nav = sim.crewByRole(S, 'nav'), en = sim.crewByRole(S, 'eng'), wp = sim.crewByRole(S, 'wpn');
-  const v = (c, k) => (c ? c.st[k] || 0 : 0);
-  const labSum = sim.cargoCrew(S).reduce((a, c) => a + (c.st.lab || 0), 0);
+  const v = (c, k) => (c ? (c.st[k] || 0) + (B.st[k] || 0) : 0);   // 寵物：全體船員能力 +3
+  const labSum = sim.cargoCrew(S).reduce((a, c) => a + v(c, 'lab'), 0);
   const sum = k => all.reduce((a, p) => a + (p[k] || 0), 0);
   // 容量：主船身＋貨倉（搬運加成）；其他零件佔用容量；船員不佔
-  const total = Math.round(((hull.cap || 0) + (cg.cap || 0)) * (1 + labSum * 0.02 + v(cap, 'lab') * 0.006));
+  const total = Math.round(((hull.cap || 0) + (cg.cap || 0)) * (1 + labSum * 0.02 + v(cap, 'lab') * 0.006 + bv('capP') / 100));
   const used = all.reduce((a, p) => a + (p.slot === 'hull' || p.slot === 'cargo' ? 0 : p.w || 0), 0);
   // 艦長：四項能力都微幅影響；領航長：速度、閃避
-  const speed = Math.round((40 + (eng.thrust || 0)) * (hull.spd || 1) * (1 + v(nav, 'pil') * 0.015 + v(cap, 'pil') * 0.004));
-  const accB = (br.acc || 0) / 100 + v(wp, 'gun') * 0.012 + v(cap, 'gun') * 0.003, rateB = v(wp, 'gun') * 0.01 + v(cap, 'gun') * 0.002;
+  const speed = Math.round((40 + (eng.thrust || 0)) * (hull.spd || 1) * (1 + v(nav, 'pil') * 0.015 + v(cap, 'pil') * 0.004 + bv('spdP') / 100));
+  const accB = (br.acc || 0) / 100 + v(wp, 'gun') * 0.012 + v(cap, 'gun') * 0.003 + bv('acc') / 100, rateB = v(wp, 'gun') * 0.01 + v(cap, 'gun') * 0.002 + bv('rate') / 100;
   const wpns = S.ship.wpn.map(id => Object.assign({ id }, D.PARTS[id]));
   const fire = wpns.reduce((a, w) => a + w.dmg / (w.cd / (1 + rateB)) * Math.min(0.98, w.acc + accB), 0);
   return {
-    hp: hull.hp || 1, armor: sum('armor'), total, used, free: total - used, speed,
-    eva: Math.min(60, 5 + sum('eva') + v(nav, 'pil') * 0.8 + v(cap, 'pil') * 0.2),
-    accB, rateB, repair: v(en, 'eng') * 0.06 + v(cap, 'eng') * 0.015, cold: !!cg.cold,
-    rock: Math.min(70, sum('rock')), fire: Math.round(fire * 10) / 10, wpns,
+    hp: Math.round((hull.hp || 1) * (1 + bv('hpP') / 100)), armor: sum('armor') + bv('armor'), total, used, free: total - used, speed,
+    eva: Math.min(60, 5 + sum('eva') + v(nav, 'pil') * 0.8 + v(cap, 'pil') * 0.2 + bv('eva')),
+    accB, rateB, repair: v(en, 'eng') * 0.06 + v(cap, 'eng') * 0.015 + bv('repair'), cold: !!cg.cold,
+    rock: Math.min(80, sum('rock') + bv('rock')), fire: Math.round(fire * (1 + bv('dmgP') / 100) * 10) / 10, wpns,
+    dmgP: bv('dmgP'), stageAtk: bv('stageAtk'), cruiseDef: bv('cruiseDef'), loot: bv('loot'), reward: bv('reward'),
     seats: br.seats || 0, range: wpns.reduce((a, w) => Math.max(a, w.range), 0),
   };
 };
@@ -187,6 +202,7 @@ sim.startRun = function (S, m) {
 };
 function enter(R) {
   R.si++; R.pos = 0; R.st_t = 0; R.en = null; R.rocks = []; R.evt = null;
+  R.defBuff = R.si > 0 && R.m.stages[R.si - 1] === 'cruise' && R.st.cruiseDef > 0;   // 飛船優化「巡航整備」
   if (R.si >= R.m.stages.length) { R.result = 'win'; return; }
   const type = R.m.stages[R.si], k = D.ENEMY_SCALE(R.m.diff);
   const E = D.ENEMY[type];
@@ -201,6 +217,7 @@ function enter(R) {
 }
 const dmgAfterArmor = (d, armor) => Math.max(d * 0.25, d - armor);
 function hurt(R, d, why) {
+  if (R.defBuff) d *= 1 - R.st.cruiseDef / 100;
   R.hp -= d; R.dmgTaken += d; R.flash = 0.25;
   R.fx.push({ k: 'num', x: 0, y: -40, v: '-' + Math.round(d), t: 0, c: '#ff4d6d' });
   if (R.hp <= 0) { R.hp = 0; R.result = 'fail'; R.why = why; }
@@ -264,7 +281,8 @@ sim.step = function (R, dt) {
     const acc = Math.min(0.98, w.acc + st.accB);
     if (target === 'en') {
       const hit = Math.random() < acc * (1 - en.eva / 100);
-      R.shots.push({ wi: i, kind: w.type, from: 0, to: en.d, t: 0, dur: w.type === 'missile' ? 1.1 : w.type === 'main' ? 0.4 : 0.22, hit, dmg: w.dmg });
+      const mul = (1 + (st.dmgP || 0) / 100) * (1 + (st.stageAtk || 0) / 100 * Math.max(0, R.si));   // 飛船優化：傷害、每過一階段 +N%
+      R.shots.push({ wi: i, kind: w.type, from: 0, to: en.d, t: 0, dur: w.type === 'missile' ? 1.1 : w.type === 'main' ? 0.4 : 0.22, hit, dmg: w.dmg * mul });
     } else {
       target.aimed = 1;
       R.shots.push({ wi: i, kind: w.type, from: 0, to: target.d, ty: target.y, t: 0, dur: 0.2, rock: target, hit: Math.random() < acc });
@@ -280,7 +298,7 @@ sim.step = function (R, dt) {
     if (!en || !en.alive) return;
     if (s.hit) {
       en.hp -= s.dmg; R.fx.push({ k: 'num', d: en.d, y: -30, v: '-' + Math.round(s.dmg), t: 0, c: '#f5e663' }); R.fx.push({ k: 'boom', d: en.d, y: rnd(-15, 15), t: 0, s: 0.4 });
-      if (en.hp <= 0) { en.alive = false; R.kills++; const loot = Math.round(40 + R.m.diff * 30 * rnd(0.6, 1.4)); R.loot += loot; R.fx.push({ k: 'boom', d: en.d, y: 0, t: 0, s: 1.6 }); R.fx.push({ k: 'txt', v: G.t('擊破！戰利品 +{n}', { n: loot }), t: 0, c: '#f5e663' }); }
+      if (en.hp <= 0) { en.alive = false; R.kills++; const loot = Math.round((40 + R.m.diff * 30 * rnd(0.6, 1.4)) * (1 + (R.st.loot || 0) / 100)); R.loot += loot; R.fx.push({ k: 'boom', d: en.d, y: 0, t: 0, s: 1.6 }); R.fx.push({ k: 'txt', v: G.t('擊破！戰利品 +{n}', { n: loot }), t: 0, c: '#f5e663' }); }
     } else R.fx.push({ k: 'num', d: en.d, y: -30, v: 'MISS', t: 0, c: '#8890a8' });
   });
   R.shots = R.shots.filter(s => !s.done);
@@ -300,7 +318,7 @@ sim.crewEng = R => R.engSkill || 0;
 function cruiseEvent(R) {
   const e = pick(D.CRUISE_EVENTS);
   let n = 0;
-  if (e.cr) { n = ri(e.cr[0], e.cr[1]); R.loot += n; }
+  if (e.cr) { n = Math.round(ri(e.cr[0], e.cr[1]) * (1 + (R.st.loot || 0) / 100)); R.loot += n; }
   if (e.hp) { n = ri(e.hp[0], e.hp[1]); R.hp = Math.min(R.st.hp, R.hp + n); }
   R.evt = { t: e.t, n };
   R.fx.push({ k: 'txt', v: G.t(e.t, { n }), t: 0, life: 3.5, c: '#2fffd0' });
@@ -311,7 +329,9 @@ sim.finish = function (S, R) {
   S.stats.runs++; S.stats.kills += R.kills;
   out.wage = S.crew.filter(c => c.role !== 'none').reduce((a, c) => a + (c.wage || 0), 0);
   if (out.win) {
-    out.cr = m.reward + R.loot - out.wage;
+    out.reward = Math.round(m.reward * (1 + (R.st.reward || 0) / 100));
+    out.cr = out.reward + R.loot - out.wage;
+    out.gift = sim.roomGift(S);
     S.cr += out.cr; S.stats.wins++; S.stats.earned += out.cr;
     S.hp = Math.max(1, Math.round(R.hp));
     S.station = m.to;
@@ -343,6 +363,16 @@ sim.finish = function (S, R) {
   return out;
 };
 
+// ---------------- 艦長室：任務完成隨機給一隻寵物或一件佈置品（不重複；全收集完改給星幣）----------------
+sim.roomGift = function (S) {
+  const pool = Object.keys(D.PETS).filter(id => !S.room.pets[id]).map(id => ['pet', id]).concat(Object.keys(D.DECOR).filter(id => !S.room.decor[id]).map(id => ['decor', id]));
+  if (!pool.length) { S.cr += D.ROOM_DONE_CR; return { k: 'cr', n: D.ROOM_DONE_CR }; }
+  const [k, id] = pick(pool);
+  if (k === 'pet') S.room.pets[id] = 1; else S.room.decor[id] = 1;
+  return { k, id };
+};
+sim.decorRate = S => S.room.placed.reduce((a, p) => a + ((D.DECOR[p.id] || {}).inc || 0), 0);   // 每分鐘
+
 // ---------------- 修理、移動 ----------------
 sim.repairCost = S => Math.ceil((sim.stats(S).hp - S.hp) * D.REPAIR_PER_HP);
 sim.travelCost = (S, to) => D.dist(S.station, to) * D.FUEL_PER_DIST;
@@ -363,7 +393,7 @@ sim.buyStock = function (S, f, n) { const c = Math.ceil(S.price[f] * n); if (n <
 sim.sellStock = function (S, f, n) { n = Math.min(n, S.stk[f]); if (n <= 0) return 0; const g = Math.floor(S.price[f] * n); S.stkCost[f] = S.stkCost[f] * (1 - n / S.stk[f]); S.stk[f] -= n; S.cr += g; return g; };
 
 // ---------------- 艦隊（掛機收入）----------------
-sim.fleetRate = S => D.FLEET.reduce((a, f) => a + (S.fleet[f.id] || 0) * f.inc, 0) / 60;   // 每秒
+sim.fleetRate = S => (D.FLEET.reduce((a, f) => a + (S.fleet[f.id] || 0) * f.inc, 0) + sim.decorRate(S)) / 60;   // 每秒（艦隊＋艦長室佈置品）
 sim.fleetCost = (S, f) => Math.round(f.cost * Math.pow(1.35, S.fleet[f.id] || 0));
 sim.idle = function (S, sec) {
   const r = sim.fleetRate(S); if (!r) return 0;

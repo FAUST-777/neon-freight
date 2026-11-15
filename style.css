@@ -214,7 +214,7 @@ img.logo { vertical-align: middle; flex: none; }
 .pick { display: grid; grid-template-columns: 1fr; gap: 6px; max-height: 50vh; overflow: auto; }
 .pk { display: flex; gap: 8px; align-items: center; text-align: left; padding: 4px 8px; }
 .pk canvas { width: 48px; height: 48px; flex: none; }
-.pk span { display: flex; flex-direction: column; } .pk small { color: var(--muted); font-size: 12px; }
+.pk > span { display: flex; flex-direction: column; } .pk small { color: var(--muted); font-size: 12px; }
 /* 個人檔案、紙娃娃 */
 .prof { display: flex; gap: 14px; align-items: flex-start; }
 .prof h2 { margin: 0 0 2px; }
@@ -241,3 +241,41 @@ img.logo { vertical-align: middle; flex: none; }
   .pbig canvas { width: 112px; height: 112px; }
   .crow > span { width: 100%; }
 }
+
+/* ---- 第 6 輪 ---- */
+@media (max-width: 760px) { .nav button { flex: 1 1 18%; font-size: 12px; } }
+.tag.rolet { color: var(--green); border-color: var(--green); }
+.tag.idlet { color: #fff; border-color: #fff; }
+.sl-l b { color: var(--green); }
+.slot:not(.full) .sl-l b { color: #fff; }
+.bch em { display: block; font-style: normal; font-size: 11px; color: #fff; }
+.pk.busy { border-color: var(--green); }
+.pk b .tag { margin-left: 4px; }
+.wcnt { margin-bottom: 6px; }
+.gift { color: var(--cyan); }
+/* 飛船優化 */
+.ptree { overflow-x: auto; padding-bottom: 8px; }
+.prow { display: grid; grid-template-columns: 64px repeat(5, 168px); gap: 22px; align-items: stretch; margin-bottom: 12px; min-width: max-content; }
+.prh { display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 22px; border: 2px solid var(--line2); background: #06100f; }
+.prh b { font-size: 13px; font-weight: 400; color: var(--pink); }
+.pnode { position: relative; border: 2px solid var(--line); background: #081417; padding: 8px; display: flex; flex-direction: column; gap: 4px; clip-path: var(--notch); }
+.pnode.linked::before { content: ''; position: absolute; left: -24px; top: 50%; width: 22px; height: 3px; background: var(--line2); }
+.pnode b { font-weight: 400; color: #fff; } .pnode small { color: var(--muted); font-size: 12px; flex: 1; }
+.pnode.own { border-color: var(--green); background: #0c2414; } .pnode.own.linked::before { background: var(--green); }
+.pnode.open { border-color: var(--pink); }
+.pnode.lock { opacity: .55; }
+.pnode button { padding: 4px 8px; font-size: 13px; }
+/* 艦長室 */
+.room { position: relative; width: 100%; max-width: 760px; margin: 0 auto; aspect-ratio: 16 / 9; border: 3px solid var(--line2); box-shadow: 4px 4px 0 #000; }
+.room canvas { width: 100%; height: 100%; display: block; cursor: pointer; }
+.room.placing { border-color: var(--yellow); }
+.card.placing { border-color: var(--yellow); }
+.roomsum { margin: 8px 0; gap: 14px; }
+.dinv { display: flex; flex-wrap: wrap; gap: 6px; }
+.ditem { display: flex; flex-direction: column; align-items: center; width: 92px; padding: 4px; font-size: 12px; }
+.ditem canvas { width: 66px; height: 60px; } .ditem small { color: var(--yellow); font-size: 11px; }
+.pets { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 6px; }
+.petc { display: flex; gap: 8px; align-items: center; border: 2px solid var(--line); background: var(--panel2); padding: 6px; }
+.petc canvas { width: 64px; height: 48px; flex: none; background: #0b1218; }
+.petc div { display: flex; flex-direction: column; gap: 2px; font-size: 13px; } .petc b { font-weight: 400; color: #fff; } .petc small { color: var(--muted); }
+.petc.dup { opacity: .6; }
