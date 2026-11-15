@@ -19,10 +19,11 @@ sim.newGame = function () {
     fleet: {}, fleetAcc: 0, done: 0, story: 0, newsSeen: 0, choice: null, spots: {}, heroes: {},
     missions: [], missionsAt: '', missionsT: 0, bar: [], barAt: '', barT: 0,
     stats: { runs: 0, wins: 0, fails: 0, earned: 0, kills: 0 }, last: Date.now(),
+    lv: 1, xp: 0, pts: 0, created: 0, skins: {}, lookPart: {}, hwOwn: {},
   };
   D.START_PARTS.forEach(id => { S.own[id] = 1; });
   D.FACTIONS.forEach(f => { S.rep[f.id] = 0; S.stk[f.id] = 0; S.stkCost[f.id] = 0; S.price[f.id] = D.STOCK0[f.id]; S.hist[f.id] = [D.STOCK0[f.id]]; });
-  S.crew.push({ id: 'me', me: 1, n: '', sp: 'human', st: { pil: 6, eng: 5, gun: 5, lab: 5, cha: 8 }, wage: 0, trait: 7, role: 'cap', look: { hair: '#2b2622', hs: 0, cy: 0, out: '#00f0ff', skin: '#f1c9a0', eye: '#00f0ff' } });
+  S.crew.push({ id: 'me', me: 1, n: '', sp: 'human', st: Object.assign({}, D.JOBS[0].st), job: 'artist', wage: 0, trait: 7, role: 'cap', look: { g: 'm', hair: '#2b2622', hs: 0, cy: 0, out: '#00f0ff', skin: '#f1c9a0', eye: '#00f0ff', hw: '' } });
   S.hp = sim.stats(S).hp;
   return S;
 };
@@ -33,27 +34,41 @@ sim.load = function () {
   const base = sim.newGame();
   for (const k in base) if (S[k] === undefined) S[k] = base[k];
   D.FACTIONS.forEach(f => { if (S.rep[f.id] == null) S.rep[f.id] = 0; if (!S.price[f.id]) S.price[f.id] = D.STOCK0[f.id]; if (!S.hist[f.id]) S.hist[f.id] = [S.price[f.id]]; if (S.stk[f.id] == null) S.stk[f.id] = 0; });
+  sim.migrate(S);
   return S;
+};
+// 第 5 輪：舊存檔升級（容量制、四項能力、三款開場船身、紙娃娃）
+sim.migrate = function (S) {
+  D.START_PARTS.forEach(id => { S.own[id] = 1; });
+  if (!D.PARTS[S.ship.hull]) S.ship.hull = 'h_old';
+  S.crew.forEach(c => {
+    delete c.st.cha; D.STATS.forEach(k => { if (c.st[k] == null) c.st[k] = 3; });
+    const L = c.look = c.look || {};
+    if (!L.g) L.g = L.hs === 1 || L.hs === 4 ? 'f' : (parseInt(String(c.id).replace(/\D/g, ''), 10) || 0) % 3 === 0 ? 'f' : 'm';
+    if (L.hw == null) L.hw = '';
+  });
+  if ((S.missions || []).some(m => m.req && m.req.mass)) S.missionsAt = '';   // 舊的「易碎（總重）」任務重抽
+  S.created = S.name && S.crew[0] && S.crew[0].job ? 1 : 0;
 };
 sim.save = function (S) { try { localStorage.setItem(G.SAVE_KEY, JSON.stringify(S)); } catch (e) { /* 無痕模式 */ } };
 
 // ---------------- 船員 ----------------
 sim.crewByRole = (S, r) => S.crew.find(c => c.role === r);
 sim.cargoCrew = S => S.crew.filter(c => c.role === 'crg');
-sim.crewMax = S => 3 + (D.PARTS[S.ship.bridge].seats || 0) + 2;
+sim.crewMax = S => 4 + (D.PARTS[S.ship.bridge].seats || 0) + 2;
 sim.genCrew = function (S, lvl) {
   const sp = (() => { const tot = D.SPECIES.reduce((a, s) => a + s.w, 0); let r = Math.random() * tot; for (const s of D.SPECIES) { r -= s.w; if (r < 0) return s.id; } return 'human'; })();
   const st = {}; D.STATS.forEach(k => { st[k] = ri(2, 7 + lvl); });
   const best = pick(D.STATS); st[best] = ri(9 + lvl, 13 + lvl * 2);
-  if (sp === 'droid') { st.cha = Math.max(1, st.cha - 3); st.gun += 2; }
+  if (sp === 'droid') { st.gun += 2; st.pil = Math.max(1, st.pil - 1); }
   if (sp === 'cat') { st.pil += 3; st.lab = Math.max(1, st.lab - 2); }
   const sum = D.STATS.reduce((a, k) => a + st[k], 0);
   const zh = Math.random() < 0.5, nk = zh ? [pick(D.SURNAME), pick(D.GIVEN)] : null;
   const n = zh ? nk[0] + nk[1] : pick(D.NICK) + (Math.random() < 0.4 ? '-' + ri(2, 99) : '');
   return {
     id: 'c' + (S.nextId++), n, nk, sp, st, trait: ri(0, D.TRAITS.length - 1), role: 'none',
-    wage: Math.round(D.WAGE_BASE + sum * 2.5), fee: Math.round(sum * sum * 1.6 + 200),
-    look: { hair: pick(D.HAIR), hs: ri(0, 4), cy: sp === 'droid' ? pick([1, 2, 4]) : sp === 'cat' ? pick([0, 1, 2]) : pick([0, 0, 1, 2, 3]), out: pick(D.NEON), skin: sp === 'droid' ? '#b9c4d6' : pick(D.SKIN), eye: pick(D.NEON) },
+    wage: Math.round(D.WAGE_BASE + sum * 3.1), fee: Math.round(sum * sum * 2.5 + 200),
+    look: { g: Math.random() < 0.5 ? 'f' : 'm', hw: '', hair: pick(D.HAIR), hs: ri(0, D.HAIRSTYLES.length - 1), cy: sp === 'droid' ? pick([1, 2, 4]) : sp === 'cat' ? pick([0, 1, 2]) : pick([0, 0, 1, 2, 3]), out: pick(D.NEON), skin: sp === 'droid' ? '#b9c4d6' : pick(D.SKIN), eye: pick(D.NEON) },
   };
 };
 sim.hero = function (S, id) {
@@ -66,40 +81,47 @@ sim.hero = function (S, id) {
 
 // ---------------- 飛船數值 ----------------
 sim.parts = S => D.SLOTS.map(s => S.ship[s]).concat(S.ship.wpn);
-sim.stats = function (S, cargo) {
+sim.stats = function (S) {
   const P = id => D.PARTS[id] || {};
   const hull = P(S.ship.hull), br = P(S.ship.bridge), eng = P(S.ship.engine), cg = P(S.ship.cargo);
   const all = sim.parts(S).map(P);
-  const aboard = S.crew.filter(c => c.role !== 'none').length;
-  const partsW = all.reduce((a, p) => a + (p === hull ? 0 : p.w || 0), 0);
-  const used = partsW + aboard + (cargo || 0);
-  const mass = (hull.w || 0) + used;
-  const cap = sim.crewByRole(S, 'cap'), en = sim.crewByRole(S, 'eng'), wp = sim.crewByRole(S, 'wpn');
-  const v = (c, k) => (c ? c.st[k] : 0);
-  const labSum = sim.cargoCrew(S).reduce((a, c) => a + c.st.lab, 0);
+  const cap = sim.crewByRole(S, 'cap'), nav = sim.crewByRole(S, 'nav'), en = sim.crewByRole(S, 'eng'), wp = sim.crewByRole(S, 'wpn');
+  const v = (c, k) => (c ? c.st[k] || 0 : 0);
+  const labSum = sim.cargoCrew(S).reduce((a, c) => a + (c.st.lab || 0), 0);
   const sum = k => all.reduce((a, p) => a + (p[k] || 0), 0);
-  const thrust = (eng.thrust || 0) * (1 + v(en, 'eng') * 0.015);
-  const accB = (br.acc || 0) / 100 + v(wp, 'gun') * 0.012, rateB = v(wp, 'gun') * 0.01;
+  // 容量：主船身＋貨倉（搬運加成）；其他零件佔用容量；船員不佔
+  const total = Math.round(((hull.cap || 0) + (cg.cap || 0)) * (1 + labSum * 0.02 + v(cap, 'lab') * 0.006));
+  const used = all.reduce((a, p) => a + (p.slot === 'hull' || p.slot === 'cargo' ? 0 : p.w || 0), 0);
+  // 艦長：四項能力都微幅影響；領航長：速度、閃避
+  const speed = Math.round((40 + (eng.thrust || 0)) * (hull.spd || 1) * (1 + v(nav, 'pil') * 0.015 + v(cap, 'pil') * 0.004));
+  const accB = (br.acc || 0) / 100 + v(wp, 'gun') * 0.012 + v(cap, 'gun') * 0.003, rateB = v(wp, 'gun') * 0.01 + v(cap, 'gun') * 0.002;
   const wpns = S.ship.wpn.map(id => Object.assign({ id }, D.PARTS[id]));
   const fire = wpns.reduce((a, w) => a + w.dmg / (w.cd / (1 + rateB)) * Math.min(0.98, w.acc + accB), 0);
   return {
-    hp: hull.hp || 1, armor: sum('armor'), load: hull.load || 0, used, mass, partsW, aboard,
-    speed: Math.round(thrust / Math.max(1, mass) * 100),
-    eva: Math.min(60, 5 + sum('eva') + v(cap, 'pil') * 0.8),
-    accB, rateB, repair: v(en, 'eng') * 0.06, cap: Math.round((cg.cap || 0) * (1 + labSum * 0.02)), cold: !!cg.cold,
-    rock: Math.min(70, sum('rock')), cha: v(cap, 'cha'), fire: Math.round(fire * 10) / 10, wpns,
+    hp: hull.hp || 1, armor: sum('armor'), total, used, free: total - used, speed,
+    eva: Math.min(60, 5 + sum('eva') + v(nav, 'pil') * 0.8 + v(cap, 'pil') * 0.2),
+    accB, rateB, repair: v(en, 'eng') * 0.06 + v(cap, 'eng') * 0.015, cold: !!cg.cold,
+    rock: Math.min(70, sum('rock')), fire: Math.round(fire * 10) / 10, wpns,
     seats: br.seats || 0, range: wpns.reduce((a, w) => Math.max(a, w.range), 0),
   };
 };
+// 畫船用：外觀擷取（lookPart）蓋過實際裝備的零件外觀
+sim.lookShip = S => { const o = Object.assign({}, S.ship); D.SLOTS.forEach(k => { const id = S.lookPart && S.lookPart[k]; if (id && sim.hasSkin(S, id) && D.PARTS[id] && D.PARTS[id].slot === k) o[k] = id; }); return o; };
+sim.hasSkin = (S, id) => !!(S.skins[id] || D.START_PARTS.includes(id));
+// 主角升級
+sim.gainXP = function (S, n) {
+  let up = 0; S.xp += n;
+  while (S.lv < D.LV_MAX && S.xp >= D.LV_NEED(S.lv)) { S.xp -= D.LV_NEED(S.lv); S.lv++; S.pts += D.LV_PTS; up++; }
+  if (S.lv >= D.LV_MAX) S.xp = 0;
+  return up;
+};
 // 可不可以接這張單：回傳不符合的原因（陣列）
 sim.check = function (S, m) {
-  const st = sim.stats(S, m.wt), bad = [];
-  if (m.wt > st.cap) bad.push(G.t('貨艙容量不足（{a}/{b}t）', { a: st.cap, b: m.wt }));
-  if (st.used > st.load) bad.push(G.t('超重（{a}/{b}t）', { a: st.used, b: st.load }));
+  const st = sim.stats(S), bad = [];
+  if (m.wt > st.free) bad.push(G.t('容量不足（剩 {a}，要 {b}）', { a: st.free, b: m.wt }));
   if (m.cold && !st.cold) bad.push(G.t('需要冷凍貨艙'));
   if (m.req) {
     if (m.req.spd && st.speed < m.req.spd) bad.push(G.t('速度不足（{a}/{b}）', { a: st.speed, b: m.req.spd }));
-    if (m.req.mass && st.mass > m.req.mass) bad.push(G.t('總重太重（{a}/{b}t）', { a: st.mass, b: m.req.mass }));
     if (m.req.fire && st.fire < m.req.fire) bad.push(G.t('武裝不足（{a}/{b}）', { a: st.fire, b: m.req.fire }));
   }
   if (S.hp <= 0) bad.push(G.t('船體需要修理'));
@@ -126,7 +148,7 @@ sim.genMission = function (S, fac, easy) {
     stages.push(r < 0.22 ? 'cruise' : diff >= 5 && r < 0.62 ? pick(HAZ_HARD) : pick(HAZ_EASY));
   }
   const cargo = pick(D.CARGO[fac]);
-  const wt = easy ? ri(4, Math.max(6, sim.stats(S).cap)) : ri(5, 10 + diff * 7 + S.done);
+  const wt = easy ? ri(4, Math.max(6, Math.min(30, sim.stats(S).free))) : ri(5, 10 + diff * 7 + S.done);
   const m = {
     id: 'm' + (S.nextId++), fac, to, cargo, wt, diff, stages, dist,
     cold: D.COLD.includes(cargo) ? 1 : 0,
@@ -134,8 +156,7 @@ sim.genMission = function (S, fac, easy) {
   };
   const r = easy ? 1 : Math.random();
   if (r < 0.15) { m.req = { spd: 60 + diff * 12 }; m.reward = Math.round(m.reward * 1.3 / 10) * 10; m.tag = '急件'; }
-  else if (r < 0.27) { m.req = { mass: 60 + diff * 10 }; m.reward = Math.round(m.reward * 1.25 / 10) * 10; m.tag = '易碎'; }
-  else if (r < 0.4) { m.req = { fire: 6 + diff * 4 }; m.reward = Math.round(m.reward * 1.3 / 10) * 10; m.tag = '武裝護航'; }
+  else if (r < 0.3) { m.req = { fire: 6 + diff * 4 }; m.reward = Math.round(m.reward * 1.3 / 10) * 10; m.tag = '武裝護航'; }
   return m;
 };
 sim.refreshMissions = function (S, force) {
@@ -160,7 +181,7 @@ sim.storyMission = function (S) {
 // ---------------- 跑船模擬 ----------------
 // R.en.d＝敵人距離：正值在前方（右邊），負值在後方（追兵，左邊）
 sim.startRun = function (S, m) {
-  const st = sim.stats(S, m.wt);
+  const st = sim.stats(S);
   const en = sim.crewByRole(S, 'eng');
   return { engSkill: en ? en.st.eng : 0, m, st, si: -1, pos: 0, hp: Math.min(S.hp, st.hp), t: 0, st_t: 0, en: null, rocks: [], shots: [], fx: [], cds: st.wpns.map(() => rnd(0, 0.4)), rockT: 1, log: [], result: null, dmgTaken: 0, kills: 0, loot: 0, evt: null, flash: 0 };
 };
@@ -290,8 +311,7 @@ sim.finish = function (S, R) {
   S.stats.runs++; S.stats.kills += R.kills;
   out.wage = S.crew.filter(c => c.role !== 'none').reduce((a, c) => a + (c.wage || 0), 0);
   if (out.win) {
-    const bonus = 1 + R.st.cha * 0.01;
-    out.cr = Math.round(m.reward * bonus) + R.loot - out.wage;
+    out.cr = m.reward + R.loot - out.wage;
     S.cr += out.cr; S.stats.wins++; S.stats.earned += out.cr;
     S.hp = Math.max(1, Math.round(R.hp));
     S.station = m.to;
@@ -318,6 +338,8 @@ sim.finish = function (S, R) {
     S.missions = S.missions.filter(x => x.id !== m.id);
     out.why = R.why;
   }
+  out.xp = out.win ? 30 + m.diff * 15 + R.kills * 6 : 10 + m.diff * 3;
+  out.lvUp = sim.gainXP(S, out.xp);
   return out;
 };
 

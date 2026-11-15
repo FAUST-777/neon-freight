@@ -55,19 +55,23 @@ D.dist = (a, b) => Math.round(Math.hypot(D.ST[a].x - D.ST[b].x, D.ST[a].y - D.ST
 
 // ---------------- 飛船零件 ----------------
 // slot：hull 船身／bridge 艦橋／bow 艦首／engine 引擎／cargo 貨倉／wpn 武器
-// w＝重量(t)；hull.load＝最大載重（其他零件＋貨物＋船員）
+// 第 5 輪起不算重量，只算「容量」：主船身 cap＋貨倉 cap＝總容量；其他零件的 w＝佔用的容量；船員不佔容量
+//   剩下的容量＝可以裝多少貨；hull.spd＝船身速度倍率（速度＝(40＋引擎推力)×船身倍率×領航長加成）
 // 武器 type：gun 副炮（輕、快、準度中低、傷害低）／main 主炮（射程中、射速中、命中高）／missile 飛彈（射程遠、射速慢、命中超高）
 D.SLOTS = ['hull', 'bridge', 'bow', 'engine', 'cargo'];
 D.SLOT_N = { hull: '主船身', bridge: '指揮艦橋', bow: '艦首', engine: '引擎', cargo: '貨倉', wpn: '武器' };
 D.WTYPE_N = { gun: '副炮', main: '主炮', missile: '飛彈' };
 D.PARTS = {
   // 船身
-  h_old:   { slot: 'hull', n: '破鐵號舊船殼', v: 0, w: 20, hp: 130, armor: 1, load: 60, cost: 0, d: '舅舅留下來的老船殼，鉚釘比鋼板還多。' },
-  h_std:   { slot: 'hull', n: '標準貨運船殼', v: 1, w: 26, hp: 210, armor: 2, load: 90, cost: 4500, d: '銀河最常見的貨運船殼，耐用又好修。' },
-  h_gold:  { slot: 'hull', n: '荒闆鍍金船殼', v: 2, w: 30, hp: 280, armor: 3, load: 115, cost: 14000, fac: 'boss', rep: 20, d: '鍍了一層真金。海盜看到會更想搶，但也更難打穿。' },
-  h_mine:  { slot: 'hull', n: '天空洞礦工船殼', v: 4, w: 38, hp: 320, armor: 4, load: 165, cost: 17000, fac: 'rift', rep: 20, d: '專門載礦石的寬體船殼，載重驚人但很笨重。' },
-  h_mech:  { slot: 'hull', n: '2B9S 裝甲船殼', v: 3, w: 46, hp: 460, armor: 7, load: 140, cost: 26000, fac: 'heavy', rep: 30, d: '機甲等級的複合裝甲，正面挨一發主炮都不痛不癢。' },
-  h_eco:   { slot: 'hull', n: '藍星碳纖維船殼', v: 1, w: 18, hp: 240, armor: 2, load: 110, cost: 20000, fac: 'eco', rep: 30, d: '用回收海洋塑膠做的超輕船殼。輕，非常輕。' },
+  // 開場三款（隨時免費切換）：A 載重高速度慢／B 載重低速度快／C 介於兩者
+  h_haul:  { slot: 'hull', n: 'A型 重載貨運船殼', v: 5, hp: 175, armor: 3, cap: 60, spd: 0.8, cost: 0, d: '方方正正的大肚子貨船。裝得多，但起步像在推冰箱。' },
+  h_dart:  { slot: 'hull', n: 'B型 疾風快遞船殼', v: 6, hp: 110, armor: 0, eva: 4, cap: 26, spd: 1.25, cost: 0, d: '又細又尖的快遞船，貨艙小到只放得下急件。' },
+  h_old:   { slot: 'hull', n: 'C型 破鐵號舊船殼', v: 0, hp: 130, armor: 1, cap: 42, spd: 1, cost: 0, d: '舅舅留下來的老船殼，鉚釘比鋼板還多。不快不慢、不大不小。' },
+  h_std:   { slot: 'hull', n: '標準貨運船殼', v: 1, hp: 210, armor: 2, cap: 58, spd: 1, cost: 4500, d: '銀河最常見的貨運船殼，耐用又好修。' },
+  h_gold:  { slot: 'hull', n: '荒闆鍍金船殼', v: 2, hp: 280, armor: 3, cap: 66, spd: 1.05, cost: 14000, fac: 'boss', rep: 20, d: '鍍了一層真金。海盜看到會更想搶，但也更難打穿。' },
+  h_mine:  { slot: 'hull', n: '天空洞礦工船殼', v: 4, hp: 320, armor: 4, cap: 110, spd: 0.78, cost: 17000, fac: 'rift', rep: 20, d: '專門載礦石的寬體船殼，容量驚人但很笨重。' },
+  h_mech:  { slot: 'hull', n: '2B9S 裝甲船殼', v: 3, hp: 460, armor: 7, cap: 72, spd: 0.9, cost: 26000, fac: 'heavy', rep: 30, d: '機甲等級的複合裝甲，正面挨一發主炮都不痛不癢。' },
+  h_eco:   { slot: 'hull', n: '藍星碳纖維船殼', v: 1, hp: 240, armor: 2, cap: 70, spd: 1.2, cost: 20000, fac: 'eco', rep: 30, d: '用回收海洋塑膠做的超輕船殼。輕，非常輕。' },
   // 艦橋（seats＝可以坐幾個貨運隊員）
   b_cab:   { slot: 'bridge', n: '基本駕駛艙', v: 0, w: 4, seats: 1, cost: 0, d: '一張椅子、一個方向盤，和一個咖啡杯架。' },
   b_tac:   { slot: 'bridge', n: '戰術指揮艦橋', v: 1, w: 7, seats: 2, eva: 4, acc: 5, cost: 3500, d: '有全息戰術桌的艦橋，打起來比較有指揮官的感覺。' },
@@ -108,7 +112,8 @@ D.PARTS = {
   s_drill: { slot: 'wpn', type: 'missile', n: '天空洞鑽地飛彈', w: 16, range: 1000, cd: 5, dmg: 72, acc: 0.97, cost: 25000, fac: 'rift', rep: 30, d: '本來是拿來炸礦坑的。拿來炸船也很好用。' },
   s_chick: { slot: 'wpn', type: 'missile', n: '炸雞追蹤飛彈', w: 8, range: 850, cd: 3.5, dmg: 34, acc: 0.97, cost: 15000, fac: 'tsmc', rep: 35, d: '用炸雞香味鎖定目標。沒有人逃得過炸雞。' },
 };
-D.START_PARTS = ['h_old', 'b_cab', 'w_blunt', 'e_ion', 'c_small', 'g_pulse'];
+D.START_PARTS = ['h_haul', 'h_dart', 'h_old', 'b_cab', 'w_blunt', 'e_ion', 'c_small', 'g_pulse'];
+D.SKIN_COST = p => Math.max(500, Math.round(p.cost * 0.3 / 10) * 10);   // 擷取外觀的費用
 D.START_LOOK = { hull: '#3f5f5c', trim: '#ff4d5a', glow: '#2fe6ff', stripe: 0, decal: '' };
 D.PAINT = ['#3f5f5c', '#2f4a4f', '#4a5560', '#28304a', '#3a2346', '#5a3a3a', '#2b2b2b', '#6b6f5a', '#c8ccd8', '#4a2a22'];
 D.NEON = ['#ff4d5a', '#2fe6ff', '#ff4fd8', '#ff9a3c', '#ffd23f', '#7cff4f', '#b57bff', '#ffffff'];
@@ -121,12 +126,39 @@ D.FLEET = [
 ];
 
 // ---------------- 船員 ----------------
-// pil 駕駛（艦長：閃避）／eng 工程（輪機長：速度＋航行中維修）／gun 射擊（武器長：命中＋射速）／lab 搬運（貨運隊員：貨艙容量）／cha 交涉（艦長：任務報酬）
-D.STATS = ['pil', 'eng', 'gun', 'lab', 'cha'];
-D.STAT_N = { pil: '駕駛', eng: '工程', gun: '射擊', lab: '搬運', cha: '交涉' };
-D.ROLES = ['cap', 'eng', 'wpn'];
-D.ROLE_N = { cap: '艦長', eng: '輪機長', wpn: '武器長', crg: '貨運隊員', none: '待命' };
-D.ROLE_D = { cap: '駕駛→閃避、交涉→報酬', eng: '工程→速度、航行中維修', wpn: '射擊→命中、射速', crg: '搬運→貨艙容量' };
+// 四項能力（第 5 輪取消交涉）：pil 駕駛／eng 工程／gun 射擊／lab 搬運
+//   艦長：每項能力都微幅影響船的各項數值；領航長：駕駛→速度、閃避；輪機長：工程→航行維修、減少風暴傷害；武器長：射擊→命中、射速；貨運隊員：搬運→容量
+D.STATS = ['pil', 'eng', 'gun', 'lab'];
+D.STAT_N = { pil: '駕駛', eng: '工程', gun: '射擊', lab: '搬運' };
+D.ROLES = ['cap', 'nav', 'eng', 'wpn'];
+D.ROLE_N = { cap: '艦長', nav: '領航長', eng: '輪機長', wpn: '武器長', crg: '貨運隊員', none: '待命' };
+D.ROLE_D = { cap: '四項能力都會微幅提升船的各項數值', nav: '駕駛→速度、閃避', eng: '工程→航行中維修、減少風暴傷害', wpn: '射擊→命中、射速', crg: '搬運→容量' };
+D.ROLE_KEY = { cap: null, nav: 'pil', eng: 'eng', wpn: 'gun', crg: 'lab' };   // 崗位看哪一項能力
+// 主角：等級、職業（影響初始能力）
+D.LV_MAX = 50;
+D.LV_NEED = lv => 60 + lv * 40;          // 升到下一級要多少經驗
+D.LV_PTS = 2;                            // 每升一級可以分配的能力點
+D.JOBS = [
+  { id: 'artist', n: '美術設計師', st: { pil: 7, eng: 7, gun: 7, lab: 7 }, d: '什麼都會一點，而且每一樣都比別人多會一點點。' },
+  { id: 'pet', n: '寵物溝通師', st: { pil: 5, eng: 5, gun: 4, lab: 12 }, d: '聽得懂貓狗在說什麼。搬貨的時候特別有耐心。' },
+  { id: 'fund', n: '對沖基金經理人', st: { pil: 12, eng: 5, gun: 4, lab: 5 }, d: '習慣在市場崩盤時急轉彎。開船也一樣。' },
+  { id: 'necro', n: '死靈術師', st: { pil: 5, eng: 4, gun: 12, lab: 5 }, d: '瞄準的時候不會眨眼。也許是因為他已經不太需要眨眼了。' },
+  { id: 'templar', n: '聖堂騎士', st: { pil: 4, eng: 12, gun: 5, lab: 5 }, d: '把引擎當聖物保養，維修手法虔誠又精準。' },
+];
+// 紙娃娃：髮型（頭、臉的位置全部固定，頭飾才對得準）
+D.HAIRSTYLES = ['刺蝟短髮', '長直髮', '莫霍克', '寸頭', '鮑伯頭', '側剃旁分', '馬尾', '長捲髮'];
+D.GENDER_N = { m: '男', f: '女' };
+// 頭飾（當地商圈賣；fac＝只在該陣營星港賣）
+D.HW = {
+  shades:  { n: '霓虹墨鏡', cost: 900 },
+  phones:  { n: '電競耳機', cost: 1200 },
+  band:    { n: '霓虹頭帶', cost: 700 },
+  goggles: { n: '飛行護目鏡', cost: 1500 },
+  mask:    { n: '氧氣罩', cost: 1800 },
+  antenna: { n: '天線髮夾', cost: 1000 },
+  catear:  { n: '貓耳髮箍', cost: 2200, fac: 'cat' },
+  crown:   { n: '荒闆小皇冠', cost: 6000, fac: 'boss' },
+};
 D.SURNAME = ['林', '陳', '黃', '張', '李', '王', '吳', '劉', '蔡', '楊', '許', '鄭', '謝', '郭', '洪', '曾', '邱', '廖', '賴', '周'];
 D.GIVEN = ['小霓', '阿光', '星辰', '子彈', '阿電', '銀河', '小鐵', '夜鷹', '阿積', '零號', '小雷', '阿碼', '霓虹', '晶晶', '大炮', '阿飛', '小月', '阿浪', '鋼牙', '小蘿'];
 D.NICK = ['Nova', 'Rex', 'Vex', 'Kai', 'Jinx', 'Zero', 'Echo', 'Blaze', 'Pixel', 'Neon', 'Raven', 'Volt', 'Jet', 'Lynx', 'Ghost', 'Rio'];
@@ -146,17 +178,17 @@ D.SKIN = ['#f1c9a0', '#e0ac7e', '#c68642', '#8d5524', '#ffdbbf', '#b9c4d6'];
 D.WAGE_BASE = 60;     // 每趟任務的薪水基準
 // 劇情／特殊地點招募的角色（固定外觀）
 D.HEROES = {
-  meow:   { n: '喵隊長', sp: 'cat', st: { pil: 15, eng: 4, gun: 7, lab: 3, cha: 11 }, wage: 120, trait: 5, look: { hair: '#f5e663', hs: 4, cy: 0, out: '#ff6ec7', skin: '#ffdbbf', eye: '#7cff4f' },
+  meow:   { n: '喵隊長', sp: 'cat', st: { pil: 15, eng: 4, gun: 7, lab: 3 }, wage: 120, trait: 5, look: { g: 'f', hair: '#f5e663', hs: 4, cy: 0, out: '#ff6ec7', skin: '#ffdbbf', eye: '#7cff4f' },
     talk: ['喵。……我是說，報告船長，航線已設定。', '我開船靠的是直覺。貓的直覺從來沒有錯過。', '神社的貓說，你身上有一種「會被利用」的味道。小心點。'] },
-  rocky:  { n: '老礦工 Rocky', sp: 'human', st: { pil: 3, eng: 9, gun: 5, lab: 17, cha: 4 }, wage: 90, trait: 0, look: { hair: '#ffffff', hs: 3, cy: 3, out: '#4dd2ff', skin: '#c68642', eye: '#4dd2ff' },
+  rocky:  { n: '老礦工 Rocky', sp: 'human', st: { pil: 3, eng: 9, gun: 5, lab: 17 }, wage: 90, trait: 0, look: { g: 'm', hair: '#ffffff', hs: 3, cy: 3, out: '#4dd2ff', skin: '#c68642', eye: '#4dd2ff' },
     talk: ['我在礦坑挖了四十年，從來沒看過裂縫長得這麼快。', '那些礦石……會自己發熱。正常的石頭不會這樣。', '扛貨？交給我。我扛過比這艘船還重的東西。'] },
-  drrain: { n: 'Dr. 雨', sp: 'human', st: { pil: 4, eng: 16, gun: 3, lab: 4, cha: 9 }, wage: 150, trait: 6, look: { hair: '#2b2622', hs: 1, cy: 1, out: '#ffffff', skin: '#ffdbbf', eye: '#ff4d4d' },
+  drrain: { n: 'Dr. 雨', sp: 'human', st: { pil: 4, eng: 16, gun: 3, lab: 4 }, wage: 150, trait: 6, look: { g: 'f', hair: '#2b2622', hs: 1, cy: 1, out: '#ffffff', skin: '#ffdbbf', eye: '#ff4d4d' },
     talk: ['我以前在雨傘生醫做研究。那批「疫苗」……我知道裡面是什麼。', '我可以修船，也可以修人。修人比較難，因為人會說謊。', '對不起。喵汪星的事，我也有份。'] },
-  aji:    { n: '晶圓工程師 阿積', sp: 'human', st: { pil: 5, eng: 18, gun: 6, lab: 5, cha: 5 }, wage: 160, trait: 3, look: { hair: '#2b2622', hs: 0, cy: 1, out: '#8dff4f', skin: '#f1c9a0', eye: '#00f0ff' },
+  aji:    { n: '晶圓工程師 阿積', sp: 'human', st: { pil: 5, eng: 18, gun: 6, lab: 5 }, wage: 160, trait: 3, look: { g: 'm', hair: '#2b2622', hs: 0, cy: 1, out: '#8dff4f', skin: '#f1c9a0', eye: '#00f0ff' },
     talk: ['我們家的產線一天 24 小時不停，我已經三年沒睡好了。', '這艘船的引擎時脈可以再超頻 15%。……什麼？會爆炸？只有一點點。', '炸雞跟晶圓其實是同一種製程。不能說太多。'] },
-  coral:  { n: '珊瑚 Coral', sp: 'human', st: { pil: 8, eng: 6, gun: 15, lab: 6, cha: 10 }, wage: 140, trait: 7, look: { hair: '#2fffd0', hs: 1, cy: 0, out: '#2fffd0', skin: '#e0ac7e', eye: '#2fffd0' },
+  coral:  { n: '珊瑚 Coral', sp: 'human', st: { pil: 8, eng: 6, gun: 15, lab: 6 }, wage: 140, trait: 7, look: { g: 'f', hair: '#2fffd0', hs: 1, cy: 0, out: '#2fffd0', skin: '#e0ac7e', eye: '#2fffd0' },
     talk: ['我想讓每一片海都變回藍色。為了這個，我可以開槍。', '環保集團的高層……我開始不確定他們要的是乾淨的海，還是乾淨的帳本。', '你有沒有聽過珊瑚唱歌？在藍星的深夜，它們真的會唱。'] },
-  b9:     { n: 'B9', sp: 'droid', st: { pil: 7, eng: 8, gun: 18, lab: 8, cha: 2 }, wage: 180, trait: 4, look: { hair: '#ffffff', hs: 4, cy: 4, out: '#1a1a1a', skin: '#b9c4d6', eye: '#ffffff' },
+  b9:     { n: 'B9', sp: 'droid', st: { pil: 7, eng: 8, gun: 18, lab: 8 }, wage: 180, trait: 4, look: { g: 'f', hair: '#ffffff', hs: 4, cy: 4, out: '#1a1a1a', skin: '#b9c4d6', eye: '#ffffff' },
     talk: ['……', '眼罩？命令規定不能拿下來。我也不知道為什麼。', '目標鎖定。……開玩笑的。我只是在看星星。'] },
 };
 

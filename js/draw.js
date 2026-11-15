@@ -38,6 +38,9 @@ const SPINE = [
   { pts: [[-132, -8], [-100, -14], [70, -14], [106, -2], [106, 4], [70, 12], [-132, 12]], top: -14, bot: 12, front: 106, rear: -132 },
   { pts: [[-126, -14], [-104, -17], [70, -17], [102, -6], [102, 10], [74, 18], [-126, 18]], top: -17, bot: 18, front: 102, rear: -126 },
   { pts: [[-130, -10], [82, -10], [102, 0], [102, 8], [82, 14], [-130, 14]], top: -10, bot: 14, front: 102, rear: -130 },
+  // 第 5 輪：A 型重載（方正大肚子）、B 型快遞（細長尖）
+  { pts: [[-132, -16], [-120, -21], [76, -21], [94, -11], [94, 14], [80, 24], [-132, 24]], top: -21, bot: 24, front: 94, rear: -132 },
+  { pts: [[-120, -5], [-100, -10], [40, -10], [118, 0], [118, 2], [40, 8], [-120, 8]], top: -10, bot: 8, front: 118, rear: -120 },
 ];
 Dr.HULL = SPINE;
 // 鋸齒火焰（草圖的引擎尾焰）
@@ -104,6 +107,15 @@ Dr.ship = function (ctx, ship, look, t, o) {
   slab(ctx, SP.pts, base, 24, { mid: 0.45 });
   if (hp.v === 3) { ctx.fillStyle = shade(base, -0.3); for (let x = -100; x < 60; x += 40) ctx.fillRect(x, T + 3, 30, 3); }
   if (hp.v === 0) { ctx.fillStyle = 'rgba(0,0,0,.4)'; for (let x = R + 10; x < F - 10; x += 12) ctx.fillRect(x, Bt - 4, 2, 2); }
+  if (hp.v === 5) { // 重載：側面加強肋＋黃黑警示帶
+    ctx.fillStyle = shade(base, -0.35); for (let x = R + 18; x < F - 20; x += 22) ctx.fillRect(x, T + 4, 4, Bt - T - 8);
+    ctx.fillStyle = '#ffd23f'; ctx.fillRect(R + 8, Bt - 7, 46, 4); ctx.fillStyle = '#05080a'; for (let x = R + 10; x < R + 54; x += 8) ctx.fillRect(x, Bt - 7, 3, 4);
+  }
+  if (hp.v === 6) { // 快遞：上下後掠翼＋速度線
+    slab(ctx, [[-112, T + 2], [-92, T - 16], [-74, T - 16], [-80, T + 2]], shade(base, -0.1), 0, { lw: 1.8 });
+    slab(ctx, [[-112, Bt - 2], [-90, Bt + 14], [-72, Bt + 14], [-80, Bt - 2]], shade(base, -0.2), 0, { lw: 1.8 });
+    ctx.fillStyle = trim; ctx.fillRect(-60, ym - 1, 90, 2); ctx.fillRect(40, ym + 2, 40, 1);
+  }
   ctx.fillStyle = trim; for (let x = -20; x < 60; x += 12) ctx.fillRect(x, ym + 1, 4, 3);   // 舷窗燈
   ctx.fillStyle = '#d8e6e3'; [[R + 30, ym - 2], [F - 34, ym + 2]].forEach(([x, y]) => { ctx.fillRect(x - 3, y - 3, 7, 7); ctx.fillStyle = '#05080a'; ctx.fillRect(x - 1, y - 1, 3, 3); ctx.fillStyle = '#d8e6e3'; });
   if (L.stripe) { ctx.fillStyle = glow; ctx.fillRect(R + 4, Bt - 6, F - R - 30, 2); if (L.stripe === 2) ctx.fillRect(R + 4, Bt - 3, F - R - 30, 1.5); }
@@ -221,43 +233,169 @@ Dr.rock = function (ctx, r, rot) {
   ctx.closePath(); ctx.fillStyle = '#4a3f33'; ctx.fill(); ctx.strokeStyle = '#ff9d4d'; ctx.lineWidth = 1.2; ctx.shadowColor = '#ff6b3d'; ctx.shadowBlur = 6 * Dr.GL; ctx.stroke(); ctx.shadowBlur = 0; ctx.restore();
 };
 
-// ---------------- 船員大頭照 ----------------
-Dr.portrait = function (cv, c) {
-  const ctx = cv.getContext('2d'), s = cv.width, L = c.look || {};
-  ctx.save(); ctx.clearRect(0, 0, s, s); ctx.scale(s / 100, s / 100);
-  const bg = ctx.createRadialGradient(50, 40, 5, 50, 50, 75); bg.addColorStop(0, shade(L.out || '#00f0ff', -0.55)); bg.addColorStop(1, '#05060d');
-  ctx.fillStyle = bg; ctx.fillRect(0, 0, 100, 100);
-  ctx.strokeStyle = 'rgba(255,255,255,.06)'; ctx.lineWidth = 1; ctx.beginPath(); for (let y = 4; y < 100; y += 6) { ctx.moveTo(0, y); ctx.lineTo(100, y); } ctx.stroke();
-  const hair = L.hair || '#222', skin = L.skin || '#f1c9a0', eye = L.eye || '#00f0ff';
-  // 長髮在頭後面
-  if (L.hs === 1) { ctx.fillStyle = hair; ctx.beginPath(); ctx.ellipse(50, 52, 27, 34, 0, 0, TAU); ctx.fill(); }
-  // 肩膀
-  ctx.fillStyle = shade(L.out || '#00f0ff', -0.45); ctx.beginPath(); ctx.ellipse(50, 104, 42, 30, 0, Math.PI, TAU); ctx.fill();
-  ctx.beginPath(); ctx.ellipse(50, 104, 42, 30, 0, Math.PI, TAU); glowStroke(ctx, L.out || '#00f0ff', 2, 8);
-  ctx.fillStyle = skin; ctx.fillRect(43, 60, 14, 16);
-  // 頭
-  ctx.beginPath(); ctx.ellipse(50, 48, 19, 23, 0, 0, TAU); ctx.fillStyle = skin; ctx.fill();
-  if (c.sp === 'droid') { ctx.strokeStyle = 'rgba(40,50,70,.6)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(33, 50); ctx.lineTo(42, 50); ctx.moveTo(58, 50); ctx.lineTo(67, 50); ctx.moveTo(50, 68); ctx.lineTo(50, 62); ctx.stroke(); }
-  // 貓耳
-  if (c.sp === 'cat') { ctx.fillStyle = hair; poly(ctx, [[32, 34], [30, 12], [44, 27]]); ctx.fill(); poly(ctx, [[68, 34], [70, 12], [56, 27]]); ctx.fill(); ctx.fillStyle = '#ffb6c9'; poly(ctx, [[33, 30], [32, 18], [40, 27]]); ctx.fill(); poly(ctx, [[67, 30], [68, 18], [60, 27]]); ctx.fill(); }
-  // 頭髮
-  ctx.fillStyle = hair;
-  if (L.hs === 0) { ctx.beginPath(); ctx.moveTo(30, 44); for (let i = 0; i <= 8; i++) ctx.lineTo(30 + i * 5, i % 2 ? 22 - (i % 3) * 2 : 30); ctx.lineTo(70, 44); ctx.quadraticCurveTo(50, 30, 30, 44); ctx.fill(); }
-  if (L.hs === 1) { ctx.beginPath(); ctx.ellipse(50, 33, 21, 12, 0, Math.PI, TAU); ctx.fill(); ctx.fillRect(29, 33, 6, 30); ctx.fillRect(65, 33, 6, 30); }
-  if (L.hs === 2) { ctx.beginPath(); ctx.moveTo(44, 34); ctx.lineTo(47, 8); ctx.lineTo(53, 8); ctx.lineTo(56, 34); ctx.fill(); ctx.fillStyle = shade(skin, -0.15); ctx.beginPath(); ctx.ellipse(50, 34, 18, 7, 0, Math.PI, TAU); ctx.fill(); }
-  if (L.hs === 3) { ctx.beginPath(); ctx.ellipse(50, 36, 19.5, 13, 0, Math.PI, TAU); ctx.fill(); }
-  if (L.hs === 4) { ctx.beginPath(); ctx.ellipse(50, 36, 22, 15, 0, Math.PI, TAU); ctx.fill(); ctx.fillRect(28, 36, 9, 20); ctx.fillRect(63, 36, 9, 20); ctx.fillRect(34, 33, 32, 8); }
-  // 眼睛
-  ctx.fillStyle = '#10131c'; ctx.beginPath(); ctx.ellipse(42, 50, 2.6, 3, 0, 0, TAU); ctx.ellipse(58, 50, 2.6, 3, 0, 0, TAU); ctx.fill();
-  ctx.fillStyle = eye; ctx.beginPath(); ctx.arc(42.6, 49.4, 1, 0, TAU); ctx.arc(58.6, 49.4, 1, 0, TAU); ctx.fill();
-  // 義體
-  if (L.cy === 1) { ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(32, 45, 36, 9); ctx.globalAlpha = 0.85; ctx.fillStyle = eye; ctx.shadowColor = eye; ctx.shadowBlur = 10 * Dr.GL; ctx.fillRect(33, 47, 34, 4); ctx.shadowBlur = 0; ctx.globalAlpha = 1; }
-  if (L.cy === 2) { ctx.beginPath(); ctx.arc(58, 50, 5, 0, TAU); ctx.fillStyle = '#222'; ctx.fill(); ctx.beginPath(); ctx.arc(58, 50, 2.2, 0, TAU); ctx.fillStyle = '#ff2b4a'; ctx.shadowColor = '#ff2b4a'; ctx.shadowBlur = 8 * Dr.GL; ctx.fill(); ctx.shadowBlur = 0; ctx.strokeStyle = '#8890a8'; ctx.beginPath(); ctx.moveTo(63, 50); ctx.lineTo(69, 47); ctx.moveTo(58, 55); ctx.lineTo(60, 62); ctx.stroke(); }
-  if (L.cy === 3) { ctx.fillStyle = '#1b1f2a'; ctx.beginPath(); ctx.moveTo(32, 56); ctx.lineTo(68, 56); ctx.lineTo(62, 70); ctx.lineTo(38, 70); ctx.fill(); ctx.strokeStyle = eye; ctx.lineWidth = 1; ctx.beginPath(); for (let k = 0; k < 4; k++) { ctx.moveTo(40 + k * 6, 60); ctx.lineTo(40 + k * 6, 67); } ctx.stroke(); }
-  if (L.cy === 4) { ctx.fillStyle = '#0d0d0d'; ctx.fillRect(30, 44, 40, 10); ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.fillRect(30, 45, 40, 2); }
-  if (L.cy !== 3) { ctx.strokeStyle = shade(skin, -0.45); ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(45, 62); ctx.quadraticCurveTo(50, 64, 55, 62); ctx.stroke(); }
-  if (c.sp === 'cat') { ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = 0.8; ctx.beginPath(); [[-1, 57], [1, 60]].forEach(([d, y]) => { ctx.moveTo(38, y); ctx.lineTo(24, y + d * 3); ctx.moveTo(62, y); ctx.lineTo(76, y + d * 3); }); ctx.stroke(); }
-  ctx.restore();
+// ---------------- 船員大頭照（第 5 輪：像素紙娃娃）----------------
+// 64×64 像素格，每個人的頭、眼睛、嘴巴、耳朵位置都固定（Dr.FACE），頭飾才能對準：
+//   頭頂 y≈11、眼睛 y=28、嘴巴 y=37、耳朵 x=20／43、臉中線 x=32
+// 畫法：先在透明圖層畫人（後髮→身體→脖子→臉→五官→義體→前髮→頭飾），再沿輪廓加兩色霓虹邊光，最後疊在背景上
+Dr.FACE = { top: 11, eye: 28, mouth: 37, earL: 20, earR: 43, cx: 32 };
+const PT_N = 64;
+// 臉每一列的半寬（y=12～44）
+const FACE_W = [5, 7, 8, 9, 10, 10, 10, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 10, 10, 10, 9, 9, 8, 8, 7, 6, 5, 4, 3];
+function ptLook(c) {
+  const L = Object.assign({ g: 'm', hs: 0, hair: '#2b2622', skin: '#f1c9a0', eye: '#2fe6ff', out: '#2fe6ff', cy: 0, hw: '' }, c.look || {});
+  if (c.sp === 'droid' && !c.look) L.skin = '#b9c4d6';
+  return L;
+}
+Dr.portrait = function (cv, c, opt) {
+  opt = opt || {};
+  if (cv.width !== PT_N) { cv.width = PT_N; cv.height = PT_N; }
+  const ctx = cv.getContext('2d'), L = ptLook(c);
+  // 人物圖層
+  const F = document.createElement('canvas'); F.width = F.height = PT_N;
+  const f = F.getContext('2d');
+  const px = (x, y, w, h, col) => { f.fillStyle = col; f.fillRect(x, y, w, h); };
+  const hair = L.hair, hairL = shade(hair, 0.32), hairD = shade(hair, -0.42);
+  const skin = L.skin, skinL = shade(skin, 0.18), skinD = shade(skin, -0.22), skinDD = shade(skin, -0.4);
+  const fem = L.g === 'f', hs = L.hs | 0;
+  const rowW = y => { const i = y - 12; if (i < 0 || i >= FACE_W.length) return 0; let w = FACE_W[i]; if (fem && y >= 35) w = Math.max(2, w - 1); return w; };
+  // ── 後髮（長髮、鮑伯、馬尾、長捲：在頭和肩膀後面）──
+  if (hs === 1 || hs === 7) { for (let y = 14; y < 58; y++) { const wob = hs === 7 ? Math.round(Math.sin(y * 0.7) * 1.5) : 0; const w = y < 22 ? 12 + (y - 14) * 0.4 : 15; px(32 - w + wob, y, w * 2, 1, y % 5 === 0 ? hairD : hair); } }
+  if (hs === 4) for (let y = 14; y < 42; y++) px(19, y, 26, 1, hair);
+  if (hs === 6) { for (let y = 16; y < 52; y++) { const x = 43 + Math.round(Math.sin(y * 0.25) * 2); px(x, y, y < 22 ? 5 : 6, 1, y % 4 === 0 ? hairD : hair); } px(42, 17, 4, 3, '#ff4fd8'); }
+  // ── 肩膀＋外套（高領）──
+  const jk = shade(L.out, -0.72), jkL = shade(L.out, -0.55);
+  for (let y = 49; y < PT_N; y++) { const w = 13 + Math.min(16, (y - 49) * 1.6); px(Math.round(32 - w), y, Math.round(w * 2), 1, jk); }
+  for (let y = 52; y < PT_N; y++) px(Math.round(32 - 13 - (y - 52) * 1.3), y, 3, 1, jkL);   // 左肩受光
+  px(24, 45, 16, 7, shade(L.out, -0.8)); px(25, 45, 14, 1, jkL);                          // 高領
+  for (let y = 53; y < PT_N; y += 3) px(31, y, 2, 1, L.out);                               // 拉鍊燈
+  // ── 脖子 ──
+  px(28, 40, 9, 6, skinD); px(28, 40, 9, 2, skinDD);
+  // ── 臉 ──
+  for (let y = 12; y <= 44; y++) { const w = rowW(y); if (!w) continue; px(32 - w, y, w * 2, 1, skin); px(32 + w - 3, y, 3, 1, skinD); if (y > 17 && y < 36) px(32 - w, y, 1, 1, skinL); }
+  // 耳朵
+  if (c.sp !== 'cat') { px(19, 26, 2, 7, skin); px(19, 28, 1, 3, skinD); px(43, 26, 2, 7, skinD); px(44, 28, 1, 3, skinDD); }
+  // 下巴陰影、顴骨
+  px(26, 39, 12, 1, skinD); if (!fem) { px(23, 34, 2, 3, skinD); px(39, 34, 2, 3, skinDD); }
+  // ── 五官（位置固定）──
+  const E = Dr.FACE.eye;
+  // 眉毛
+  px(24, E - 3, 5, fem ? 1 : 2, hairD); px(35, E - 3, 5, fem ? 1 : 2, hairD);
+  // 眼睛：眼白＋虹膜＋上眼線
+  [[24, 1], [35, 0]].forEach(([x, inner]) => {
+    px(x, E, 5, 2, '#e8ecf0');
+    px(x + (inner ? 2 : 1), E, 2, 2, L.eye); px(x + (inner ? 3 : 1), E + 1, 1, 1, '#05080a');
+    px(x - (fem ? 1 : 0), E - 1, 5 + (fem ? 1 : 0), 1, '#14101a');
+    if (fem) px(inner ? x - 1 : x + 5, E - 2, 1, 1, '#14101a');
+  });
+  // 鼻子
+  px(32, 30, 1, 4, skinD); px(31, 34, 2, 1, skinDD);
+  // 嘴
+  if (fem) { px(29, 37, 6, 1, shade('#c4566a', -0.2)); px(30, 38, 4, 1, '#c4566a'); }
+  else { px(29, 37, 6, 1, skinDD); }
+  // 種族
+  if (c.sp === 'droid') { px(21, 33, 4, 1, '#5a6378'); px(39, 33, 4, 1, '#5a6378'); px(32, 40, 1, 4, '#5a6378'); px(24, 15, 1, 6, '#5a6378'); }
+  if (c.sp === 'cat') { f.fillStyle = 'rgba(255,255,255,.75)'; f.fillRect(13, 34, 8, 1); f.fillRect(14, 37, 7, 1); f.fillRect(43, 34, 8, 1); f.fillRect(43, 37, 7, 1); px(31, 34, 2, 1, '#ff8fb0'); }
+  // ── 義體 ──
+  const cy = L.cy | 0;
+  if (cy === 1) { px(21, E - 1, 23, 4, '#0c0f16'); px(22, E, 21, 2, L.eye); px(22, E, 21, 1, shade(L.eye, 0.5)); }
+  if (cy === 2) { px(34, E - 2, 7, 6, '#2b303b'); px(35, E - 1, 5, 4, '#11151c'); px(37, E, 2, 2, '#ff2b4a'); px(41, E + 1, 3, 1, '#8890a8'); px(37, E + 4, 1, 4, '#8890a8'); }
+  if (cy === 3) { for (let y = 33; y < 43; y++) { const w = Math.min(rowW(y), 10); px(32 - w, y, w * 2, 1, '#1b1f2a'); } for (let k = 0; k < 4; k++) px(27 + k * 3, 36, 1, 4, L.eye); }
+  if (cy === 4) { px(20, E - 2, 25, 5, '#0d0d0d'); px(20, E - 2, 25, 1, '#3a3a3a'); }
+  // ── 前髮 ──
+  const cap = (y0, y1, wAdd, col) => { for (let y = y0; y <= y1; y++) { const w = y < 12 ? Math.max(3, 11 - (12 - y) * 2) + wAdd : rowW(y) + wAdd; px(32 - w, y, w * 2, 1, col || hair); } };
+  const strands = () => { for (let k = 0; k < 4; k++) px(24 + k * 5, 10 + (k % 2), 1, 5, hairL); };
+  if (hs === 0) { // 刺蝟短髮
+    cap(8, 19, 1); strands();
+    [[22, 4], [27, 2], [32, 3], [37, 2], [42, 5]].forEach(([x, y]) => { for (let i = 0; i < 6; i++) px(x - Math.floor(i / 2), y + i, 1 + i, 1, hair); });
+    for (let x = 21; x < 44; x += 4) px(x, 20, 2, 2, hair);
+  }
+  if (hs === 1 || hs === 7) { // 長直／長捲：瀏海＋兩側長髮
+    cap(8, 20, 1); strands(); for (let x = 21; x < 44; x += 3) px(x, 21, 2, x % 2 ? 2 : 1, hair);
+    for (let y = 20; y < 50; y++) { const wob = hs === 7 ? Math.round(Math.sin(y * 0.7) * 1.5) : 0; px(18 + wob, y, 4, 1, hair); px(42 + wob, y, 4, 1, hairD); }
+  }
+  if (hs === 2) { // 莫霍克：兩側剃短
+    cap(10, 19, 0, shade(skin, -0.28)); for (let y = 1; y < 20; y++) px(29, y, 6, 1, y % 3 ? hair : hairL);
+  }
+  if (hs === 3) { cap(9, 16, 0); for (let x = 22; x < 42; x += 3) px(x, 11, 1, 1, hairL); }   // 寸頭
+  if (hs === 4) { cap(8, 22, 2); strands(); px(20, 22, 24, 2, hair); for (let y = 22; y < 41; y++) { px(19, y, 4, 1, hair); px(41, y, 4, 1, hairD); } }   // 鮑伯
+  if (hs === 5) { // 側剃旁分
+    cap(10, 18, 0, shade(skin, -0.28)); cap(7, 15, 1);
+    for (let y = 14; y < 25; y++) px(20, y, Math.max(2, 22 - (y - 14) * 2), 1, y % 3 ? hair : hairL);
+  }
+  if (hs === 6) { cap(8, 19, 1); strands(); for (let y = 19; y < 24; y++) px(20, y, 8 - (y - 19), 1, hair); px(20, 19, 24, 2, hair); }   // 馬尾（前面）
+  if (c.sp === 'cat') { [[21, 1], [43, -1]].forEach(([x, d]) => { for (let i = 0; i < 9; i++) px(x - (d > 0 ? 0 : 8 - i), 3 + i, 9 - i, 1, hair); px(x + (d > 0 ? 2 : -4), 7, 3, 4, '#ffb6c9'); }); }
+  // ── 頭飾（錨點固定）──
+  const hw = L.hw;
+  if (hw === 'shades') { px(21, E - 1, 23, 4, '#0a0a12'); px(22, E, 9, 2, '#1f2a5a'); px(34, E, 9, 2, '#1f2a5a'); px(22, E, 4, 1, '#2fe6ff'); px(34, E, 4, 1, '#ff4fd8'); px(18, E, 3, 1, '#0a0a12'); }
+  if (hw === 'phones') { for (let x = 19; x < 46; x++) { const y = 7 + Math.round(Math.pow((x - 32) / 13, 2) * 6); px(x, y, 1, 2, '#22262e'); } px(16, 24, 6, 11, '#22262e'); px(43, 24, 6, 11, '#22262e'); px(17, 28, 2, 3, L.out); px(46, 28, 2, 3, L.out); }
+  if (hw === 'band') { px(19, 18, 27, 3, '#ff4fd8'); px(19, 18, 27, 1, '#ffb0ee'); px(45, 19, 3, 2, '#ff4fd8'); px(46, 21, 2, 6, '#ff4fd8'); px(48, 22, 2, 5, '#c43ba8'); }
+  if (hw === 'goggles') { px(19, 16, 27, 3, '#3a2a1e'); [[23, 0], [35, 0]].forEach(([x]) => { px(x, 14, 8, 7, '#8a6a3a'); px(x + 1, 15, 6, 5, '#2fe6ff'); px(x + 1, 15, 2, 2, '#c8fbff'); }); }
+  if (hw === 'mask') { for (let y = 31; y < 42; y++) { const w = y < 33 ? 6 : 8; px(32 - w, y, w * 2, 1, y === 31 ? '#9aa3b0' : '#cfd6de'); } px(25, 41, 14, 1, '#7a8290'); px(29, 35, 6, 3, '#5a6270'); px(40, 37, 6, 6, '#7a8290'); px(41, 38, 4, 4, L.out); px(20, 32, 4, 1, '#3a3f4a'); px(40, 32, 4, 1, '#3a3f4a'); for (let y = 43; y < 52; y++) px(44 + (y % 2), y, 2, 1, '#5a6270'); }
+  if (hw === 'antenna') { px(40, 1, 1, 12, '#8890a8'); px(39, 0, 3, 3, '#ff3b5c'); px(38, 11, 5, 3, '#5a6270'); }
+  if (hw === 'catear') { px(19, 13, 27, 2, '#14101a'); [[20, 1], [44, -1]].forEach(([x, d]) => { for (let i = 0; i < 9; i++) px(d > 0 ? x : x - 9 + i + 1, 4 + i, 9 - i, 1, '#14101a'); px(d > 0 ? x + 2 : x - 5, 8, 3, 4, '#ff6ec7'); }); }
+  if (hw === 'crown') { px(25, 6, 15, 5, '#e0b020'); [[25, 0], [31, 0], [37, 0]].forEach(([x]) => px(x, 2, 3, 4, '#e0b020')); px(31, 7, 3, 3, '#ff3b5c'); px(26, 7, 2, 2, '#2fe6ff'); px(37, 7, 2, 2, '#7cff4f'); px(25, 10, 15, 1, '#9a7410'); }
+  // ── 霓虹邊光：右側用外套色、左側用洋紅 ──
+  const id = f.getImageData(0, 0, PT_N, PT_N), d = id.data, a = (x, y) => (x < 0 || x >= PT_N || y < 0 || y >= PT_N ? 0 : d[(y * PT_N + x) * 4 + 3]);
+  const rimR = hexRGB(L.out), rimL = hexRGB(opt.rim2 || '#ff4fd8'), set = (x, y, c) => { const i = (y * PT_N + x) * 4; d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = 255; };
+  const marks = [];
+  for (let y = 0; y < PT_N - 2; y++) for (let x = 0; x < PT_N; x++) { if (!a(x, y)) continue; if (!a(x + 1, y)) marks.push([x, y, rimR]); else if (!a(x - 1, y) && y < 50) marks.push([x, y, rimL]); else if (!a(x, y - 1) && y < 30) marks.push([x, y, x > 32 ? rimR : rimL]); }
+  marks.forEach(([x, y, c]) => set(x, y, c));
+  f.putImageData(id, 0, 0);
+  // ── 背景：深色＋外套色暈染（橫向色帶）＋掃描線 ──
+  ctx.clearRect(0, 0, PT_N, PT_N);
+  const bgs = [shade(L.out, -0.9), shade(L.out, -0.84), shade(L.out, -0.78), shade(L.out, -0.72)];
+  for (let y = 0; y < PT_N; y++) { const k = Math.min(3, Math.floor(Math.max(0, 40 - Math.abs(y - 30)) / 11)); ctx.fillStyle = bgs[k]; ctx.fillRect(0, y, PT_N, 1); }
+  ctx.fillStyle = 'rgba(255,255,255,.04)'; for (let y = 1; y < PT_N; y += 3) ctx.fillRect(0, y, PT_N, 1);
+  ctx.fillStyle = shade(L.out, -0.5); for (let k = 0; k < 6; k++) ctx.fillRect(48 + (k * 7) % 14, 6 + k * 9, 6 + (k % 3) * 3, 1);   // 背景資料線（參考圖右側的電路光）
+  ctx.drawImage(F, 0, 0);
+};
+function hexRGB(h) { const n = parseInt(String(h).replace('#', '').slice(0, 6), 16) || 0; return [n >> 16, (n >> 8) & 255, n & 255]; }
+
+// ---------------- 船艙內部底圖（查看船內：崗位框框疊在上面）----------------
+// 320×180 像素；船頭朝右。上層：輪機室（左）→ 武器室（中）→ 艦橋（右，大窗）；下層：貨艙
+Dr.cabin = function (ctx, t, look) {
+  const W = 320, H = 180, L = look || D.START_LOOK, trim = L.trim, glow = L.glow;
+  const r = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
+  ctx.clearRect(0, 0, W, H);
+  r(0, 0, W, H, '#03060a');
+  // 外殼輪廓（船形：船頭在右）
+  const hull = shade(L.hull, -0.55);
+  poly(ctx, [[6, 22], [262, 22], [314, 70], [314, 104], [262, 172], [6, 172]]); ctx.fillStyle = hull; ctx.fill();
+  poly(ctx, [[10, 26], [260, 26], [308, 71], [308, 103], [260, 168], [10, 168]]); ctx.fillStyle = '#0b1418'; ctx.fill();
+  // 牆板（直條）
+  for (let x = 14; x < 258; x += 16) { r(x, 28, 1, 140, '#101d22'); }
+  // 上下層地板
+  r(10, 98, 252, 5, shade(L.hull, -0.35)); r(10, 98, 252, 1, shade(L.hull, -0.1)); for (let x = 12; x < 262; x += 6) r(x, 100, 3, 1, '#05080a');
+  r(10, 163, 252, 5, shade(L.hull, -0.35)); r(10, 163, 252, 1, shade(L.hull, -0.1));
+  // 隔間牆
+  [92, 176].forEach(x => { r(x, 28, 4, 70, '#162a30'); r(x, 28, 1, 70, '#24434b'); r(x, 66, 4, 18, '#05080a'); r(x + 1, 67, 2, 16, '#0d2a2e'); });   // 中間有門
+  // ── 輪機室（左上）：反應爐＋管線 ──
+  r(28, 40, 34, 56, '#1a2a30'); r(30, 42, 30, 52, '#0d181c');
+  const pulse = 0.55 + Math.sin(t * 3) * 0.25;
+  ctx.globalAlpha = pulse; r(36, 48, 18, 38, glow); ctx.globalAlpha = 1;
+  r(40, 50, 10, 34, '#ffffff'); ctx.globalAlpha = 0.6; r(40, 50, 10, 34, glow); ctx.globalAlpha = 1;
+  for (let y = 44; y < 92; y += 8) r(30, y, 30, 2, '#2c4a52');
+  r(14, 34, 76, 3, '#2c3a40'); r(14, 34, 3, 60, '#2c3a40'); r(70, 60, 18, 3, '#2c3a40'); r(70, 60, 3, 36, '#2c3a40');
+  r(74, 70, 12, 14, '#1d2c32'); r(76, 72, 3, 2, Math.sin(t * 5) > 0 ? '#7cff4f' : '#204a20'); r(81, 72, 3, 2, '#ff9a3c');
+  // ── 武器室（中上）：彈藥架＋火控台 ──
+  for (let k = 0; k < 3; k++) { r(104 + k * 12, 50, 9, 46, '#1d2c32'); for (let y = 54; y < 92; y += 6) r(106 + k * 12, y, 5, 3, '#c8a040'); }
+  r(142, 66, 28, 30, '#1d2c32'); r(144, 68, 24, 12, '#06141a'); for (let k = 0; k < 6; k++) r(146 + k * 4, 70 + ((k * 3 + Math.floor(t * 4)) % 8), 2, 2, '#ff3b5c');
+  r(144, 84, 24, 3, trim);
+  // ── 艦橋（右上）：大窗＋星星＋操控台 ──
+  poly(ctx, [[188, 34], [250, 34], [290, 70], [290, 82], [188, 82]]); ctx.fillStyle = '#050a1e'; ctx.fill();
+  for (let i = 0; i < 26; i++) { const x = 190 + ((i * 47 + Math.floor(t * 30)) % 100), y = 36 + (i * 23) % 44; if (x < 188 + (y - 34) * 0 + 98 && x < 250 + (y - 34) * 1.1) r(x, y, 1, 1, i % 5 ? '#ffffff' : glow); }
+  poly(ctx, [[188, 34], [250, 34], [290, 70], [290, 82], [188, 82]]); ctx.strokeStyle = shade(L.hull, -0.2); ctx.lineWidth = 3; ctx.stroke();
+  r(218, 34, 3, 48, shade(L.hull, -0.2));
+  r(196, 86, 92, 12, '#1d2c32'); r(198, 88, 88, 3, '#06141a');
+  for (let k = 0; k < 10; k++) r(200 + k * 8, 89, 4, 1, ['#2fe6ff', '#ff4fd8', '#7cff4f', '#ffd23f'][(k + Math.floor(t * 2)) % 4]);
+  // ── 貨艙（下層）：貨箱＋吊車 ──
+  r(10, 104, 252, 59, '#0a1216');
+  r(20, 106, 230, 3, '#2c3a40'); r(60 + Math.round(Math.sin(t * 0.6) * 60), 109, 3, 14, '#2c3a40'); r(54 + Math.round(Math.sin(t * 0.6) * 60), 122, 15, 3, '#ffd23f');
+  [[22, 131, '#5a4a2a'], [52, 141, '#3a5a5a'], [22, 147, '#4a3a5a'], [210, 137, '#5a3a2a'], [232, 147, '#3a4a2a'], [186, 147, '#2a4a5a']].forEach(([x, y, c]) => { r(x, y, 22, 16, c); r(x, y, 22, 2, shade(c, 0.3)); r(x + 10, y, 2, 16, shade(c, -0.4)); r(x + 2, y + 6, 6, 3, trim); });
+  // 警示帶
+  for (let x = 12; x < 260; x += 8) r(x, 160, 4, 3, '#ffd23f');
+  // 船頭（右邊）外殼條紋
+  r(266, 84, 40, 3, trim);
 };
 
 // ---------------- 背景 ----------------
@@ -406,7 +544,7 @@ Dr.run = function (ctx, W, H, R, S, time, T) {
   }
   // 自己的船
   ctx.save(); ctx.translate(sx, sy + Math.sin(time * 2) * 4 * k); ctx.scale(0.66 * k, 0.66 * k);
-  Dr.ship(ctx, S.ship, S.look, time, { flame: type === 'hole' ? 1.6 : 1.2 });
+  Dr.ship(ctx, G.sim.lookShip(S), S.look, time, { flame: type === 'hole' ? 1.6 : 1.2 });
   if (R.flash > 0) { ctx.globalAlpha = R.flash * 2; ctx.fillStyle = '#ff2b4a'; ctx.globalCompositeOperation = 'lighter'; ctx.fillRect(-140, -60, 290, 120); }
   ctx.restore();
   // 射程圈（最遠的武器）
