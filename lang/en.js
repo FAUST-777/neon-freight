@@ -497,5 +497,7 @@ G.I18N.en = {
 "被封鎖坦克擊沉了": "Destroyed by the blockade tank",
 "被鬼盜船擊沉了": "Sunk by the ghost pirate ship",
 "觸手蚌殼怪": "Tentacle Clam",
-"鬼盜船": "Ghost Pirate Ship"
+"鬼盜船": "Ghost Pirate Ship",
+"我想讓每一片海都變回藍色。為了這個，再重的珊瑚苗和水槽我都扛得動。": "I want every sea to turn blue again. For that, I can haul any coral seedlings and tanks, no matter how heavy.",
+"貨運座位已滿（最多 {n} 位）": "Cargo seats are full (max {n})"
 };

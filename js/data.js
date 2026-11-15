@@ -72,11 +72,11 @@ D.PARTS = {
   h_mine:  { slot: 'hull', n: '天空洞礦工船殼', v: 4, hp: 320, armor: 4, cap: 110, spd: 0.78, cost: 17000, fac: 'rift', rep: 20, d: '專門載礦石的寬體船殼，容量驚人但很笨重。' },
   h_mech:  { slot: 'hull', n: '2B9S 裝甲船殼', v: 3, hp: 460, armor: 7, cap: 72, spd: 0.9, cost: 26000, fac: 'heavy', rep: 30, d: '機甲等級的複合裝甲，正面挨一發主炮都不痛不癢。' },
   h_eco:   { slot: 'hull', n: '藍星碳纖維船殼', v: 7, hp: 240, armor: 2, cap: 70, spd: 1.2, cost: 20000, fac: 'eco', rep: 30, d: '用回收海洋塑膠做的超輕船殼。輕，非常輕。' },
-  // 艦橋（seats＝可以坐幾個貨運隊員）
-  b_cab:   { slot: 'bridge', n: '基本駕駛艙', v: 0, w: 4, seats: 1, cost: 0, d: '一張椅子、一個方向盤，和一個咖啡杯架。' },
-  b_tac:   { slot: 'bridge', n: '戰術指揮艦橋', v: 1, w: 7, seats: 2, eva: 4, acc: 5, cost: 3500, d: '有全息戰術桌的艦橋，打起來比較有指揮官的感覺。' },
-  b_cat:   { slot: 'bridge', n: '吸貓觀景艦橋', v: 2, w: 6, seats: 3, eva: 6, cost: 9000, fac: 'cat', rep: 15, d: '整片落地窗加貓跳台。船員心情好，閃避也變好了。' },
-  b_chip:  { slot: 'bridge', n: 'TSMC 晶片中控', v: 3, w: 6, seats: 3, eva: 4, acc: 12, cost: 15000, fac: 'tsmc', rep: 25, d: '3 奈米製程的火控晶片，順便可以加熱便當。' },
+  // 艦橋（第 8 輪：貨運座位固定 4 個，不再跟艦橋有關）
+  b_cab:   { slot: 'bridge', n: '基本駕駛艙', v: 0, w: 4, cost: 0, d: '一張椅子、一個方向盤，和一個咖啡杯架。' },
+  b_tac:   { slot: 'bridge', n: '戰術指揮艦橋', v: 1, w: 7, eva: 4, acc: 5, cost: 3500, d: '有全息戰術桌的艦橋，打起來比較有指揮官的感覺。' },
+  b_cat:   { slot: 'bridge', n: '吸貓觀景艦橋', v: 2, w: 6, eva: 6, cost: 9000, fac: 'cat', rep: 15, d: '整片落地窗加貓跳台。船員心情好，閃避也變好了。' },
+  b_chip:  { slot: 'bridge', n: 'TSMC 晶片中控', v: 3, w: 6, eva: 4, acc: 12, cost: 15000, fac: 'tsmc', rep: 25, d: '3 奈米製程的火控晶片，順便可以加熱便當。' },
   // 艦首
   w_blunt: { slot: 'bow', n: '鈍頭艦首', v: 0, w: 4, armor: 1, cost: 0, d: '就是一塊很厚的鐵板。' },
   w_spike: { slot: 'bow', n: '破浪尖艏', v: 1, w: 5, eva: 6, cost: 2800, d: '流線型尖艏，比較容易閃過砲彈。' },
@@ -134,6 +134,13 @@ D.STAT_N = { pil: '駕駛', eng: '工程', gun: '射擊', lab: '搬運' };
 D.ROLES = ['cap', 'nav', 'eng', 'wpn'];
 D.ROLE_N = { cap: '艦長', nav: '領航長', eng: '輪機長', wpn: '武器長', crg: '貨運隊員', none: '待命' };
 D.ROLE_D = { cap: '四項能力都會微幅提升船的各項數值', nav: '駕駛→速度、閃避', eng: '工程→航行中維修、減少風暴傷害', wpn: '射擊→命中、射速', crg: '搬運→容量' };
+D.CRG_SEATS = 4;   // 第 8 輪：貨運隊員座位固定 4 個（艦長、領航長、輪機長、武器長＋貨運×4）
+// 第 8 輪：酒吧應徵者和★特殊船員都跟著艦長等級變強。lvl＝艦長等級÷5（Lv30＝6）
+//   應徵者：專長 9＋lvl～13＋lvl×2（平均 11＋1.5×lvl，Lv30 約 20），其他能力 2～7＋lvl
+//   特殊船員：每項能力＝max(原本的能力, 同等級應徵者的平均)；專長用專長平均、其他用一般平均
+D.crewLvl = lv => Math.floor(lv / 5);
+D.HERO_BEST = lvl => Math.round(11 + 1.5 * lvl);
+D.HERO_REST = lvl => Math.round(4.5 + 0.5 * lvl);
 D.ROLE_KEY = { cap: null, nav: 'pil', eng: 'eng', wpn: 'gun', crg: 'lab' };   // 崗位看哪一項能力
 // 主角：等級、職業（影響初始能力）
 D.LV_MAX = 50;
@@ -260,8 +267,8 @@ D.HEROES = {
     talk: ['我以前在雨傘生醫做研究。那批「疫苗」……我知道裡面是什麼。', '我可以修船，也可以修人。修人比較難，因為人會說謊。', '對不起。喵汪星的事，我也有份。'] },
   aji:    { n: '晶圓工程師 阿積', sp: 'human', st: { pil: 5, eng: 18, gun: 6, lab: 5 }, wage: 160, trait: 3, look: { g: 'm', hair: '#2b2622', hs: 0, cy: 1, out: '#8dff4f', skin: '#f1c9a0', eye: '#00f0ff' },
     talk: ['我們家的產線一天 24 小時不停，我已經三年沒睡好了。', '這艘船的引擎時脈可以再超頻 15%。……什麼？會爆炸？只有一點點。', '炸雞跟晶圓其實是同一種製程。不能說太多。'] },
-  coral:  { n: '珊瑚 Coral', sp: 'human', st: { pil: 8, eng: 6, gun: 15, lab: 6 }, wage: 140, trait: 7, look: { g: 'f', hair: '#2fffd0', hs: 1, cy: 0, out: '#2fffd0', skin: '#e0ac7e', eye: '#2fffd0' },
-    talk: ['我想讓每一片海都變回藍色。為了這個，我可以開槍。', '環保集團的高層……我開始不確定他們要的是乾淨的海，還是乾淨的帳本。', '你有沒有聽過珊瑚唱歌？在藍星的深夜，它們真的會唱。'] },
+  coral:  { n: '珊瑚 Coral', sp: 'human', st: { pil: 8, eng: 6, gun: 7, lab: 15 }, wage: 140, trait: 7, look: { g: 'f', hair: '#2fffd0', hs: 1, cy: 0, out: '#2fffd0', skin: '#e0ac7e', eye: '#2fffd0' },
+    talk: ['我想讓每一片海都變回藍色。為了這個，再重的珊瑚苗和水槽我都扛得動。', '環保集團的高層……我開始不確定他們要的是乾淨的海，還是乾淨的帳本。', '你有沒有聽過珊瑚唱歌？在藍星的深夜，它們真的會唱。'] },
   b9:     { n: 'B9', sp: 'droid', st: { pil: 7, eng: 8, gun: 18, lab: 8 }, wage: 180, trait: 4, look: { g: 'f', hair: '#ffffff', hs: 4, cy: 4, out: '#1a1a1a', skin: '#b9c4d6', eye: '#ffffff' },
     talk: ['……', '眼罩？命令規定不能拿下來。我也不知道為什麼。', '目標鎖定。……開玩笑的。我只是在看星星。'] },
 };

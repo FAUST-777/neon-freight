@@ -153,10 +153,10 @@ const jobN = c => { const j = D.JOBS.find(x => x.id === c.job); return j ? j.n :
 // 船艙底圖上的崗位位置（%）
 const SLOT_POS = { eng: [12, 4], wpn: [37, 4], cap: [62, 4], nav: [87, 4], crg0: [25, 55], crg1: [50, 55], crg2: [75, 55] };
 function pCrew() {
-  const seats = D.PARTS[S.ship.bridge].seats || 0, crg = sim.cargoCrew(S);
+  const seats = D.CRG_SEATS, crg = sim.cargoCrew(S);
   const slots = [['cap', 0], ['nav', 0], ['eng', 0], ['wpn', 0]].concat(Array.from({ length: seats }, (_, i) => ['crg', i]));
   const slotHtml = slots.map(([r, i]) => {
-    const c = r === 'crg' ? crg[i] : sim.crewByRole(S, r), pos = r === 'crg' ? [[50], [35, 65], [25, 50, 75]][seats - 1].map(x => [x, 55])[i] : SLOT_POS[r], key = D.ROLE_KEY[r];
+    const c = r === 'crg' ? crg[i] : sim.crewByRole(S, r), pos = r === 'crg' ? [20, 40, 60, 80].map(x => [x, 55])[i] : SLOT_POS[r], key = D.ROLE_KEY[r];
     return `<div class="slot ${c ? 'full' : ''}" data-slot="${r}" data-si="${i}" style="left:${pos[0]}%;top:${pos[1]}%">
       <div class="sl-pt" ${c ? `data-drag="${c.id}"` : ''}>${c ? pt(c, 64) : '<span>＋</span>'}</div>
       <div class="sl-l"><b>${t(D.ROLE_N[r])}</b><span>${c ? esc(cname(c)) + (key ? ` <em>${t(D.STAT_N[key])}${c.st[key]}</em>` : '') : t('（空）')}</span></div></div>`;
@@ -166,17 +166,17 @@ function pCrew() {
     <div class="cabin"><canvas id="cabinCv" width="320" height="180"></canvas>${slotHtml}</div>
     <div class="benchT">▸ ${t('待命船員')} <span class="muted">${t('船員上限')} ${S.crew.length}/${sim.crewMax(S)}</span></div>
     <div class="bench" data-bench>${bench.map(c => `<div class="bch" data-drag="${c.id}">${pt(c, 64)}<span>${esc(cname(c))}</span><em>${t('待命')}</em></div>`).join('') || `<span class="muted small">${t('（沒有待命的人）')}</span>`}</div>
-    <p class="muted small rolehelp">${['cap', 'nav', 'eng', 'wpn', 'crg'].map(r => `<b>${t(D.ROLE_N[r])}</b>：${t(D.ROLE_D[r])}`).join('　')}　<b>${t('貨運座位')}</b>：${crg.length}/${seats}（${t('艦橋決定座位數')}）</p>
+    <p class="muted small rolehelp">${['cap', 'nav', 'eng', 'wpn', 'crg'].map(r => `<b>${t(D.ROLE_N[r])}</b>：${t(D.ROLE_D[r])}`).join('　')}　<b>${t('貨運座位')}</b>：${crg.length}/${seats}</p>
     <div class="seat">▸ ${t('船員名冊')}</div><div class="crew">${S.crew.map(c => crewCard(c, 'crew')).join('')}</div>`;
 }
 // 換崗位：目標崗位有人就互換
 function setRole(id, role, si) {
   const c = S.crew.find(x => x.id === id); if (!c) return;
-  const prev = c.role, seats = D.PARTS[S.ship.bridge].seats || 0;
+  const prev = c.role, seats = D.CRG_SEATS;
   let occ = null;
   if (role === 'crg') {
     const crg = sim.cargoCrew(S); occ = si != null ? crg[si] : null;
-    if (!occ && prev !== 'crg' && crg.length >= seats) { toast(t('貨運座位已滿，換更大的艦橋可以多坐人'), 'bad'); return; }
+    if (!occ && prev !== 'crg' && crg.length >= seats) { toast(t('貨運座位已滿（最多 {n} 位）', { n: D.CRG_SEATS }), 'bad'); return; }
   } else if (role !== 'none') occ = sim.crewByRole(S, role);
   if (occ && occ !== c) occ.role = prev === 'crg' && role !== 'crg' ? 'crg' : prev;
   c.role = role; save(); renderPanel(); topbar();
@@ -334,7 +334,7 @@ function roomTap(e) {
 
 // ---------------- 星際酒吧 ----------------
 function pBar() {
-  if (S.barAt !== S.station || !S.bar.length) { const lvl = Math.min(6, Math.floor(S.done / 4)); S.bar = [0, 1, 2].map(() => sim.genCrew(S, lvl)); S.barAt = S.station; S.barT = 0; save(); }
+  if (S.barAt !== S.station || !S.bar.length) { const lvl = D.crewLvl(S.lv); /* 第 8 輪：應徵者跟著艦長等級變強 */ S.bar = [0, 1, 2].map(() => sim.genCrew(S, lvl)); S.barAt = S.station; S.barT = 0; save(); }
   return `<p class="muted small">${t('酒吧裡的人每 {n} 分鐘會換一批，到別的星港也會遇到不同的人。船員上限 {a}/{b}。', { n: D.BAR_REFRESH / 60, a: S.crew.length, b: sim.crewMax(S) })}</p>
     <div class="row" style="margin-bottom:8px"><span class="muted small">${t('不滿意這批應徵者？')}</span><button data-reroll ${S.cr < D.BAR_REROLL ? 'disabled' : ''}>🔄 ${t('花錢刷新應徵者')} 💰${fmt(D.BAR_REROLL)}</button></div>
     <div class="crew">${S.bar.map(c => crewCard(c, 'bar')).join('')}</div>
@@ -647,7 +647,7 @@ function onClick(e) {
   if (d.speed) { UI.speed = +d.speed; document.querySelectorAll('[data-speed]').forEach(x => x.classList.toggle('on', x === b)); return; }
   // 改造
   if (d.ytab) { UI.tab = d.ytab; renderPanel(); return; }
-  if (d.equip) { const p = D.PARTS[d.equip]; const oldHp = sim.stats(S).hp; S.ship[p.slot] = d.equip; if (p.slot === 'hull') S.hp = Math.min(sim.stats(S).hp, S.hp * sim.stats(S).hp / oldHp); if (p.slot === 'bridge') { const seats = p.seats || 0; sim.cargoCrew(S).slice(seats).forEach(c => { c.role = 'none'; }); } save(); topbar(); renderPanel(); return; }
+  if (d.equip) { const p = D.PARTS[d.equip]; const oldHp = sim.stats(S).hp; S.ship[p.slot] = d.equip; if (p.slot === 'hull') S.hp = Math.min(sim.stats(S).hp, S.hp * sim.stats(S).hp / oldHp); save(); topbar(); renderPanel(); return; }
   if (d.wtoggle) {
     const w = S.ship.wpn, i = w.indexOf(d.wtoggle), ty = D.PARTS[d.wtoggle].type;
     if (i >= 0) w.splice(i, 1);

@@ -56,6 +56,7 @@ sim.migrate = function (S, oldHair) {
   if (!S.look.pc) S.look.pc = {};
   if (!S.room) S.room = { pets: {}, decor: {}, placed: [] };
   // 第 7 輪：刪掉「普通旁分」（8），後面兩種往前移
+  sim.syncHeroes(S);   // 第 8 輪：特殊船員能力照艦長等級重算（珊瑚改成搬運專長）
   if (oldHair) { const fix = c => { const L = c.look; if (!L) return; if (L.hs === 8) L.hs = 5; else if (L.hs === 9) L.hs = 8; else if (L.hs === 10) L.hs = 9; }; S.crew.forEach(fix); (S.bar || []).forEach(fix); S.hairV = 7; }
 };
 sim.save = function (S) { try { localStorage.setItem(G.SAVE_KEY, JSON.stringify(S)); } catch (e) { /* 無痕模式 */ } };
@@ -83,9 +84,13 @@ sim.hero = function (S, id) {
   const h = D.HEROES[id]; if (!h || S.heroes[id]) return null;
   S.heroes[id] = 1;
   const c = { id: 'h_' + id, hero: id, n: h.n, sp: h.sp, st: Object.assign({}, h.st), trait: h.trait, role: 'none', wage: h.wage, look: Object.assign({}, h.look) };
-  S.crew.push(c);
+  S.crew.push(c); sim.syncHeroes(S);
   return c;
 };
+// ★特殊船員跟著艦長等級成長（照應徵者的能力模式）
+sim.heroBestKey = h => D.STATS.reduce((a, k) => (h.st[k] > h.st[a] ? k : a), D.STATS[0]);
+sim.heroSt = (S, id) => { const h = D.HEROES[id], lvl = D.crewLvl(S.lv), best = sim.heroBestKey(h), o = {}; D.STATS.forEach(k => { o[k] = Math.max(h.st[k] || 0, k === best ? D.HERO_BEST(lvl) : D.HERO_REST(lvl)); }); return o; };
+sim.syncHeroes = S => { S.crew.forEach(c => { if (c.hero && D.HEROES[c.hero]) c.st = sim.heroSt(S, c.hero); }); };
 
 // ---------------- 飛船數值 ----------------
 sim.parts = S => D.SLOTS.map(s => S.ship[s]).concat(S.ship.wpn);
@@ -120,7 +125,7 @@ sim.stats = function (S) {
     accB, rateB, repair: v(en, 'eng') * 0.06 + v(cap, 'eng') * 0.015 + bv('repair'), cold: !!cg.cold,
     rock: Math.min(80, sum('rock') + bv('rock')), fire: Math.round(fire * (1 + bv('dmgP') / 100) * 10) / 10, wpns,
     dmgP: bv('dmgP'), stageAtk: bv('stageAtk'), cruiseDef: bv('cruiseDef'), loot: bv('loot'), reward: bv('reward'),
-    seats: br.seats || 0, range: wpns.reduce((a, w) => Math.max(a, w.range), 0),
+    seats: D.CRG_SEATS, range: wpns.reduce((a, w) => Math.max(a, w.range), 0),
   };
 };
 // 畫船用：外觀擷取（lookPart）蓋過實際裝備的零件外觀
@@ -131,6 +136,7 @@ sim.gainXP = function (S, n) {
   let up = 0; S.xp += n;
   while (S.lv < D.LV_MAX && S.xp >= D.LV_NEED(S.lv)) { S.xp -= D.LV_NEED(S.lv); S.lv++; S.pts += D.LV_PTS; up++; }
   if (S.lv >= D.LV_MAX) S.xp = 0;
+  if (up) sim.syncHeroes(S);
   return up;
 };
 // 可不可以接這張單：回傳不符合的原因（陣列）
