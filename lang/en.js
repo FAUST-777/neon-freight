@@ -568,4 +568,6 @@ G.I18N.en = {
 "金星螢光珊瑚": "Venusian glow coral",
 "離線收入": "Offline income",
 "霓虹賽博": "Neon Cyber",
+// 第 10 輪
+"閃避 +2%": "Evasion +2%", "閃避 +3%、速度 +5%": "Evasion +3%, speed +5%",
 };

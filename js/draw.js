@@ -13,6 +13,14 @@ function shade(hex, k) { // k>0 變亮、k<0 變暗
   return `rgb(${f(r)},${f(g)},${f(b)})`;
 }
 Dr.shade = shade;
+// 第 10 輪：陣營 LOGO 改用使用者提供的圖（assets/logo/{陣營}.png，128×128）
+const LOGO_IMG = {};
+D.FACTIONS.forEach(f => { const im = new Image(); im.onload = () => { Object.keys(THUMB).forEach(k => delete THUMB[k]); }; im.src = 'assets/logo/' + f.id + '.png'; LOGO_IMG[f.id] = im; });
+function drawLogo(ctx, id, x, y, size, alpha) {   // 左上角 x,y、邊長 size
+  const im = LOGO_IMG[id]; if (!im || !im.complete || !im.naturalWidth) return;
+  ctx.save(); if (alpha != null) ctx.globalAlpha *= alpha; ctx.imageSmoothingEnabled = true; ctx.drawImage(im, x, y, size, size); ctx.restore();
+}
+Dr.drawLogo = drawLogo;
 function glowStroke(ctx, color, w, blur) { ctx.strokeStyle = color; ctx.lineWidth = w; ctx.shadowColor = color; ctx.shadowBlur = blur * Dr.GL; ctx.stroke(); ctx.shadowBlur = 0; }
 
 // ---------------- 飛船紙娃娃（船頭朝右，原點在主船身中心）----------------
@@ -111,7 +119,7 @@ Dr.ship = function (ctx, ship, look, t, o) {
       ctx.fillStyle = shade(pc, -0.45); ctx.fillRect(-70, b + 38, 120, 3);
     }
     // 陣營徽章貼在貨倉側面
-    if (L.decal && D.FAC[L.decal] && B) { const s = Math.min(26, B.b - B.t - 8) / 64; ctx.save(); ctx.translate(B.r - 34, B.t + 5); ctx.scale(s, s); ctx.fillStyle = D.FAC[L.decal].c; ctx.fill(new Path2D(D.FAC[L.decal].logo), 'evenodd'); ctx.restore(); }
+    if (L.decal && D.FAC[L.decal] && B) { const z = Math.min(30, B.b - B.t - 4); drawLogo(ctx, L.decal, B.r - z - 8, B.t + 2, z); }
     if (B && cv !== 2) { ctx.fillStyle = trim; ctx.fillRect(B.l + 10, B.b - 7, 40, 3); ctx.fillStyle = '#05080a'; for (let x = B.l + 12; x < B.l + 50; x += 8) ctx.fillRect(x, B.b - 7, 3, 3); }
   }
   // ---- 主船身（龍骨）----
@@ -169,10 +177,27 @@ Dr.ship = function (ctx, ship, look, t, o) {
     ctx.save(); poly(ctx, [[F - 4, ym - 16], [F + 64, ym + 1], [F - 4, ym + 18]]); ctx.clip(); ctx.strokeStyle = shade(bc, -0.45); ctx.lineWidth = 4;
     for (let k = -2; k < 8; k++) { const x = F + k * 10 + ((t * 40) % 10); ctx.beginPath(); ctx.moveTo(x, ym - 20); ctx.lineTo(x + 10, ym + 22); ctx.stroke(); } ctx.restore();
   }
-  if (bv === 3) { // 鉗爪艏（草圖左上那艘）
-    slab(ctx, [[F - 4, ym - 14], [F + 30, ym - 22], [F + 46, ym - 10], [F + 30, ym - 7], [F + 10, ym - 2], [F - 4, ym - 2]], bc, 0);
-    slab(ctx, [[F - 4, ym + 3], [F + 24, ym + 7], [F + 40, ym + 22], [F + 22, ym + 19], [F - 4, ym + 16]], bc, 0);
-    ctx.save(); ctx.globalAlpha = 0.6 + Math.sin(t * 5) * 0.3; ctx.fillStyle = glow; ctx.fillRect(F + 22, ym - 4, 14, 8); ctx.restore();
+  if (bv === 3) { // 第 10 輪：雨傘力場艏＝朝前撐開的雨傘（紅白傘面＋傘骨＋傘尖）＋前方發光力場
+    const ax = F + 40, rx = F + 6, rr = 26, n = 6;
+    ctx.fillStyle = '#3b3f48'; ctx.fillRect(F - 6, ym - 2, ax - F + 6, 4);   // 傘柄接在船身上
+    for (let i = 0; i < n; i++) {
+      const y0 = ym - rr + i * (rr * 2 / n), y1 = y0 + rr * 2 / n, bulge = (yy) => rx - Math.sqrt(Math.max(0, rr * rr - (yy - ym) * (yy - ym))) * 0.18;
+      ctx.beginPath(); ctx.moveTo(ax, ym); ctx.quadraticCurveTo(rx + 20, y0 + (y0 - ym) * 0.18, bulge(y0), y0);
+      ctx.quadraticCurveTo(rx + 5, (y0 + y1) / 2, bulge(y1), y1); ctx.quadraticCurveTo(rx + 20, y1 + (y1 - ym) * 0.18, ax, ym); ctx.closePath();
+      ctx.fillStyle = i % 2 ? '#f2efe8' : (PCL.bow || '#d8263a'); ctx.fill(); ctx.strokeStyle = '#05080a'; ctx.lineWidth = 1.8; ctx.stroke();
+    }
+    ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(rx + 6, ym - rr + 4, 12, 2);
+    ctx.fillStyle = '#c9d2db'; ctx.fillRect(ax - 1, ym - 1.5, 9, 3); ctx.fillStyle = '#05080a'; ctx.fillRect(ax + 7, ym - 1, 2, 2);   // 傘尖
+    ctx.save(); ctx.globalAlpha = 0.35 + Math.sin(t * 4) * 0.2; ctx.beginPath(); ctx.ellipse(ax - 8, ym, 18, rr + 8, 0, -Math.PI / 2, Math.PI / 2); glowStroke(ctx, glow, 2, 10); ctx.restore();   // 力場
+  }
+  if (bv === 4) { // 第 10 輪：珊瑚礁緩衝艏＝底座＋往前長的珊瑚枝（粉橘）＋海葵
+    slab(ctx, [[F - 4, ym - 12], [F + 10, ym - 12], [F + 14, ym - 6], [F + 14, ym + 8], [F + 10, ym + 14], [F - 4, ym + 14]], PCL.bow || '#3d6b72', 0);
+    const br = [[[F + 12, ym - 4], [F + 24, ym - 12], [F + 32, ym - 22]], [[F + 24, ym - 12], [F + 36, ym - 10]], [[F + 12, ym + 2], [F + 30, ym + 1], [F + 44, ym - 4]], [[F + 30, ym + 1], [F + 38, ym + 10]], [[F + 12, ym + 8], [F + 22, ym + 16], [F + 30, ym + 24]]];
+    const line = (pts, w, c) => { ctx.beginPath(); pts.forEach((p, k) => (k ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); ctx.lineWidth = w; ctx.strokeStyle = c; ctx.lineCap = 'round'; ctx.stroke(); };
+    br.forEach(pts => line(pts, 7.5, '#05080a')); br.forEach((pts, k) => line(pts, 5, k % 2 ? '#ff9a6a' : '#ff6f8e')); br.forEach(pts => line(pts.slice(-2), 2, '#ffd0d8'));
+    ctx.lineCap = 'butt';
+    br.forEach(pts => { const p = pts[pts.length - 1]; ctx.fillStyle = '#05080a'; ctx.fillRect(p[0] - 3, p[1] - 3, 6, 6); ctx.fillStyle = '#ffe3ea'; ctx.fillRect(p[0] - 2, p[1] - 2, 4, 4); });
+    [[F + 16, ym - 10], [F + 18, ym + 12]].forEach(([x, y], k) => { for (let a = 0; a < 5; a++) { ctx.fillStyle = k ? '#2fffd0' : '#7cff4f'; ctx.fillRect(x - 4 + a * 2, y - 3 - (a % 2) * 2, 1.5, 4 + (a % 2) * 2); } });
   }
   }
   // ---- 甲板：飛彈（後）→ 指揮台（中）→ 砲台一排（前）----
@@ -660,7 +685,7 @@ Dr.space = function (ctx, W, H, scroll, tint, o) {
 // 主畫面遠景：星港剪影（陣營色）
 Dr.station = function (ctx, W, H, st, t) {
   const f = st.fac && D.FAC[st.fac], c = f ? f.c : '#2fe6ff';
-  Dr.moon(ctx, W * 0.8, H * 0.3, Math.min(W, H) * 0.17, c, f && f.logo, t);
+  Dr.moon(ctx, W * 0.8, H * 0.3, Math.min(W, H) * 0.17, c, f && st.fac, t);
 };
 
 
@@ -690,7 +715,7 @@ function billboard(ctx, kind, x, y, w, h, t, seed) {
   ctx.shadowColor = c; ctx.shadowBlur = 4; ctx.fillStyle = c; ctx.fillRect(x, y, w, 1); ctx.fillRect(x, y + h - 1, w, 1); ctx.fillRect(x, y, 1, h); ctx.fillRect(x + w - 1, y, 1, h); ctx.shadowBlur = 0;
   ctx.fillStyle = '#081418'; ctx.fillRect(x + 1, y + 1, w - 2, h - 2);
   ctx.save(); ctx.beginPath(); ctx.rect(x + 1, y + 1, w - 2, h - 2); ctx.clip(); ctx.fillStyle = c;
-  if (fac) { const s = (h - 3) / 64; ctx.translate(x + w / 2 - 32 * s, y + 1.5); ctx.scale(s, s); ctx.fill(new Path2D(fac.logo), 'evenodd'); }
+  if (fac) { const z = h - 2; drawLogo(ctx, kind.slice(5), Math.round(x + w / 2 - z / 2), y + 1, z); }
   else if (kind === 'bars') { for (let i = 0; i < w - 4; i += 2) { const bh = Math.max(1, Math.round((h - 4) * (0.5 + 0.5 * Math.sin(t * 7 + i * 0.9 + seed)))); ctx.fillRect(x + 2 + i, y + h - 2 - bh, 1, bh); } }
   else if (kind === 'heart') { const HT = ['.aa.aa.', 'aaaaaaa', 'aaaaaaa', '.aaaaa.', '..aaa..', '...a...']; if (Math.sin(t * 5) > -0.3) HT.forEach((r, j) => { for (let i = 0; i < 7; i++) if (r[i] === 'a') ctx.fillRect(x + Math.floor(w / 2) - 3 + i, y + Math.floor((h - 6) / 2) + j, 1, 1); }); }
   else if (kind === 'marquee') { const off = Math.floor(t * 10) % (w + 20); for (let i = 0; i < 20; i++) if ((i * 7 + 3) % 5 > 1) ctx.fillRect(x + w - off + i, y + 3, 1, (i * 3) % 4 + 2); ctx.fillRect(x + 1, y + h - 3, w - 2, 1); }
@@ -743,7 +768,7 @@ Dr.moon = function (ctx, x, y, r, c, logo, t) {
   for (let i = 0; i < 26; i++) { const a = rr() * TAU, d = rr() * r, s = 1 + rr() * r * 0.14; ctx.beginPath(); ctx.arc(x + Math.cos(a) * d, y + Math.sin(a) * d, s, 0, TAU); ctx.fill(); }
   ctx.fillStyle = 'rgba(4,8,14,.55)'; ctx.beginPath(); ctx.arc(x + r * 0.55, y + r * 0.35, r * 1.05, 0, TAU); ctx.fill();
   ctx.fillStyle = 'rgba(4,8,14,.45)'; ctx.beginPath(); ctx.arc(x + r * 0.85, y + r * 0.6, r * 1.0, 0, TAU); ctx.fill();
-  if (logo) { ctx.save(); ctx.translate(x - r * 0.62, y - r * 0.62); ctx.scale(r * 0.8 / 64, r * 0.8 / 64); ctx.fillStyle = c; ctx.globalAlpha = 0.55; ctx.fill(new Path2D(logo), 'evenodd'); ctx.restore(); }
+  if (logo) drawLogo(ctx, logo, Math.round(x - r * 0.7), Math.round(y - r * 0.7), Math.round(r * 1.1), 0.75);   // 星港所屬陣營的 LOGO
   ctx.restore();
   ctx.save(); ctx.strokeStyle = c; ctx.lineWidth = 1; ctx.globalAlpha = 0.8;
   ctx.beginPath(); ctx.ellipse(x, y, r * 1.55, r * 0.28, -0.22, Math.PI * 0.95, Math.PI * 2.05); ctx.stroke();
@@ -752,14 +777,8 @@ Dr.moon = function (ctx, x, y, r, c, logo, t) {
 };
 // 陣營 LOGO 像素圖（給介面用，取代向量 SVG）
 const LOGO_CACHE = {};
-Dr.logoURL = function (id, color) {
-  const key = id + color; if (LOGO_CACHE[key]) return LOGO_CACHE[key];
-  const f = D.FAC[id], cv = document.createElement('canvas'); cv.width = cv.height = 24;
-  const c = cv.getContext('2d'); c.scale(24 / 64, 24 / 64); c.fillStyle = color; c.fill(new Path2D(f.logo), 'evenodd');
-  if (id === 'heavy') { c.setTransform(1, 0, 0, 1, 0, 0); c.font = 'bold 6px monospace'; c.textAlign = 'center'; c.fillText('2B', 12, 14); }
-  return (LOGO_CACHE[key] = cv.toDataURL());
-};
-D.logoSVG = (id, size, color) => { const f = D.FAC[id]; if (!f) return ''; const c = color || f.c; return `<img class="logo" src="${Dr.logoURL(id, c)}" width="${size || 32}" height="${size || 32}" alt="" style="color:${c}">`; };
+Dr.logoURL = id => 'assets/logo/' + id + '.png';
+D.logoSVG = (id, size) => (D.FAC[id] ? `<img class="logo" src="${Dr.logoURL(id)}" width="${size || 32}" height="${size || 32}" alt="">` : '');
 
 // ---------------- 跑船畫面 ----------------
 const T_S = T => (T ? T.s / 3 : 1);

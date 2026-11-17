@@ -126,7 +126,7 @@ sim.stats = function (S) {
   const fire = wpns.reduce((a, w) => a + w.dmg / (w.cd / (1 + rateB)) * Math.min(0.98, w.acc + accB), 0);
   return {
     hp: Math.round((hull.hp || 1) * (1 + bv('hpP') / 100)), armor: sum('armor') + bv('armor'), total, used, free: total - used, speed,
-    eva: Math.min(60, 5 + sum('eva') + v(nav, 'pil') * 0.8 + v(cap, 'pil') * 0.2 + bv('eva')),
+    eva: Math.min(40, 3 + sum('eva') + v(nav, 'pil') * 0.45 + v(cap, 'pil') * 0.1 + bv('eva')),   // 第 10 輪：閃避整體降低（上限 60→40）
     accB, rateB, repair: v(en, 'eng') * 0.06 + v(cap, 'eng') * 0.015 + bv('repair'), cold: !!cg.cold,
     rock: Math.min(80, sum('rock') + bv('rock')), fire: Math.round(fire * (1 + bv('dmgP') / 100) * 10) / 10, wpns,
     dmgP: bv('dmgP'), stageAtk: bv('stageAtk'), cruiseDef: bv('cruiseDef'), loot: bv('loot'), reward: bv('reward'),

@@ -32,13 +32,23 @@ const NAV_BOT = [['room', '🐾', '艦長室'], ['market', '🏪', '當地商圈
 function topbar() {
   const st = sim.stats(S), here = D.ST[S.station], need = D.LV_NEED(S.lv);
   // 第 9 輪：左上主角頭像＋等級＋經驗條＋名字，旁邊列任務會用到的船數值
-  $('#me').innerHTML = `<button class="avatar" data-profile title="${esc(t('個人檔案'))}"><canvas width="64" height="64" data-pt="me"></canvas><span class="lvb">Lv.${S.lv}</span>${S.pts ? '<i class="ptdot"></i>' : ''}</button>
+  $('#dockme').innerHTML = `<button class="avatar" data-profile title="${esc(t('個人檔案'))}"><canvas width="64" height="64" data-pt="me"></canvas><span class="lvb">Lv.${S.lv}</span>${S.pts ? '<i class="ptdot"></i>' : ''}</button>
     <div class="mi"><div class="mn">${S.name ? `<button class="pname" data-profile>${esc(S.name)}</button>` : ''}<span class="xpb" title="${S.xp}/${need} XP"><i style="width:${Math.min(100, Math.round(S.xp / need * 100))}%"></i></span></div>
     <div class="mstat"><span class="c-hp">🛡${t('船體HP')} <b>${Math.ceil(S.hp)}/${st.hp}</b></span><span class="c-spd">⚡${t('速度')} <b>${st.speed}</b></span><span class="c-cap ${st.free < 0 ? 'bad' : ''}">📦${t('可裝貨')} <b>${st.free}${st.cold ? '❄' : ''}</b></span><span class="c-arm">🧱${t('裝甲')} <b>${st.armor}</b></span><span class="c-fire">🎯${t('火力')} <b>${st.fire}</b></span></div></div>`;
-  drawPortraits($('#me'));
+  drawPortraits($('#dockme')); placeDockMe();
   $('#brand').innerHTML = t('星際貨運') + (G.settings.lang === 'en' ? '' : '<small>STAR FREIGHT</small>');
-  $('#res').innerHTML = `<span>💰 <b>${fmt(S.cr)}</b></span><span>📍 ${t(here.n)}</span>`;
+  $('#res').innerHTML = `<span class="lv">⭐ <b>Lv.${S.lv}</b></span><span>💰 <b>${fmt(S.cr)}</b></span><span>📍 ${t(here.n)}</span>`;
   const h = $('.top').offsetHeight; if (h) document.documentElement.style.setProperty('--toph', h + 'px');
+}
+// 第 10 輪：頭像卡片放在主畫面飛船的左上方（跟著畫面大小算位置）
+function placeDockMe() {
+  const el = $('#dockme'); if (!el || !LW) return;
+  const kk = Math.min(LW / 900, LH / 600) * 1.25 * PX, cx = LW * 0.45 * PX, cy = LH * 0.47 * PX;
+  const nav = $('#topnav'), minTop = nav ? nav.getBoundingClientRect().bottom + 6 : 120;
+  const w = el.offsetWidth || 260, h = el.offsetHeight || 80;
+  let x = cx - 150 * kk, y = cy - 80 * kk - h;
+  x = Math.max(8, Math.min(innerWidth - w - 8, x)); y = Math.max(minTop, y);
+  el.style.left = Math.round(x) + 'px'; el.style.top = Math.round(y) + 'px';
 }
 function navs() {
   const b = ([id, ic, n]) => `<button data-nav="${id}" class="${UI.panel === id ? 'on' : ''} ${id === 'missions' && !S.stats.runs ? 'blink' : ''} ${id === 'missions' && sim.storyMission(S) ? 'dot' : ''}"><span class="ic">${ic}</span>${t(n)}</button>`;
@@ -736,6 +746,7 @@ function frame(now) {
   tctx.setTransform(dpr, 0, 0, dpr, 0, 0); tctx.clearRect(0, 0, W, H);
   const R = UI.R;
   if (R) {
+    const dm0 = $('#dockme'); if (dm0 && !dm0.hidden) dm0.hidden = true;
     let rem = dt * UI.speed;
     if ($('#modal').hidden) while (rem > 1e-6 && !R.result) { const h = Math.min(0.05, rem); sim.step(R, h); rem -= h; }
     R.lastDt = dt * UI.speed;
@@ -751,6 +762,7 @@ function frame(now) {
     const k = Math.min(LW / 900, LH / 600) * 1.25;
     ctx.save(); ctx.translate(Math.round(LW * (w ? 0.5 + w.t * 0.3 : 0.45)), Math.round(LH * 0.47 + Math.sin(time * 1.6) * 2)); ctx.scale(k, k); Dr.ship(ctx, sim.lookShip(S), S.look, time, { flame: w ? 2 : 0.8 }); ctx.restore();
     if (UI.panel === 'yard') drawPreview(time);
+    const dm = $('#dockme'); if (dm && dm.hidden !== !!w) dm.hidden = !!w;
     if (UI.panel === 'crew') { const cc = $('#cabinCv'); if (cc) Dr.cabin(cc.getContext('2d'), time, S.look); }
     if (UI.panel === 'room') { const rc = $('#roomCv'); if (rc) roomFrame(rc.getContext('2d'), time, dt); }
   }
@@ -773,6 +785,7 @@ function init() {
   const off = sim.offline(S);
   if (S.name && S.crew[0]) S.crew[0].n = S.name;
   resize(); addEventListener('resize', () => { resize(); topbar(); });
+  setTimeout(placeDockMe, 300);
   document.addEventListener('click', onClick); document.addEventListener('change', onChange); document.addEventListener('input', onInput);
   addEventListener('beforeunload', save);
   document.title = t('星際貨運');
