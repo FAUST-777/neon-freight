@@ -3,7 +3,7 @@
 用戶會在不同電腦開發，每台都有自己的 Claude。以下規則每台都要照做。
 
 ## 同步
-- **開工前**：`git fetch`，切到 `dev` 並拉到最新（`git checkout dev && git pull`）。
+- **開工前（一定要做，別台電腦可能已經推了好幾輪）**：`git fetch`，切到 `dev` 並拉到最新（`git checkout dev && git pull`）。
 - **每次改完**：commit 後 push 到 `dev`。
 - **不要直接 push `main`**：用戶說「上版／上板／部署」才把 `dev` 合併進 `main` 並 push（main 會自動部署到 Vercel）。
 - 正式網址：https://star-freight-game.vercel.app（Vercel 專案 faust777s-projects/star-freight，接 GitHub neon-freight 的 main）。
@@ -12,7 +12,7 @@
 ## 每輪改動
 - 寫進 `DEVELOPMENT_LOG.md`「第 N 輪」：需求原文、做法、驗證。N 接在檔案裡最大的輪數後面。
 - 數值、名稱、劇情集中在 `js/data.js`。
-- 不用外部圖片素材，飛船、角色、LOGO 都用 Canvas／SVG 程式繪製。
+- 不用外部圖片素材，飛船、角色、寵物、LOGO 都用 Canvas／SVG 程式繪製。唯一例外：艦長室背景圖是使用者提供的（`assets/room/*.webp`，原圖用 PIL 縮成 1024×768 webp＋160×120 縮圖）。
 - 用無頭瀏覽器（puppeteer）實際載入 `index.html` 驗證，沒有 page error 才算完成；平衡調整用 `G.sim.startRun` + `G.sim.step` 跑純模擬看勝率。
 
 ## 文字與音樂

@@ -20,7 +20,7 @@ sim.newGame = function () {
     missions: [], missionsAt: '', missionsT: 0, bar: [], barAt: '', barT: 0,
     stats: { runs: 0, wins: 0, fails: 0, earned: 0, kills: 0 }, last: Date.now(),
     lv: 1, xp: 0, pts: 0, created: 0, skins: {}, lookPart: {}, hwOwn: {}, hairV: 7,
-    perks: {}, room: { pets: {}, decor: {}, placed: [] },
+    perks: {}, room: { pets: {}, on: [], skin: 'cyber' },
   };
   D.START_PARTS.forEach(id => { S.own[id] = 1; });
   D.FACTIONS.forEach(f => { S.rep[f.id] = 0; S.stk[f.id] = 0; S.stkCost[f.id] = 0; S.price[f.id] = D.STOCK0[f.id]; S.hist[f.id] = [D.STOCK0[f.id]]; });
@@ -54,7 +54,12 @@ sim.migrate = function (S, oldHair) {
   // 第 6 輪：武器數量上限、零件各自的顏色、艦長室
   const cnt = {}; S.ship.wpn = S.ship.wpn.filter(id => { const ty = (D.PARTS[id] || {}).type; if (!ty) return false; cnt[ty] = (cnt[ty] || 0) + 1; return cnt[ty] <= D.WPN_MAX[ty]; });
   if (!S.look.pc) S.look.pc = {};
-  if (!S.room) S.room = { pets: {}, decor: {}, placed: [] };
+  if (!S.room) S.room = { pets: {}, on: [], skin: 'cyber' };
+  // 第 9 輪：艦長室拿掉佈置品（擁有的佈置品每件折 1,500 星幣），只留寵物；寵物最多帶 5 隻上船
+  if (S.room.decor) { const n = Object.keys(S.room.decor).length; if (n) { S.cr += n * D.DECOR_REFUND; S.decorRefund = n * D.DECOR_REFUND; } delete S.room.decor; delete S.room.placed; }
+  if (!S.room.on) S.room.on = Object.keys(S.room.pets).slice(0, D.PET_ON);
+  S.room.on = S.room.on.filter(id => S.room.pets[id] && D.PETS[id]).slice(0, D.PET_ON);
+  if (!S.room.skin) S.room.skin = 'cyber';
   // 第 7 輪：刪掉「普通旁分」（8），後面兩種往前移
   sim.syncHeroes(S);   // 第 8 輪：特殊船員能力照艦長等級重算（珊瑚改成搬運專長）
   if (oldHair) { const fix = c => { const L = c.look; if (!L) return; if (L.hs === 8) L.hs = 5; else if (L.hs === 9) L.hs = 8; else if (L.hs === 10) L.hs = 9; }; S.crew.forEach(fix); (S.bar || []).forEach(fix); S.hairV = 7; }
@@ -95,7 +100,7 @@ sim.syncHeroes = S => { S.crew.forEach(c => { if (c.hero && D.HEROES[c.hero]) c.
 // ---------------- 飛船數值 ----------------
 sim.parts = S => D.SLOTS.map(s => S.ship[s]).concat(S.ship.wpn);
 // 飛船優化＋寵物能力加總（寵物：同樣的能力只算一次）
-sim.petFx = S => { const seen = {}, out = []; Object.keys(S.room.pets).forEach(id => { const p = D.PETS[id]; if (!p) return; const k = JSON.stringify(p.fx); out.push({ id, on: !seen[k] }); seen[k] = 1; }); return out; };
+sim.petFx = S => { const seen = {}, out = []; S.room.on.forEach(id => { const p = D.PETS[id]; if (!p) return; const k = JSON.stringify(p.fx); out.push({ id, on: !seen[k] }); seen[k] = 1; }); return out; };
 sim.bonus = function (S) {
   const b = { st: {} }, add = fx => Object.entries(fx).forEach(([k, v]) => { if (k === 'st') b.st[v] = (b.st[v] || 0) + D.PET_ST; else b[k] = (b[k] || 0) + v; });
   D.PERKS.forEach(p => { if (S.perks[p.id]) add(p.fx); });
@@ -172,10 +177,10 @@ sim.genMission = function (S, fac, easy) {
     if (calm && i === 0 && r < 0.5) { stages.push('cruise'); continue; }
     stages.push(calm && r < 0.22 ? 'cruise' : diff >= 5 && (r < 0.62 || !calm) ? pick(HAZ_HARD) : pick(HAZ_EASY));
   }
-  const cargo = pick(D.CARGO[fac]);
+  const job = pick(D.CARGO[fac]), cargo = job[1];   // 第 9 輪：[任務名稱, 貨物]
   const wt = easy ? ri(4, Math.max(6, Math.min(30, sim.stats(S).free))) : ri(5, 10 + diff * 7 + S.done);
   const m = {
-    id: 'm' + (S.nextId++), fac, to, cargo, wt, diff, stages, dist,
+    id: 'm' + (S.nextId++), fac, title: job[0], to, cargo, wt, diff, stages, dist,
     cold: D.COLD.includes(cargo) ? 1 : 0,
     reward: Math.round((200 + diff * diff * 75 + wt * 16 + dist * 9) * rnd(0.95, 1.2) / 10) * 10,
   };
@@ -200,7 +205,7 @@ sim.storyMission = function (S) {
   const sm = D.STORY[S.story];
   if (!sm || S.done < sm.need) return null;
   const to = sm.to === S.station ? 'k77' : sm.to;
-  return { id: 'story' + S.story, story: S.story, fac: sm.fac, to, cargo: sm.cargo, wt: sm.wt, diff: sm.diff, stages: sm.stages.slice(), dist: D.dist(S.station, to), cold: sm.cold || 0, reward: sm.reward, tag: '劇情' };
+  return { id: 'story' + S.story, story: S.story, fac: sm.fac, title: sm.title, to, cargo: sm.cargo, wt: sm.wt, diff: sm.diff, stages: sm.stages.slice(), dist: D.dist(S.station, to), cold: sm.cold || 0, reward: sm.reward, tag: '劇情' };
 };
 
 // ---------------- 跑船模擬 ----------------
@@ -277,7 +282,7 @@ sim.step = function (R, dt) {
       r.d -= (st.speed * 0.6 + 230) * dt; r.rot += dt;
       if (r.d <= 30 && !r.done) {
         r.done = 1;
-        if (Math.random() < 0.45 * (1 - st.eva / 100)) { hurt(R, Math.max(1, (4 + R.m.diff * 1.6) * (1 - st.rock / 100) - st.armor * 0.4), '被隕石砸沉了'); R.fx.push({ k: 'boom', d: 30, y: r.y * 0.3, t: 0, s: 0.7 }); }
+        if (Math.random() < 0.45 * (1 - st.eva / 100)) { hurt(R, Math.max(1, (4 + R.m.diff * 1.6) * (1 - st.rock / 100) - st.armor * 0.4), '被隕石砸沉了'); R.fx.push({ k: 'boom', rk: 1, d: 30, y: r.y * 0.3, t: 0, s: 0.7 }); }
         else R.fx.push({ k: 'txt', v: G.t('閃過！'), t: 0, c: '#00f0ff' });
       }
     });
@@ -296,7 +301,7 @@ sim.step = function (R, dt) {
     if (target === 'en') {
       const hit = Math.random() < acc * (1 - en.eva / 100);
       const mul = (1 + (st.dmgP || 0) / 100) * (1 + (st.stageAtk || 0) / 100 * Math.max(0, R.si));   // 飛船優化：傷害、每過一階段 +N%
-      R.shots.push({ wi: i, kind: w.type, from: 0, to: en.d, t: 0, dur: w.type === 'missile' ? 1.1 : w.type === 'main' ? 0.4 : 0.22, hit, dmg: w.dmg * mul });
+      R.shots.push({ wi: i, kind: w.type, from: 0, to: en.d, t: 0, dur: w.type === 'missile' ? 1.5 : w.type === 'main' ? 0.4 : 0.22, hit, dmg: w.dmg * mul });
     } else {
       target.aimed = 1;
       R.shots.push({ wi: i, kind: w.type, from: 0, to: target.d, ty: target.y, t: 0, dur: 0.2, rock: target, hit: Math.random() < acc });
@@ -308,7 +313,7 @@ sim.step = function (R, dt) {
     if (s.t < s.dur || s.done) return;
     s.done = 1;
     if (s.en) { if (s.hit) hurt(R, s.dmg, type === 'alien' ? '被異形撕裂了' : type === 'blockade' ? '被封鎖坦克擊沉了' : type === 'ghost' ? '被鬼盜船擊沉了' : '被海盜擊沉了'); else R.fx.push({ k: 'txt', v: G.t('閃避'), t: 0, c: '#00f0ff' }); return; }
-    if (s.rock) { if (!s.hit) s.rock.aimed = 0; if (s.hit) { s.rock.hp = 0; R.fx.push({ k: 'boom', d: s.rock.d, y: s.rock.y, t: 0, s: 0.5 }); } return; }
+    if (s.rock) { if (!s.hit) s.rock.aimed = 0; if (s.hit) { s.rock.hp = 0; R.fx.push({ k: 'boom', rk: 1, d: s.rock.d, y: s.rock.y, t: 0, s: 0.5 }); } return; }
     if (!en || !en.alive) return;
     if (s.hit) {
       en.hp -= s.dmg; R.fx.push({ k: 'num', d: en.d, y: -30, v: '-' + Math.round(s.dmg), t: 0, c: '#f5e663' }); R.fx.push({ k: 'boom', d: en.d, y: rnd(-15, 15), t: 0, s: 0.4 });
@@ -379,16 +384,16 @@ sim.finish = function (S, R) {
 };
 
 // ---------------- 艦長室：任務完成隨機給一隻寵物或一件佈置品（不重複；全收集完改給星幣）----------------
+// 第 9 輪：佈置品拿掉，只給寵物；機率 D.PET_CHANCE（打倒異形必給）；全部收集完改給星幣
 sim.roomGift = function (S, petFirst) {
   const pets = Object.keys(D.PETS).filter(id => !S.room.pets[id]);
-  if (petFirst && pets.length) { const id = pick(pets); S.room.pets[id] = 1; return { k: 'pet', id }; }
-  const pool = Object.keys(D.PETS).filter(id => !S.room.pets[id]).map(id => ['pet', id]).concat(Object.keys(D.DECOR).filter(id => !S.room.decor[id]).map(id => ['decor', id]));
-  if (!pool.length) { S.cr += D.ROOM_DONE_CR; return { k: 'cr', n: D.ROOM_DONE_CR }; }
-  const [k, id] = pick(pool);
-  if (k === 'pet') S.room.pets[id] = 1; else S.room.decor[id] = 1;
-  return { k, id };
+  if (!pets.length) { S.cr += D.ROOM_DONE_CR; return { k: 'cr', n: D.ROOM_DONE_CR }; }
+  if (!petFirst && Math.random() > D.PET_CHANCE) return null;
+  const id = pick(pets); S.room.pets[id] = 1;
+  if (S.room.on.length < D.PET_ON) S.room.on.push(id);   // 船上還有空位就直接帶上船
+  return { k: 'pet', id };
 };
-sim.decorRate = S => S.room.placed.reduce((a, p) => a + ((D.DECOR[p.id] || {}).inc || 0), 0);   // 每分鐘
+sim.petRate = S => S.room.on.reduce((a, id) => a + ((D.PETS[id] || {}).inc || 0), 0);   // 每分鐘（只有離線時賺）
 
 // ---------------- 修理、移動 ----------------
 sim.repairCost = S => Math.ceil((sim.stats(S).hp - S.hp) * D.REPAIR_PER_HP);
@@ -410,7 +415,7 @@ sim.buyStock = function (S, f, n) { const c = Math.ceil(S.price[f] * n); if (n <
 sim.sellStock = function (S, f, n) { n = Math.min(n, S.stk[f]); if (n <= 0) return 0; const g = Math.floor(S.price[f] * n); S.stkCost[f] = S.stkCost[f] * (1 - n / S.stk[f]); S.stk[f] -= n; S.cr += g; return g; };
 
 // ---------------- 艦隊（掛機收入）----------------
-sim.fleetRate = S => (D.FLEET.reduce((a, f) => a + (S.fleet[f.id] || 0) * f.inc, 0) + sim.decorRate(S)) / 60;   // 每秒（艦隊＋艦長室佈置品）
+sim.fleetRate = S => D.FLEET.reduce((a, f) => a + (S.fleet[f.id] || 0) * f.inc, 0) / 60;   // 每秒
 sim.fleetCost = (S, f) => Math.round(f.cost * Math.pow(1.35, S.fleet[f.id] || 0));
 sim.idle = function (S, sec) {
   const r = sim.fleetRate(S); if (!r) return 0;
@@ -421,6 +426,8 @@ sim.idle = function (S, sec) {
 sim.offline = function (S) {
   const sec = Math.min(D.OFFLINE_MAX_H * 3600, Math.max(0, (Date.now() - (S.last || Date.now())) / 1000));
   S.last = Date.now();
-  return sec > 60 ? sim.idle(S, sec) : 0;
+  if (sec <= 60) return { fleet: 0, pet: 0 };
+  const pet = Math.floor(sim.petRate(S) * sec / 60); S.cr += pet; S.stats.earned += pet;   // 寵物的特殊技能：離線打工
+  return { fleet: sim.idle(S, sec), pet };
 };
 })();
