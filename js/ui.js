@@ -32,10 +32,10 @@ const NAV_BOT = [['room', '🐾', '艦長室'], ['market', '🏪', '當地商圈
 function topbar() {
   const st = sim.stats(S), here = D.ST[S.station], need = D.LV_NEED(S.lv);
   // 第 9 輪：左上主角頭像＋等級＋經驗條＋名字，旁邊列任務會用到的船數值
-  $('#dockme').innerHTML = `<button class="avatar" data-profile title="${esc(t('個人檔案'))}"><canvas width="64" height="64" data-pt="me"></canvas><span class="lvb">Lv.${S.lv}</span>${S.pts ? '<i class="ptdot"></i>' : ''}</button>
+  $('#dockme').innerHTML = `<button class="avatar ${S.pts ? 'ptblink' : ''}" data-profile title="${esc(t('個人檔案'))}"><canvas width="64" height="64" data-pt="me"></canvas><span class="lvb">Lv.${S.lv}</span>${S.pts ? '<i class="ptdot"></i>' : ''}</button>
     <div class="mi"><div class="mn">${S.name ? `<button class="pname" data-profile>${esc(S.name)}</button>` : ''}<span class="xpb" title="${S.xp}/${need} XP"><i style="width:${Math.min(100, Math.round(S.xp / need * 100))}%"></i></span></div>
     <div class="mstat"><span class="c-hp">🛡${t('船體HP')} <b>${Math.ceil(S.hp)}/${st.hp}</b></span><span class="c-spd">⚡${t('速度')} <b>${st.speed}</b></span><span class="c-cap ${st.free < 0 ? 'bad' : ''}">📦${t('可裝貨')} <b>${st.free}${st.cold ? '❄' : ''}</b></span><span class="c-arm">🧱${t('裝甲')} <b>${st.armor}</b></span><span class="c-fire">🎯${t('火力')} <b>${st.fire}</b></span></div></div>`;
-  drawPortraits($('#dockme')); placeDockMe();
+  drawPortraits($('#dockme')); placeDockMe(); navs();
   $('#brand').innerHTML = t('星際貨運') + (G.settings.lang === 'en' ? '' : '<small>STAR FREIGHT</small>');
   $('#res').innerHTML = `<span class="lv">⭐ <b>Lv.${S.lv}</b></span><span>💰 <b>${fmt(S.cr)}</b></span><span>📍 ${t(here.n)}</span>`;
   const h = $('.top').offsetHeight; if (h) document.documentElement.style.setProperty('--toph', h + 'px');
@@ -51,11 +51,12 @@ function placeDockMe() {
   el.style.left = Math.round(x) + 'px'; el.style.top = Math.round(y) + 'px';
 }
 function navs() {
-  const b = ([id, ic, n]) => `<button data-nav="${id}" class="${UI.panel === id ? 'on' : ''} ${id === 'missions' && !S.stats.runs ? 'blink' : ''} ${id === 'missions' && (sim.storyMission(S) || sim.bossMissions(S).length) ? 'dot' : ''}"><span class="ic">${ic}</span>${t(n)}</button>`;
+  const b = ([id, ic, n]) => `<button data-nav="${id}" class="${UI.panel === id ? 'on' : ''} ${id === 'missions' && !S.stats.runs ? 'blink' : ''} ${(id === 'missions' && (sim.storyMission(S) || sim.bossMissions(S).length)) || (S.nw && S.nw[id]) ? 'dot' : ''}"><span class="ic">${ic}</span>${t(n)}</button>`;
   $('#topnav').innerHTML = NAV_TOP.map(b).join('');
   $('#botnav').innerHTML = NAV_BOT.map(b).join('');
 }
 function openPanel(id) {
+  if (S.nw && S.nw[id]) { S.nw[id] = 0; save(); }   // 第 12 輪：打開就清掉紅點
   UI.panel = id; $('#panel').hidden = false; renderPanel(); navs();
 }
 function closePanel() { UI.panel = null; $('#panel').hidden = true; navs(); }
@@ -359,7 +360,7 @@ function pBar() {
 }
 function hire(id) {
   const c = S.bar.find(x => x.id === id); if (!c || S.cr < c.fee || S.crew.length >= sim.crewMax(S)) return;
-  S.cr -= c.fee; S.bar = S.bar.filter(x => x !== c); delete c.fee; S.crew.push(c);
+  S.cr -= c.fee; S.bar = S.bar.filter(x => x !== c); delete c.fee; S.crew.push(c); S.nw.crew = 1;
   toast(t('{n} 加入了你的船員！到「查看船內」安排崗位', { n: cname(c) }), 'good'); save(); topbar(); renderPanel();
 }
 
@@ -656,7 +657,9 @@ function onClick(e) {
   if ('saveok' in d) { applyImport(); return; }
   if ('secret' in d) {
     const code = (($('#secretCode') || {}).value || '').trim();
-    if (code === D.SECRET_ROOM) { Object.keys(D.PETS).forEach(k => { S.room.pets[k] = 1; if (S.room.on.length < D.PET_ON && !S.room.on.includes(k)) S.room.on.push(k); }); save(); topbar(); renderPanel(); toast(t('神秘力量湧現：艦長室拿到全部寵物！'), 'good'); closeModal(); return; }
+    if (code === D.SECRET_HERO) { Object.keys(D.HEROES).forEach(id => sim.hero(S, id)); save(); topbar(); renderPanel(); toast(t('神秘力量湧現：全部特殊船員加入了！'), 'good'); closeModal(); return; }
+    if (code === D.SECRET_PART) { Object.keys(D.PARTS).forEach(id => { S.own[id] = 1; }); S.nw.yard = 1; save(); topbar(); renderPanel(); toast(t('神秘力量湧現：拿到全部飛船零件和武器！'), 'good'); closeModal(); return; }
+    if (code === D.SECRET_ROOM) { S.nw.room = 1; Object.keys(D.PETS).forEach(k => { S.room.pets[k] = 1; if (S.room.on.length < D.PET_ON && !S.room.on.includes(k)) S.room.on.push(k); }); save(); topbar(); renderPanel(); toast(t('神秘力量湧現：艦長室拿到全部寵物！'), 'good'); closeModal(); return; }
     if (code === D.SECRET_CODE) { S.cr += D.SECRET_CR; D.FACTIONS.forEach(f => sim.addRep(S, f.id, 30)); save(); topbar(); renderPanel(); toast(t('神秘力量湧現：星幣 +{n}、所有陣營聲望 +30！', { n: fmt(D.SECRET_CR) }), 'good'); closeModal(); }
     else toast(t('密碼不對…'), 'bad');
     return;
@@ -686,7 +689,7 @@ function onClick(e) {
   if (d.petoff) { S.room.on = S.room.on.filter(x => x !== d.petoff); delete petPos[d.petoff]; save(); topbar(); renderPanel(); return; }
   if (d.look) { S.look[d.look] = d.look === 'stripe' ? +d.v : d.v; save(); renderPanel(); return; }
   // 商圈
-  if (d.buy) { const p = D.PARTS[d.buy]; if (S.cr < p.cost || S.own[d.buy]) return; S.cr -= p.cost; S.own[d.buy] = 1; save(); topbar(); renderPanel(); toast(t('買下了 {n}！到「改造飛船」裝上', { n: t(p.n) }), 'good'); return; }
+  if (d.buy) { const p = D.PARTS[d.buy]; if (S.cr < p.cost || S.own[d.buy]) return; S.cr -= p.cost; S.own[d.buy] = 1; S.nw.yard = 1; save(); topbar(); renderPanel(); toast(t('買下了 {n}！到「改造飛船」裝上', { n: t(p.n) }), 'good'); return; }
   if (d.sell) { const p = D.PARTS[d.sell]; if (!S.own[d.sell]) return; delete S.own[d.sell]; S.cr += Math.floor(p.cost / 2); save(); topbar(); renderPanel(); return; }
   if ('spot' in d) { doSpot(); return; }
   // 船員

@@ -65,7 +65,7 @@ D.PARTS = {
   // 船身
   // 開場三款（隨時免費切換）：A 載重高速度慢／B 載重低速度快／C 介於兩者
   h_haul:  { slot: 'hull', n: 'A型 重載貨運船殼', v: 5, hp: 175, armor: 3, cap: 60, spd: 0.8, cost: 0, d: '方方正正的大肚子貨船。裝得多，但起步像在推冰箱。' },
-  h_dart:  { slot: 'hull', n: 'B型 疾風快遞船殼', v: 6, hp: 110, armor: 0, eva: 2, cap: 26, spd: 1.25, cost: 0, d: '又細又尖的快遞船，貨艙小到只放得下急件。' },
+  h_dart:  { slot: 'hull', n: 'B型 疾風快遞船殼', v: 6, hp: 110, armor: 0, eva: 1, cap: 26, spd: 1.25, cost: 0, d: '又細又尖的快遞船，貨艙小到只放得下急件。' },
   h_old:   { slot: 'hull', n: 'C型 破鐵號舊船殼', v: 0, hp: 130, armor: 1, cap: 42, spd: 1, cost: 0, d: '祖母留下來的老船殼，鉚釘比鋼板還多。不快不慢、不大不小。' },
   h_std:   { slot: 'hull', n: '標準貨運船殼', v: 1, hp: 210, armor: 2, cap: 58, spd: 1, cost: 4500, d: '銀河最常見的貨運船殼，耐用又好修。' },
   h_gold:  { slot: 'hull', n: '荒闆鍍金船殼', v: 2, hp: 280, armor: 3, cap: 66, spd: 1.05, cost: 14000, fac: 'boss', rep: 20, d: '鍍了一層真金。海盜看到會更想搶，但也更難打穿。' },
@@ -74,15 +74,15 @@ D.PARTS = {
   h_eco:   { slot: 'hull', n: '藍星碳纖維船殼', v: 7, hp: 240, armor: 2, cap: 70, spd: 1.2, cost: 20000, fac: 'eco', rep: 30, d: '用回收海洋塑膠做的超輕船殼。輕，非常輕。' },
   // 艦橋（第 8 輪：貨運座位固定 4 個，不再跟艦橋有關）
   b_cab:   { slot: 'bridge', n: '基本駕駛艙', v: 0, w: 4, cost: 0, d: '一張椅子、一個方向盤，和一個咖啡杯架。' },
-  b_tac:   { slot: 'bridge', n: '戰術指揮艦橋', v: 1, w: 7, eva: 2, acc: 5, cost: 3500, d: '有全息戰術桌的艦橋，打起來比較有指揮官的感覺。' },
-  b_cat:   { slot: 'bridge', n: '吸貓觀景艦橋', v: 2, w: 6, eva: 3, cost: 9000, fac: 'cat', rep: 15, d: '整片落地窗加貓跳台。船員心情好，閃避也變好了。' },
-  b_chip:  { slot: 'bridge', n: 'TSMC 晶片中控', v: 3, w: 6, eva: 2, acc: 12, cost: 15000, fac: 'tsmc', rep: 25, d: '3 奈米製程的火控晶片，順便可以加熱便當。' },
+  b_tac:   { slot: 'bridge', n: '戰術指揮艦橋', v: 1, w: 7, eva: 1, acc: 5, cost: 3500, d: '有全息戰術桌的艦橋，打起來比較有指揮官的感覺。' },
+  b_cat:   { slot: 'bridge', n: '吸貓觀景艦橋', v: 2, w: 6, eva: 2, cost: 9000, fac: 'cat', rep: 15, d: '整片落地窗加貓跳台。船員心情好，閃避也變好了。' },
+  b_chip:  { slot: 'bridge', n: 'TSMC 晶片中控', v: 3, w: 6, eva: 1, acc: 12, cost: 15000, fac: 'tsmc', rep: 25, d: '3 奈米製程的火控晶片，順便可以加熱便當。' },
   // 艦首
   w_blunt: { slot: 'bow', n: '鈍頭艦首', v: 0, w: 4, armor: 1, cost: 0, d: '就是一塊很厚的鐵板。' },
-  w_spike: { slot: 'bow', n: '破浪尖艏', v: 1, w: 5, eva: 3, cost: 2800, d: '流線型尖艏，比較容易閃過砲彈。' },
+  w_spike: { slot: 'bow', n: '破浪尖艏', v: 1, w: 5, eva: 2, cost: 2800, d: '流線型尖艏，比較容易閃過砲彈。' },
   w_drill: { slot: 'bow', n: '隕石破碎鑽頭', v: 2, w: 9, armor: 3, rock: 45, cost: 8000, fac: 'rift', rep: 10, d: '礦工用的巨型鑽頭，撞到隕石少受 45% 傷害。' },
-  w_field: { slot: 'bow', n: '雨傘力場艏', v: 3, w: 6, armor: 3, eva: 4, cost: 12000, fac: 'bio', rep: 25, d: '前端會撐開一把看不見的傘。不要問原理。' },
-  w_reef:  { slot: 'bow', n: '珊瑚礁緩衝艏', v: 4, w: 3, armor: 2, rock: 25, eva: 2, cost: 9000, fac: 'eco', rep: 15, d: '活的珊瑚長成的緩衝艏，撞到東西會自己長回來。' },
+  w_field: { slot: 'bow', n: '雨傘力場艏', v: 3, w: 6, armor: 3, eva: 2, cost: 12000, fac: 'bio', rep: 25, d: '前端會撐開一把看不見的傘。不要問原理。' },
+  w_reef:  { slot: 'bow', n: '珊瑚礁緩衝艏', v: 4, w: 3, armor: 2, rock: 25, eva: 1, cost: 9000, fac: 'eco', rep: 15, d: '活的珊瑚長成的緩衝艏，撞到東西會自己長回來。' },
   // 引擎（thrust 推力，速度＝推力÷總重）
   e_ion:   { slot: 'engine', n: '二手離子推進器', v: 0, w: 10, thrust: 60, cost: 0, d: '還能動，偶爾會咳嗽。' },
   e_twin:  { slot: 'engine', n: '雙核電漿引擎', v: 1, w: 14, thrust: 95, cost: 5500, d: '兩顆電漿核心，推力穩定。' },
@@ -182,26 +182,26 @@ D.HW = {
 D.PERK_ROWS = [{ n: '船體', i: '🛡' }, { n: '火力', i: '🎯' }, { n: '機動', i: '⚡' }, { n: '營運', i: '💰' }];
 D.PERK_COST = [2000, 6000, 15000, 35000, 80000];
 D.PERKS = [
-  { id: 'hp1', row: 0, tier: 0, n: '強化龍骨', d: '船體 +5%', fx: { hpP: 5 } },
-  { id: 'cruise', row: 0, tier: 1, n: '巡航整備', d: '平穩航行之後的下一個階段，受到的傷害 -5%', fx: { cruiseDef: 5 } },
-  { id: 'arm1', row: 0, tier: 2, n: '複合裝甲層', d: '裝甲 +2', fx: { armor: 2 } },
-  { id: 'hp2', row: 0, tier: 3, n: '加厚艙壁', d: '船體 +10%', fx: { hpP: 10 } },
-  { id: 'hp3', row: 0, tier: 4, n: '星海女王的船骨', d: '船體 +15%、裝甲 +2', fx: { hpP: 15, armor: 2 } },
-  { id: 'acc1', row: 1, tier: 0, n: '校準準星', d: '命中 +5%', fx: { acc: 5 } },
+  { id: 'hp1', row: 0, tier: 0, n: '強化龍骨', d: '船體 +4%', fx: { hpP: 4 } },
+  { id: 'cruise', row: 0, tier: 1, n: '巡航整備', d: '平穩航行之後的下一個階段，受到的傷害 -4%', fx: { cruiseDef: 4 } },
+  { id: 'arm1', row: 0, tier: 2, n: '複合裝甲層', d: '裝甲 +1', fx: { armor: 1 } },
+  { id: 'hp2', row: 0, tier: 3, n: '加厚艙壁', d: '船體 +7%', fx: { hpP: 7 } },
+  { id: 'hp3', row: 0, tier: 4, n: '星海女王的船骨', d: '船體 +10%、裝甲 +1', fx: { hpP: 10, armor: 1 } },
+  { id: 'acc1', row: 1, tier: 0, n: '校準準星', d: '命中 +4%', fx: { acc: 4 } },
   { id: 'stack', row: 1, tier: 1, n: '越打越順手', d: '任務每過一個階段，攻擊傷害 +2%（階段越多，最後傷害越高）', fx: { stageAtk: 2 } },
-  { id: 'rate1', row: 1, tier: 2, n: '冷卻迴路', d: '射速 +8%', fx: { rate: 8 } },
-  { id: 'dmg1', row: 1, tier: 3, n: '穿甲彈頭', d: '攻擊傷害 +10%', fx: { dmgP: 10 } },
-  { id: 'dmg2', row: 1, tier: 4, n: '海盜女王的教誨', d: '攻擊傷害 +15%、每階段傷害再 +1%', fx: { dmgP: 15, stageAtk: 1 } },
-  { id: 'spd1', row: 2, tier: 0, n: '引擎調校', d: '速度 +5%', fx: { spdP: 5 } },
-  { id: 'eva1', row: 2, tier: 1, n: '閃避程序', d: '閃避 +2%', fx: { eva: 2 } },
-  { id: 'rock1', row: 2, tier: 2, n: '隕石雷達', d: '隕石傷害 -15%', fx: { rock: 15 } },
-  { id: 'spd2', row: 2, tier: 3, n: '超載推進', d: '速度 +10%', fx: { spdP: 10 } },
-  { id: 'eva2', row: 2, tier: 4, n: '幽靈航跡', d: '閃避 +3%、速度 +5%', fx: { eva: 3, spdP: 5 } },
-  { id: 'cap1', row: 3, tier: 0, n: '貨艙重整', d: '容量 +5%', fx: { capP: 5 } },
-  { id: 'rep1', row: 3, tier: 1, n: '自動維修無人機', d: '航行中維修 +0.3/秒', fx: { repair: 0.3 } },
-  { id: 'loot1', row: 3, tier: 2, n: '戰利品掃描', d: '戰利品 +25%', fx: { loot: 25 } },
-  { id: 'rew1', row: 3, tier: 3, n: '老字號招牌', d: '任務報酬 +8%', fx: { reward: 8 } },
-  { id: 'rew2', row: 3, tier: 4, n: '星海女王的人脈', d: '任務報酬 +12%、容量 +5%', fx: { reward: 12, capP: 5 } },
+  { id: 'rate1', row: 1, tier: 2, n: '冷卻迴路', d: '射速 +6%', fx: { rate: 6 } },
+  { id: 'dmg1', row: 1, tier: 3, n: '穿甲彈頭', d: '攻擊傷害 +7%', fx: { dmgP: 7 } },
+  { id: 'dmg2', row: 1, tier: 4, n: '海盜女王的教誨', d: '攻擊傷害 +10%、每階段傷害再 +1%', fx: { dmgP: 10, stageAtk: 1 } },
+  { id: 'spd1', row: 2, tier: 0, n: '引擎調校', d: '速度 +4%', fx: { spdP: 4 } },
+  { id: 'eva1', row: 2, tier: 1, n: '閃避程序', d: '閃避 +1%', fx: { eva: 1 } },
+  { id: 'rock1', row: 2, tier: 2, n: '隕石雷達', d: '隕石傷害 -12%', fx: { rock: 12 } },
+  { id: 'spd2', row: 2, tier: 3, n: '超載推進', d: '速度 +7%', fx: { spdP: 7 } },
+  { id: 'eva2', row: 2, tier: 4, n: '幽靈航跡', d: '閃避 +1%、速度 +4%', fx: { eva: 1, spdP: 4 } },
+  { id: 'cap1', row: 3, tier: 0, n: '貨艙重整', d: '容量 +4%', fx: { capP: 4 } },
+  { id: 'rep1', row: 3, tier: 1, n: '自動維修無人機', d: '航行中維修 +0.2/秒', fx: { repair: 0.2 } },
+  { id: 'loot1', row: 3, tier: 2, n: '戰利品掃描', d: '戰利品 +20%', fx: { loot: 20 } },
+  { id: 'rew1', row: 3, tier: 3, n: '老字號招牌', d: '任務報酬 +6%', fx: { reward: 6 } },
+  { id: 'rew2', row: 3, tier: 4, n: '星海女王的人脈', d: '任務報酬 +8%、容量 +4%', fx: { reward: 8, capP: 4 } },
 ];
 // ---------------- 艦長室（第 9 輪改版）：只養寵物，最多帶 5 隻上船 ----------------
 // 帶上船的寵物：特殊能力生效（重複的能力無效）＋離線時打工賺星幣（inc＝每分鐘）
@@ -213,7 +213,7 @@ D.PETS = {
   parrot:   { n: '雷射鸚鵡', fx: { st: 'gun' }, d: '全體船員 射擊 +3', inc: 12, fly: 1 },
   hamster:  { n: '倉鼠搬運工', fx: { st: 'lab' }, d: '全體船員 搬運 +3', inc: 10, fly: 0 },
   turtle:   { n: '太空烏龜', fx: { hpP: 5 }, d: '船體 +5%', inc: 14, fly: 0 },
-  jelly:    { n: '發光水母', fx: { eva: 2 }, d: '閃避 +2%', inc: 18, fly: 1 },
+  jelly:    { n: '發光水母', fx: { eva: 1 }, d: '閃避 +1%', inc: 18, fly: 1 },
   fox:      { n: '星狐', fx: { spdP: 5 }, d: '速度 +5%', inc: 16, fly: 0 },
   owl:      { n: '夜視貓頭鷹', fx: { acc: 5 }, d: '命中 +5%', inc: 14, fly: 1 },
   hedgehog: { n: '鋼刺蝟', fx: { armor: 1 }, d: '裝甲 +1', inc: 10, fly: 0 },
@@ -247,12 +247,14 @@ D.WAGE_BASE = 60;     // 每趟任務的薪水基準
 D.HEROES = {
   meow:   { n: '喵隊長', sp: 'cat', st: { pil: 15, eng: 4, gun: 7, lab: 3 }, wage: 120, trait: 5, look: { g: 'f', hair: '#f5e663', hs: 4, cy: 0, out: '#ff6ec7', skin: '#ffdbbf', eye: '#7cff4f' },
     talk: ['喵。……我是說，報告船長，航線已設定。', '我開船靠的是直覺。貓的直覺從來沒有錯過。', '神社的貓說，你身上有一種「會被利用」的味道。小心點。'] },
-  rocky:  { n: '老礦工 Rocky', sp: 'human', st: { pil: 3, eng: 9, gun: 5, lab: 17 }, wage: 90, trait: 0, look: { g: 'm', hair: '#ffffff', hs: 3, cy: 3, out: '#4dd2ff', skin: '#c68642', eye: '#4dd2ff' },
-    talk: ['我在礦坑挖了四十年，從來沒看過裂縫長得這麼快。', '那些礦石……會自己發熱。正常的石頭不會這樣。', '扛貨？交給我。我扛過比這艘船還重的東西。'] },
+  // 第 12 輪：老礦工 Rocky 改名「水管師父Mario」（id 不變，舊存檔照用）
+  rocky:  { n: '水管師父Mario', sp: 'human', st: { pil: 3, eng: 9, gun: 5, lab: 17 }, wage: 90, trait: 0, look: { g: 'm', hair: '#5a3a1a', hs: 3, cy: 0, out: '#ff3b3b', skin: '#f1c9a0', eye: '#4dd2ff' },
+    talk: ['我在礦坑裡修了四十年的水管，從來沒看過裂縫長得這麼快。', '那些管線裡流的不是水……是會發光的東西。', '扛貨？交給我。我扛過比這艘船還重的水管。'] },
   drrain: { n: 'Dr. 雨', sp: 'human', st: { pil: 4, eng: 16, gun: 3, lab: 4 }, wage: 150, trait: 6, look: { g: 'f', hair: '#2b2622', hs: 1, cy: 1, out: '#ffffff', skin: '#ffdbbf', eye: '#ff4d4d' },
     talk: ['我以前在雨傘生醫做研究。那批「疫苗」……我知道裡面是什麼。', '我可以修船，也可以修人。修人比較難，因為人會說謊。', '對不起。喵汪星的事，我也有份。'] },
-  aji:    { n: '晶圓工程師 阿積', sp: 'human', st: { pil: 5, eng: 18, gun: 6, lab: 5 }, wage: 160, trait: 3, look: { g: 'm', hair: '#2b2622', hs: 0, cy: 1, out: '#8dff4f', skin: '#f1c9a0', eye: '#00f0ff' },
-    talk: ['我們家的產線一天 24 小時不停，我已經三年沒睡好了。', '這艘船的引擎時脈可以再超頻 15%。……什麼？會爆炸？只有一點點。', '炸雞跟晶圓其實是同一種製程。不能說太多。'] },
+  // 第 12 輪：晶圓工程師 阿積 → 晶圓工程師-多惠（女性、搬運專長）
+  aji:    { n: '晶圓工程師-多惠', sp: 'human', st: { pil: 5, eng: 5, gun: 6, lab: 18 }, wage: 160, trait: 3, look: { g: 'f', hair: '#2b2622', hs: 6, cy: 1, out: '#8dff4f', skin: '#f1c9a0', eye: '#00f0ff' },
+    talk: ['我們家的產線一天 24 小時不停，我已經三年沒睡好了。', '晶圓盒一盒十二公斤，我一次扛八盒。貨艙這點東西不算什麼。', '炸雞跟晶圓其實是同一種製程。不能說太多。'] },
   coral:  { n: '珊瑚 Coral', sp: 'human', st: { pil: 8, eng: 6, gun: 7, lab: 15 }, wage: 140, trait: 7, look: { g: 'f', hair: '#2fffd0', hs: 1, cy: 0, out: '#2fffd0', skin: '#e0ac7e', eye: '#2fffd0' },
     talk: ['我想讓每一片海都變回藍色。為了這個，再重的珊瑚苗和水槽我都扛得動。', '環保集團的高層……我開始不確定他們要的是乾淨的海，還是乾淨的帳本。', '你有沒有聽過珊瑚唱歌？在藍星的深夜，它們真的會唱。'] },
   b9:     { n: 'B9', sp: 'droid', st: { pil: 7, eng: 8, gun: 18, lab: 8 }, wage: 180, trait: 4, look: { g: 'f', hair: '#ffffff', hs: 4, cy: 4, out: '#1a1a1a', skin: '#b9c4d6', eye: '#ffffff' },
@@ -308,6 +310,8 @@ D.ALIENS = [
 ];
 D.BAR_REROLL = 500;          // 星際酒吧花錢刷新應徵者
 D.SECRET_ROOM = '666666';    // 神秘模式：拿到全部寵物
+D.SECRET_HERO = '878787';    // 第 12 輪：拿到全部特殊船員
+D.SECRET_PART = '0727';      // 第 12 輪：拿到全部飛船零件＋武器
 D.ENEMY_SCALE = d => 1 + (d - 3) * 0.45;    // 難度 3→1 倍、7→2.8 倍
 D.FAIL_TOW = 0.3;          // 被打沉：拖船費＝報酬 × 30%
 
@@ -362,7 +366,7 @@ D.STORY = [
     intro: ['藍星的海還沒恢復，就有東西從深海浮上來了。', '一隻巨大的安康魚，頭上的燈籠會把船引過去，然後一口咬碎。已經有七艘漁船失蹤。', '牠游得不快，但只要被牠追到——一口就能咬掉你半艘船。保持距離，從遠處打。'],
     news: ['【銀河快訊】在藍星作亂的巨大安康魚被一艘貨船擊退。', '海洋守衛隊在牠的胃裡找到了七艘漁船的殘骸——和一張荒闆財團的貨運單。', '有人在深海裡「養」了這隻怪物。', '……貨運單上的出發地，寫著「冥王星」。'],
     fx: { stock: { eco: 0.3 }, rep: { eco: 20 } } },
-  { need: 20, fac: 'rift', title: '冥王星的天空裂開了：追擊蟲洞裡的利維坦', to: 'belt', toN: '冥王星・量子蟲洞', dist: 96, cargo: '量子穩定錨', wt: 10, diff: 7, reward: 45000, stages: ['hole', 'b_leviathan'], who: '天空洞開採實業 老礦工 Rocky 的老朋友',
+  { need: 20, fac: 'rift', title: '冥王星的天空裂開了：追擊蟲洞裡的利維坦', to: 'belt', toN: '冥王星・量子蟲洞', dist: 96, cargo: '量子穩定錨', wt: 10, diff: 7, reward: 45000, stages: ['hole', 'b_leviathan'], who: '水管師父Mario 的老朋友',
     intro: ['冥王星的天空裂開了一道縫。不是比喻——是真的裂開，裡面是一個量子蟲洞。', '有一隻叫「利維坦」的巨獸從裂縫裡游出來，又鑽了回去。牠快得連雷達都追不上。', '帶著量子穩定錨衝進去，在時間內打倒牠。不然蟲洞會越裂越大。'],
     news: ['【銀河快訊】冥王星上空的量子蟲洞突然縮小了一半。', '天空洞開採實業的科學家說：「有人在蟲洞裡打倒了某種東西。」', '但蟲洞沒有完全關上。觀測站在裂縫深處偵測到四個巨大的生命訊號。', '……牠們在冥王星的地底，等你。'],
     fx: { stock: { rift: 0.35 }, rep: { rift: 20 } } },
@@ -376,9 +380,9 @@ D.SPOTS = {
   k77:   { txt: ['倉庫裡堆滿祖母的舊東西：一面褪色的海盜旗、一本寫滿債務的帳簿、一張你父母還在時的全家福，和一個寫著「給 {name}」的鐵盒。', '鐵盒裡有一張紙條：「船會老，貨會舊，只有你選擇載什麼，是你自己的。——奶奶」，還有一疊星幣。'], gift: 1500 },
   tower: { txt: ['金牙陳的辦公室在第 88 層。牆上掛著一張銀河地圖，上面插滿了紅色的小旗子。', '每一面小旗子旁邊，都寫著一個運輸公司的名字。你的名字也在上面。'] },
   meow:  { txt: ['神社裡有上百隻貓。一隻戴著飛行護目鏡的橘貓走了過來，盯著你看了很久。', '「喵。」牠好像想跟你走。'], hero: 'meow', rep: 10 },
-  belt:  { txt: ['廢棄礦坑深處傳來敲打聲。一個白髮老礦工還在獨自挖礦。', '「公司說這裡挖完了。我不信。這下面……有什麼東西在發光。」'], hero: 'rocky', rep: 10 },
+  belt:  { txt: ['廢棄礦坑深處傳來敲打水管的聲音。一個穿紅色吊帶褲、留著大鬍子的水管師父還在獨自修管線。', '「我叫 Mario。公司說這裡的管線都廢了。我不信。這下面……有什麼東西在發光。」'], hero: 'rocky', rep: 10 },
   lab:   { txt: ['隔離病房的玻璃後面，一位醫生正在燒毀實驗紀錄。', '「如果你是來滅口的，動作快一點。如果不是……帶我走。」'], hero: 'drrain', rep: -999, story: 2 },
-  fab:   { txt: ['炸雞產線和晶圓產線用的是同一條輸送帶。一個黑眼圈很深的工程師在旁邊打瞌睡。', '「你們船上……缺工程師嗎？我可以不用睡覺。」'], hero: 'aji', rep: 15 },
+  fab:   { txt: ['炸雞產線和晶圓產線用的是同一條輸送帶。一個黑眼圈很深的女工程師扛著一疊晶圓盒走過來。', '「我叫多惠。你們船上……缺搬貨的嗎？我可以不用睡覺。」'], hero: 'aji', rep: 15 },
   blue:  { txt: ['珊瑚復育站的水槽裡，小小的珊瑚在發光。一個綠髮女孩正在替它們調整水溫。', '「你是運輸商？那你一定看過很多片海。……幫我把這片海留住，好嗎？」'], hero: 'coral', rep: 15 },
   forge: { txt: ['2B 機庫裡，一排排蒙眼仿生人靜靜地站著。其中一台突然轉頭看向你。', '「型號 B9。我的主人已經不在了。請問您需要一位武器長嗎？」'], hero: 'b9', rep: 20 },
 };
@@ -489,9 +493,9 @@ D.STORY_WPN = ['s_nova', 's_hive', 'm_rail2', 'm_v', 'g_storm', 'g_huang'];   //
 // ---------------- ★ 陣營 Boss 進階零件（每個部位一個，多的給指揮艦橋、艦首）----------------
 Object.assign(D.PARTS, {
   h_judge:   { slot: 'hull', n: '★審判者重裝船殼', v: 3, hp: 620, armor: 10, cap: 92, spd: 1.0, cost: 0, gift: 1, d: '巨型機甲審判者 9S 的裝甲。連粒子主炮都打不穿。' },
-  b_ai:      { slot: 'bridge', n: '★酥脆魔神 AI 中控', v: 3, w: 5, eva: 4, acc: 18, cost: 0, gift: 1, d: '改寫過的炸雞機甲 AI。火控精準，偶爾會想炸點東西。' },
-  b_octo:    { slot: 'bridge', n: '★八爪全景指揮所', v: 2, w: 5, eva: 5, acc: 10, cost: 0, gift: 1, d: '機器章魚的全景指揮艙。八隻眼睛，沒有死角。' },
-  w_mutant:  { slot: 'bow', n: '★變種骨刺艏', v: 1, w: 5, armor: 5, eva: 4, rock: 30, cost: 0, gift: 1, d: '實驗體 X-13 的骨刺做的艦首，還在微微發光。' },
+  b_ai:      { slot: 'bridge', n: '★酥脆魔神 AI 中控', v: 3, w: 5, eva: 2, acc: 18, cost: 0, gift: 1, d: '改寫過的炸雞機甲 AI。火控精準，偶爾會想炸點東西。' },
+  b_octo:    { slot: 'bridge', n: '★八爪全景指揮所', v: 2, w: 5, eva: 3, acc: 10, cost: 0, gift: 1, d: '機器章魚的全景指揮艙。八隻眼睛，沒有死角。' },
+  w_mutant:  { slot: 'bow', n: '★變種骨刺艏', v: 1, w: 5, armor: 5, eva: 2, rock: 30, cost: 0, gift: 1, d: '實驗體 X-13 的骨刺做的艦首，還在微微發光。' },
   w_icebreak:{ slot: 'bow', n: '★黑潮破冰艏', v: 2, w: 8, armor: 7, rock: 65, eva: 1, cost: 0, gift: 1, d: '海盜油輪「黑潮」號的破冰艏。撞隕石跟撞冰山一樣，都不怕。' },
   e_bone:    { slot: 'engine', n: '★碎骨號超光速引擎', v: 3, w: 16, thrust: 270, cost: 0, gift: 1, d: '走私艦「雅當-碎骨」號的心臟。快得不像話。' },
   c_worm:    { slot: 'cargo', n: '★晶噬巨蠕蟲礦艙', v: 3, w: 18, cap: 145, cold: 1, cost: 0, gift: 1, d: '用巨蠕蟲的晶殼做的礦艙，自帶冷凍，超級能裝。' },
@@ -505,7 +509,7 @@ D.PET_SKILLS = [
   { id: 'hp', fx: { hpP: 12 }, d: '船體HP +12%' },
   { id: 'arm', fx: { armor: 3 }, d: '裝甲 +3' },
   { id: 'spd', fx: { spdP: 10 }, d: '速度 +10%' },
-  { id: 'eva', fx: { eva: 4 }, d: '閃避 +4%' },
+  { id: 'eva', fx: { eva: 2 }, d: '閃避 +2%' },
   { id: 'acc', fx: { acc: 10 }, d: '命中 +10%' },
   { id: 'dmg', fx: { dmgP: 10 }, d: '攻擊傷害 +10%' },
   { id: 'cap', fx: { capP: 10 }, d: '容量 +10%' },

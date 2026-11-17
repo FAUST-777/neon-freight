@@ -341,3 +341,7 @@ img.logo { vertical-align: middle; flex: none; }
 .petc.star { border-color: var(--yellow); }
 .part.giftp { border-color: var(--yellow); }
 @media (max-width: 600px) { #runui .bosstime { top: calc(var(--toph, 56px) + 48px); font-size: 12px; } }
+/* 第 12 輪：有能力點沒分配時，主畫面頭像閃爍 */
+.avatar.ptblink { animation: ptBlink 0.9s steps(2) infinite; }
+@keyframes ptBlink { 0% { outline: 3px solid var(--yellow); box-shadow: 0 0 12px var(--yellow); } 50% { outline: 3px solid transparent; box-shadow: none; } }
+.avatar.ptblink .ptdot { width: 10px; height: 10px; }
