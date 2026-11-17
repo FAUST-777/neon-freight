@@ -47,6 +47,10 @@ function placeDockMe() {
   const nav = $('#topnav'), minTop = nav ? nav.getBoundingClientRect().bottom + 6 : 120;
   const w = el.offsetWidth || 260, h = el.offsetHeight || 80;
   let x = cx - 150 * kk, y = cy - 80 * kk - h;
+  if (innerHeight > innerWidth) {   // 第 13 輪：手機直式放在飛船正下方（不擋飛船和右上的星球）
+    const bot = $('#botnav'), maxB = bot ? bot.getBoundingClientRect().top - 6 : innerHeight - 90;
+    x = cx - w / 2; y = Math.min(cy + 72 * kk, maxB - h);
+  }
   x = Math.max(8, Math.min(innerWidth - w - 8, x)); y = Math.max(minTop, y);
   el.style.left = Math.round(x) + 'px'; el.style.top = Math.round(y) + 'px';
 }
@@ -658,7 +662,7 @@ function onClick(e) {
   if ('secret' in d) {
     const code = (($('#secretCode') || {}).value || '').trim();
     if (code === D.SECRET_HERO) { Object.keys(D.HEROES).forEach(id => sim.hero(S, id)); save(); topbar(); renderPanel(); toast(t('神秘力量湧現：全部特殊船員加入了！'), 'good'); closeModal(); return; }
-    if (code === D.SECRET_PART) { Object.keys(D.PARTS).forEach(id => { S.own[id] = 1; }); S.nw.yard = 1; save(); topbar(); renderPanel(); toast(t('神秘力量湧現：拿到全部飛船零件和武器！'), 'good'); closeModal(); return; }
+    if (code === D.SECRET_PART) { Object.keys(D.PARTS).forEach(id => { S.own[id] = 1; }); Object.keys(D.HW).forEach(k => { S.hwOwn[k] = 1; }); S.nw.yard = 1; save(); topbar(); renderPanel(); toast(t('神秘力量湧現：拿到全部飛船零件、武器和頭飾！'), 'good'); closeModal(); return; }
     if (code === D.SECRET_ROOM) { S.nw.room = 1; Object.keys(D.PETS).forEach(k => { S.room.pets[k] = 1; if (S.room.on.length < D.PET_ON && !S.room.on.includes(k)) S.room.on.push(k); }); save(); topbar(); renderPanel(); toast(t('神秘力量湧現：艦長室拿到全部寵物！'), 'good'); closeModal(); return; }
     if (code === D.SECRET_CODE) { S.cr += D.SECRET_CR; D.FACTIONS.forEach(f => sim.addRep(S, f.id, 30)); save(); topbar(); renderPanel(); toast(t('神秘力量湧現：星幣 +{n}、所有陣營聲望 +30！', { n: fmt(D.SECRET_CR) }), 'good'); closeModal(); }
     else toast(t('密碼不對…'), 'bad');
@@ -799,6 +803,7 @@ function frame(now) {
 }
 function init() {
   S = sim.load();
+  if (Dr.loadSprites) Dr.loadSprites();   // 第 13 輪：敵人動畫圖先載入
   const off = sim.offline(S);
   if (S.name && S.crew[0]) S.crew[0].n = S.name;
   resize(); addEventListener('resize', () => { resize(); topbar(); });

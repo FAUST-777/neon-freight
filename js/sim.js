@@ -296,7 +296,7 @@ function bossMove(R, en, dt) {
   else if (en.kind === 'ranged') en.d = clamp(en.d + (en.spd * (1 + 0.3 * osc) - sp) * dt * 0.8, 260, 980);
   else en.d = Math.max(en.hold, en.d - 160 * dt);
 }
-const WHY = { alien: '被異形撕裂了', blockade: '被封鎖坦克擊沉了', ghost: '被鬼盜船擊沉了', boss: '被 {n} 擊沉了' };
+const WHY = { alien: '被異形撕裂了', blockade: '被封鎖衛星擊沉了', ghost: '被鬼盜船擊沉了', boss: '被 {n} 擊沉了' };
 function killEnemy(R, en) {
   en.alive = false; R.kills++;
   if (en.type === 'alien') { R.alienKills = (R.alienKills || 0) + 1; R.fx.push({ k: 'txt', v: G.t('打倒異形！艦長室會多一隻動物'), t: 0, life: 2.5, c: '#7cff4f' }); }

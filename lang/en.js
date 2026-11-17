@@ -825,4 +825,8 @@ G.I18N.en = {
 "閃避 +1%": "Evasion +1%",
 "閃避 +1%、速度 +4%": "Evasion +1%, speed +4%",
 "隕石傷害 -12%": "Asteroid damage -12%",
+// 第 13 輪
+"封鎖衛星": "Blockade Satellite",
+"神秘力量湧現：拿到全部飛船零件、武器和頭飾！": "A mysterious power surges: you got every ship part, weapon and headwear!",
+"被封鎖衛星擊沉了": "Sunk by a blockade satellite",
 };

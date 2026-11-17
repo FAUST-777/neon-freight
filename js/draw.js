@@ -567,6 +567,27 @@ const BOSS_DRAW = {
 BOSS_DRAW.smuggler = (ctx, t) => { ctx.scale(0.55, 0.55); Dr.ship(ctx, BOSS_SHIP.smuggler.ship, BOSS_SHIP.smuggler.look, t, { flame: 2.4 }); };
 BOSS_DRAW.tanker = (ctx, t) => { ctx.scale(0.6, 0.6); Dr.ship(ctx, BOSS_SHIP.tanker.ship, BOSS_SHIP.tanker.look, t, { flame: 1.6 }); ctx.fillStyle = 'rgba(20,16,10,.8)'; for (let k = 0; k < 6; k++) ctx.fillRect(-150 - k * 14, 30 + Math.sin(k) * 6, 10, 6); };
 Dr.BOSS_K = 1.75;
+// ---------------- 第 13 輪：使用者提供的敵人動畫（assets/enemy/{key}_1~3.webp，三格動作）----------------
+// key：a_＝異形、b_＝Boss、e_blockade＝封鎖衛星；face＝圖上朝哪邊（1 右、-1 左、0 正面）；w＝畫多寬（跟程式畫的造型差不多大）
+const SPR = {
+  a_nautilus: -1, a_squid: -1, a_hydra: -1, a_clam: 0, a_crab: 0, a_eye: 1, a_dragon: 1, a_jelly: 0,
+  b_robooct: 0, b_mutant: -1, b_smuggler: 1, b_worm: -1, b_chickmech: -1, b_tanker: 1, b_judge: -1,
+  b_nautilus: 1, b_angler: 1, b_leviathan: -1, b_isopod: -1, b_squid2: -1, b_lavacrab: 0, b_mantis: -1, e_blockade: 1,
+};
+const SPR_IMG = {};
+Dr.loadSprites = function () {
+  Object.keys(SPR).forEach(k => { if (SPR_IMG[k]) return; SPR_IMG[k] = [1, 2, 3].map(n => { const im = new Image(); im.src = 'assets/enemy/' + k + '_' + n + '.webp'; return im; }); });
+};
+// 畫一隻敵人的動畫格；want＝想要面向哪邊（1 右、-1 左）；w＝寬度。圖還沒載好就回傳 false（改畫程式造型）
+Dr.sprite = function (ctx, key, t, want, w, seed) {
+  const fr = SPR_IMG[key]; if (!fr) return false;
+  const im = fr[Math.floor(t * 6 + (seed || 0)) % 3];
+  if (!im.complete || !im.naturalWidth) return false;
+  const face = SPR[key], h = w * im.naturalHeight / im.naturalWidth, sx = face && face !== want ? -1 : 1;
+  ctx.save(); ctx.scale(sx, 1); const sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = true;
+  ctx.drawImage(im, -w / 2, -h / 2, w, h); ctx.imageSmoothingEnabled = sm; ctx.restore();
+  return true;
+};
 Dr.boss = function (ctx, id, t, s, flip) { ctx.save(); ctx.scale(s * (flip || 1), s); (BOSS_DRAW[id] || BOSS_DRAW.isopod)(ctx, t); ctx.restore(); };
 // 鬼盜船：高級海盜（綠色鬼火、半透明）
 Dr.GHOST = { hull: 'h_mech', bridge: 'b_tac', bow: 'w_field', engine: 'e_fusion', cargo: null, wpn: ['m_beam', 'm_rail', 's_swarm', 'g_fab', 'g_laser'] };
@@ -994,9 +1015,9 @@ Dr.run = function (ctx, W, H, R, S, time, T) {
     if (!en.alive) { if (en.gone && !en.boss) return; en.dieT = (en.dieT || 0) + (R.lastDt || 0); if (en.dieT > life) return; }
     const k1 = k * es, flip = en.d > 0 ? -1 : 1, ep = EP(en.d), ex = en.boss ? clamp(ep[0] - flip * 70 * k1, 70 * k1 * Dr.BOSS_K, W - 70 * k1 * Dr.BOSS_K) : ep[0], ey = ep[1] + Math.sin(time * 1.3 + ei * 2) * 6 * k;   // 造型都朝右畫：在前方就翻過來面對你；Boss 很大，往外挪一點
     ctx.save(); ctx.translate(ex, ey); ctx.globalAlpha = en.alive ? 1 : Math.max(0, 1 - en.dieT / life);
-    if (en.boss) Dr.boss(ctx, en.boss, time, k1 * Dr.BOSS_K, flip);
-    else if (en.type === 'alien') { ctx.scale(flip, 1); Dr.alienSp(ctx, en.sp, time, 0.85 * k1); }
-    else if (en.type === 'blockade') Dr.tank(ctx, time, 0.8 * k1);
+    if (en.boss) { if (!Dr.sprite(ctx, 'b_' + en.boss, time, flip, 230 * k1, ei)) Dr.boss(ctx, en.boss, time, k1 * Dr.BOSS_K, flip); }
+    else if (en.type === 'alien') { if (!Dr.sprite(ctx, 'a_' + en.sp, time, flip, 125 * k1, ei)) { ctx.scale(flip, 1); Dr.alienSp(ctx, en.sp, time, 0.85 * k1); } }
+    else if (en.type === 'blockade') { if (!Dr.sprite(ctx, 'e_blockade', time, -1, 120 * k1, ei)) Dr.tank(ctx, time, 0.8 * k1); }
     else if (en.type === 'ghost') {   // 鬼盜船：半透明閃爍＋鬼火光暈
       ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.45 + Math.sin(time * 3) * 0.12; ctx.scale(1, 0.45); const gg = ctx.createRadialGradient(0, 0, 10 * k1, 0, 0, 120 * k1); gg.addColorStop(0, 'rgba(60,255,140,.55)'); gg.addColorStop(1, 'rgba(60,255,140,0)'); ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(0, 0, 120 * k1, 0, TAU); ctx.fill(); ctx.restore();
       ctx.globalAlpha *= 0.82 + Math.sin(time * 9) * 0.1; ctx.scale(-0.68 * k1, 0.68 * k1); Dr.ship(ctx, Dr.GHOST, Dr.GHOST_LOOK, time, { flame: 1.2 });
@@ -1051,8 +1072,8 @@ Dr.run = function (ctx, W, H, R, S, time, T) {
       ctx.globalAlpha = 1; ctx.translate(Math.round(x), Math.round(yy)); ctx.rotate(Math.atan2(ny - yy, nx - x)); Dr.missile(ctx, 's_bio', Math.max(1, k * 1.4));
     }
     else if (s.en) { if (s.kind === 'claw') { ctx.beginPath(); ctx.arc(x, y, 24 * k * p, 0, TAU); glowStroke(ctx, '#7cff4f', 3, 16); } else { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - ux * 26 * k, y - uy * 26 * k); glowStroke(ctx, '#ff3b5c', 3, 12); } }
-    else if (s.kind === 'main') { ctx.beginPath(); ctx.arc(x, y, 4 * k, 0, TAU); ctx.fillStyle = '#f5e663'; ctx.shadowColor = '#f5e663'; ctx.shadowBlur = 14 * Dr.GL; ctx.fill(); }
-    else { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - ux * 18 * k, y - uy * 18 * k); glowStroke(ctx, S.look.trim, 2, 10); }
+    else if (s.kind === 'main') { const c = (R.st.wpns[s.wi] || {}).fxc || '#f5e663'; ctx.beginPath(); ctx.arc(x, y, 4.5 * k, 0, TAU); ctx.fillStyle = c; ctx.shadowColor = c; ctx.shadowBlur = 14 * Dr.GL; ctx.fill(); ctx.shadowBlur = 0; ctx.beginPath(); ctx.arc(x - ux * k, y - uy * k, 1.8 * k, 0, TAU); ctx.fillStyle = '#ffffff'; ctx.fill(); }   // 第 13 輪：每種主炮不同顏色
+    else { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - ux * 18 * k, y - uy * 18 * k); glowStroke(ctx, (R.st.wpns[s.wi] || {}).fxc || S.look.trim, 2, 10); }   // 副炮：每種不同顏色
     ctx.restore();
   });
   // 特效
