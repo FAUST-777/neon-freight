@@ -324,3 +324,20 @@ img.logo { vertical-align: middle; flex: none; }
   .yard .pv { position: sticky; top: -12px; z-index: 3; }
   .mstat { max-width: 230px; }
 }
+/* 第 11 輪：Boss 任務、Boss 計時、獎勵、自選寵物 */
+.card.bossc { border-color: var(--red); background: #210a0e; }
+.card .prize { color: var(--cyan); margin-top: 4px; }
+.org { color: var(--yellow); }
+.gift.big { font-size: 15px; color: var(--yellow); }
+#runui .bosstime { position: absolute; top: calc(var(--toph, 56px) + 62px); left: 50%; transform: translateX(-50%); z-index: 4; padding: 4px 12px; background: #2a0a08; border: 2px solid var(--red); box-shadow: 3px 3px 0 #000; font-size: 15px; white-space: nowrap; }
+#runui .bosstime b { color: var(--yellow); font-weight: 400; } #runui .bosstime b.bad { color: var(--red); }
+.stagebar .sg.boss { border-color: var(--red); }
+.stagebar .sg.boss i { background: repeating-linear-gradient(90deg, #8a1f1f 0 6px, #6a1414 6px 8px); }
+.ppick { display: grid; grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: 6px; margin-bottom: 8px; }
+.ppick button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px; font-size: 12px; }
+.ppick button canvas { width: 64px; height: 48px; image-rendering: pixelated; background: #0b1218; }
+.ppick.sk { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
+.ppick.sk button { padding: 8px 4px; }
+.petc.star { border-color: var(--yellow); }
+.part.giftp { border-color: var(--yellow); }
+@media (max-width: 600px) { #runui .bosstime { top: calc(var(--toph, 56px) + 48px); font-size: 12px; } }

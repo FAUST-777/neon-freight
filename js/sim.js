@@ -20,7 +20,7 @@ sim.newGame = function () {
     missions: [], missionsAt: '', missionsT: 0, bar: [], barAt: '', barT: 0,
     stats: { runs: 0, wins: 0, fails: 0, earned: 0, kills: 0 }, last: Date.now(),
     lv: 1, xp: 0, pts: 0, created: 0, skins: {}, lookPart: {}, hwOwn: {}, hairV: 7,
-    perks: {}, room: { pets: {}, on: [], skin: 'cyber' },
+    perks: {}, room: { pets: {}, on: [], skin: 'cyber', cp: {} }, facDone: {}, fbDone: {},
   };
   D.START_PARTS.forEach(id => { S.own[id] = 1; });
   D.FACTIONS.forEach(f => { S.rep[f.id] = 0; S.stk[f.id] = 0; S.stkCost[f.id] = 0; S.price[f.id] = D.STOCK0[f.id]; S.hist[f.id] = [D.STOCK0[f.id]]; });
@@ -33,14 +33,15 @@ sim.load = function () {
   try { S = JSON.parse(localStorage.getItem(G.SAVE_KEY)); } catch (e) { S = null; }
   if (!S || S.v !== 1) return sim.newGame();
   const oldHair = !S.hairV;   // 合併預設值之前先記住：舊存檔還沒做髮型編號調整
+  const pre11 = S.facDone === undefined;   // 第 11 輪以前的存檔
   const base = sim.newGame();
   for (const k in base) if (S[k] === undefined) S[k] = base[k];
   D.FACTIONS.forEach(f => { if (S.rep[f.id] == null) S.rep[f.id] = 0; if (!S.price[f.id]) S.price[f.id] = D.STOCK0[f.id]; if (!S.hist[f.id]) S.hist[f.id] = [S.price[f.id]]; if (S.stk[f.id] == null) S.stk[f.id] = 0; });
-  sim.migrate(S, oldHair);
+  sim.migrate(S, oldHair, pre11);
   return S;
 };
 // 第 5 輪：舊存檔升級（容量制、四項能力、三款開場船身、紙娃娃）
-sim.migrate = function (S, oldHair) {
+sim.migrate = function (S, oldHair, pre11) {
   D.START_PARTS.forEach(id => { S.own[id] = 1; });
   if (!D.PARTS[S.ship.hull]) S.ship.hull = 'h_old';
   S.crew.forEach(c => {
@@ -57,8 +58,14 @@ sim.migrate = function (S, oldHair) {
   if (!S.room) S.room = { pets: {}, on: [], skin: 'cyber' };
   // 第 9 輪：艦長室拿掉佈置品（擁有的佈置品每件折 1,500 星幣），只留寵物；寵物最多帶 5 隻上船
   if (S.room.decor) { const n = Object.keys(S.room.decor).length; if (n) { S.cr += n * D.DECOR_REFUND; S.decorRefund = n * D.DECOR_REFUND; } delete S.room.decor; delete S.room.placed; }
+  if (!S.room.cp) S.room.cp = {};
   if (!S.room.on) S.room.on = Object.keys(S.room.pets).slice(0, D.PET_ON);
-  S.room.on = S.room.on.filter(id => S.room.pets[id] && D.PETS[id]).slice(0, D.PET_ON);
+  S.room.on = S.room.on.filter(id => S.room.pets[id] && sim.pet(S, id)).slice(0, D.PET_ON);
+  // 第 11 輪：陣營運送次數（舊存檔用聲望估算）、主線獎勵武器補發、劇情船員
+  if (pre11) D.FACTIONS.forEach(f => { S.facDone[f.id] = Math.max(0, Math.min(D.FBOSS_NEED, Math.floor((S.rep[f.id] || 0) / 8))); });
+  if (S.choice) S.choice = null;   // 三選一結局取消
+  D.STORY_WPN.slice(0, Math.min(S.story, D.STORY_WPN.length)).forEach(id => { S.own[id] = 1; });
+  D.STORY.slice(0, S.story).forEach(sm => { if (sm.hero) sim.hero(S, sm.hero); });
   if (!S.room.skin) S.room.skin = 'cyber';
   // 第 7 輪：刪掉「普通旁分」（8），後面兩種往前移
   sim.syncHeroes(S);   // 第 8 輪：特殊船員能力照艦長等級重算（珊瑚改成搬運專長）
@@ -94,17 +101,27 @@ sim.hero = function (S, id) {
 };
 // ★特殊船員跟著艦長等級成長（照應徵者的能力模式）
 sim.heroBestKey = h => D.STATS.reduce((a, k) => (h.st[k] > h.st[a] ? k : a), D.STATS[0]);
-sim.heroSt = (S, id) => { const h = D.HEROES[id], lvl = D.crewLvl(S.lv), best = sim.heroBestKey(h), o = {}; D.STATS.forEach(k => { o[k] = Math.max(h.st[k] || 0, k === best ? D.HERO_BEST(lvl) : D.HERO_REST(lvl)); }); return o; };
+// 第 11 輪：h.best＝雙專長（V：工程＋搬運），專長再 +5
+sim.heroSt = (S, id) => { const h = D.HEROES[id], lvl = D.crewLvl(S.lv), best = sim.heroBestKey(h), o = {}; D.STATS.forEach(k => { o[k] = Math.max(h.st[k] || 0, h.best ? (h.best.includes(k) ? D.HERO_BEST(lvl) + 5 : D.HERO_REST(lvl)) : k === best ? D.HERO_BEST(lvl) : D.HERO_REST(lvl)); }); return o; };
 sim.syncHeroes = S => { S.crew.forEach(c => { if (c.hero && D.HEROES[c.hero]) c.st = sim.heroSt(S, c.hero); }); };
 
 // ---------------- 飛船數值 ----------------
 sim.parts = S => D.SLOTS.map(s => S.ship[s]).concat(S.ship.wpn);
 // 飛船優化＋寵物能力加總（寵物：同樣的能力只算一次）
-sim.petFx = S => { const seen = {}, out = []; S.room.on.forEach(id => { const p = D.PETS[id]; if (!p) return; const k = JSON.stringify(p.fx); out.push({ id, on: !seen[k] }); seen[k] = 1; }); return out; };
+// 第 11 輪：自選寵物（陣營 Boss 獎勵）存在 S.room.cp[id]＝{ sp 外型, sk 技能 }
+sim.pet = (S, id) => {
+  if (D.PETS[id]) return D.PETS[id];
+  const c = S.room && S.room.cp && S.room.cp[id]; if (!c) return null;
+  const b = D.PETS[c.sp] || D.PETS.cat, sk = D.PET_SKILLS.find(x => x.id === c.sk) || D.PET_SKILLS[0];
+  return { n: b.n, star: 1, fx: sk.fx, d: sk.d, inc: D.PET_BOSS_INC, fly: b.fly, sp: c.sp };
+};
+sim.petSp = (S, id) => (S.room.cp && S.room.cp[id] ? S.room.cp[id].sp : id);   // 畫圖用的外型
+sim.addBossPet = (S, sp, sk) => { const id = 'x' + (S.nextId++); S.room.cp[id] = { sp, sk }; S.room.pets[id] = 1; if (S.room.on.length < D.PET_ON) S.room.on.push(id); return id; };
+sim.petFx = S => { const seen = {}, out = []; S.room.on.forEach(id => { const p = sim.pet(S, id); if (!p) return; const k = JSON.stringify(p.fx); out.push({ id, on: !seen[k] }); seen[k] = 1; }); return out; };
 sim.bonus = function (S) {
-  const b = { st: {} }, add = fx => Object.entries(fx).forEach(([k, v]) => { if (k === 'st') b.st[v] = (b.st[v] || 0) + D.PET_ST; else b[k] = (b[k] || 0) + v; });
+  const b = { st: {} }, add = fx => Object.entries(fx).forEach(([k, v]) => { if (k === 'st') b.st[v] = (b.st[v] || 0) + (fx.stN || D.PET_ST); else if (k !== 'stN') b[k] = (b[k] || 0) + v; });
   D.PERKS.forEach(p => { if (S.perks[p.id]) add(p.fx); });
-  sim.petFx(S).forEach(x => { if (x.on) add(D.PETS[x.id].fx); });
+  sim.petFx(S).forEach(x => { if (x.on) add(sim.pet(S, x.id).fx); });
   return b;
 };
 sim.perkOpen = (S, p) => p.tier === 0 || D.PERKS.some(q => q.row === p.row && q.tier === p.tier - 1 && S.perks[q.id]);
@@ -163,7 +180,7 @@ sim.repTier = r => (r >= 60 ? '盟友' : r >= 30 ? '信任' : r >= 10 ? '友好'
 
 // ---------------- 任務 ----------------
 const HAZ_EASY = ['pirate', 'aster', 'chase', 'pirate', 'aster', 'alien'];
-const HAZ_HARD = ['hole', 'alien', 'alien', 'storm', 'blockade', 'chase', 'pirate', 'aster', 'ghost', 'ghost'];
+const HAZ_HARD = ['hole', 'alien', 'alien', 'storm', 'blockade', 'chase', 'pirate', 'aster', 'ghost', 'ghost', 'siege', 'siege'];   // 第 11 輪：加包圍戰
 sim.genMission = function (S, fac, easy) {
   const here = S.station;
   const dests = D.STATIONS.filter(s => s.id !== here);
@@ -200,59 +217,105 @@ sim.refreshMissions = function (S, force) {
   }
   S.missions = list; S.missionsAt = S.station; S.missionsT = 0;
 };
-// 目前可接的劇情任務
+// 目前可接的劇情任務（第 11 輪：org＝不屬於集團的委託人、toN＝劇情目的地）
 sim.storyMission = function (S) {
   const sm = D.STORY[S.story];
   if (!sm || S.done < sm.need) return null;
-  const to = sm.to === S.station ? 'k77' : sm.to;
-  return { id: 'story' + S.story, story: S.story, fac: sm.fac, title: sm.title, to, cargo: sm.cargo, wt: sm.wt, diff: sm.diff, stages: sm.stages.slice(), dist: D.dist(S.station, to), cold: sm.cold || 0, reward: sm.reward, tag: '劇情' };
+  const to = sm.toN ? sm.to : sm.to === S.station ? 'k77' : sm.to;
+  return { id: 'story' + S.story, story: S.story, fac: sm.fac, org: sm.org, toN: sm.toN, aliens: sm.aliens, title: sm.title, to, cargo: sm.cargo, wt: sm.wt, diff: sm.diff, stages: sm.stages.slice(), dist: sm.dist || D.dist(S.station, to), cold: sm.cold || 0, reward: sm.reward, tag: '劇情' };
 };
+// 第 11 輪：陣營 Boss 任務（幫該陣營運送 3 趟後出現，打倒之前一直在列表上，在哪個星港都一樣）
+sim.bossMissions = S => D.FACTIONS.filter(f => D.FBOSS[f.id] && !S.fbDone[f.id] && (S.facDone[f.id] || 0) >= D.FBOSS_NEED).map(f => {
+  const fb = D.FBOSS[f.id];
+  return { id: 'fb_' + f.id, fboss: f.id, fac: f.id, title: fb.title, to: S.station, toN: '就地出擊', cargo: '', wt: 0, diff: 7, stages: ['b_' + fb.boss], dist: 0, reward: fb.reward, req: fb.req, tag: 'Boss' };
+});
+sim.isBossy = m => !!(m.fboss || m.stages.some(s => s.startsWith('b_')));
 
 // ---------------- 跑船模擬 ----------------
-// R.en.d＝敵人距離：正值在前方（右邊），負值在後方（追兵，左邊）
+// 敵人 e.d＝距離：正值在前方（右邊／手機右上），負值在後方（追兵，左邊／手機左下）
+// 第 11 輪：R.ens 可以同時有好幾個敵人（包圍戰＝前後各一）；R.en＝第一個（相容舊程式）
 sim.startRun = function (S, m) {
   const st = sim.stats(S);
   const en = sim.crewByRole(S, 'eng');
-  return { engSkill: en ? en.st.eng : 0, m, st, si: -1, pos: 0, hp: Math.min(S.hp, st.hp), t: 0, st_t: 0, en: null, rocks: [], shots: [], fx: [], cds: st.wpns.map(() => rnd(0, 0.4)), rockT: 1, log: [], result: null, dmgTaken: 0, kills: 0, loot: 0, evt: null, flash: 0 };
+  return { engSkill: en ? en.st.eng : 0, story: S.story, m, st, si: -1, pos: 0, len: D.STAGE_LEN, hp: Math.min(S.hp, st.hp), t: 0, st_t: 0, ens: [], en: null, rocks: [], shots: [], fx: [], cds: st.wpns.map(() => rnd(0, 0.4)), rockT: 1, log: [], result: null, dmgTaken: 0, kills: 0, loot: 0, evt: null, flash: 0 };
 };
+// 一般敵人：front＝出現在前方（攔截）還是後方（追兵）；mul＝強度倍率（包圍戰兩隻各弱一點）
+function mkEnemy(R, type, front, mul) {
+  const ks = D.ENEMY_SCALE(R.m.diff), E = D.ENEMY[type];
+  let A = null;
+  if (type === 'alien') {
+    const pool = R.m.aliens ? D.ALIENS.filter(a => R.m.aliens.includes(a.id)) : D.ALIENS.filter(a => !a.lock || (R.story || 0) >= a.lock);
+    A = pick(pool.length ? pool : D.ALIENS);
+  }
+  const hm = A ? A.hp : 1, dm = A ? A.dmg : 1;
+  const e = { type, sp: A && A.id, n: A ? A.n : E.n, hp: E.hp * ks * hm * mul, dmg: E.dmg * (0.7 + ks * 0.3) * dm * mul, cd: E.cd, acc: E.acc, range: E.range, eva: E.eva, spd: E.spd ? E.spd * (0.85 + ks * 0.15) : 0, hold: E.hold || 0, loot: E.loot || 1, t: rnd(0.5, 1), alive: true };
+  e.max = e.hp;
+  if (front) { e.d = 1400; if (type === 'alien') { e.hold = 90; e.spd = 0; } }
+  else {
+    e.d = type === 'chase' ? -260 : -330;
+    if (type === 'chase') e.spd = Math.max(e.spd, R.st.speed * rnd(0.85, 1.05));
+    if (type === 'alien') e.spd = Math.max(R.st.speed * rnd(0.95, 1.15), 95 + R.m.diff * 8);   // 速度跟你差不多：慢船會被追上、快船甩得掉
+  }
+  return e;
+}
+// Boss：數值固定（不吃任務難度）
+function mkBoss(R, id) {
+  const B = D.BOSSES[id];
+  return { boss: id, kind: B.kind, type: 'boss', n: B.n, hp: B.hp, max: B.hp, dmg: B.dmg, cd: B.cd, acc: B.acc, range: B.range, eva: B.eva, spd: B.spd || 0, hold: B.hold || 0, loot: 8, time: B.time, t: 1.5, alive: true,
+    d: B.kind === 'melee' ? -480 : B.kind === 'ranged' ? 760 : 1300 };
+}
 function enter(R) {
-  R.si++; R.pos = 0; R.st_t = 0; R.en = null; R.rocks = []; R.evt = null;
+  R.si++; R.pos = 0; R.st_t = 0; R.ens = []; R.en = null; R.rocks = []; R.evt = null; R.bossDone = 0; R.retreat = 0;
   R.defBuff = R.si > 0 && R.m.stages[R.si - 1] === 'cruise' && R.st.cruiseDef > 0;   // 飛船優化「巡航整備」
   if (R.si >= R.m.stages.length) { R.result = 'win'; return; }
-  const type = R.m.stages[R.si], k = D.ENEMY_SCALE(R.m.diff);
-  const E = D.ENEMY[type];
-  if (E) {
-    const A = type === 'alien' ? pick(D.ALIENS) : null, hm = A ? A.hp : 1, dm = A ? A.dmg : 1;
-    R.en = { type, sp: A && A.id, n: A ? A.n : E.n, hp: E.hp * k * hm, max: E.hp * k * hm, dmg: E.dmg * (0.7 + k * 0.3) * dm, cd: E.cd, acc: E.acc, range: E.range, eva: E.eva, spd: E.spd ? E.spd * (0.85 + k * 0.15) : 0, hold: E.hold || 0, loot: E.loot || 1, t: rnd(0.5, 1), alive: true };
-    R.en.d = type === 'chase' ? -260 : type === 'alien' ? -330 : 1400;
-    if (type === 'chase') R.en.spd = Math.max(R.en.spd, R.st.speed * rnd(0.85, 1.05));
-    if (type === 'alien') R.en.spd = Math.max(R.st.speed * rnd(0.95, 1.15), 95 + R.m.diff * 8);   // 速度跟你差不多：慢船會被追上、快船甩得掉
-  }
+  const type = R.m.stages[R.si], sg = D.stage(type);
+  R.len = D.stageLen(type);
+  if (sg.boss) R.ens.push(mkBoss(R, sg.boss));
+  else if (D.SIEGE[type]) { const pr = pick(D.SIEGE[type]); R.ens.push(mkEnemy(R, pr[0], true, D.SIEGE_K), mkEnemy(R, pr[1], false, D.SIEGE_K)); }
+  else if (D.ENEMY[type]) R.ens.push(mkEnemy(R, type, !(type === 'chase' || type === 'alien'), 1));
+  R.en = R.ens[0] || null;
   if (type === 'hole') R.pull = 40 + R.m.diff * 15;
-  if (type === 'cruise' && Math.random() < 0.55) R.evtAt = rnd(0.3, 0.7); else R.evtAt = -1;
-  R.log.push({ t: R.t, k: D.STAGES[type].n });
+  R.evtAt = type === 'cruise' && Math.random() < 0.55 ? rnd(0.3, 0.7) : -1;
+  R.log.push({ t: R.t, k: sg.n });
 }
 const dmgAfterArmor = (d, armor) => Math.max(d * 0.25, d - armor);
 // cont＝持續傷害（黑洞、離子風暴）：不閃紅、不每一格跳數字，累積到 3 點才跳一次
-function hurt(R, d, why, cont) {
+function hurt(R, d, why, cont, whyN) {
   if (R.defBuff) d *= 1 - R.st.cruiseDef / 100;
   R.hp -= d; R.dmgTaken += d;
   if (cont) { R.contAcc = (R.contAcc || 0) + d; if (R.contAcc >= 3) { R.fx.push({ k: 'num', x: 0, y: -40, v: '-' + Math.round(R.contAcc), t: 0, c: '#ff9db0' }); R.contAcc = 0; } }
   else { R.flash = 0.25; R.fx.push({ k: 'num', x: 0, y: -40, v: '-' + Math.round(d), t: 0, c: '#ff4d6d' }); }
-  if (R.hp <= 0) { R.hp = 0; R.result = 'fail'; R.why = why; }
+  if (R.hp <= 0 && !R.result) { R.hp = 0; R.result = 'fail'; R.why = why; R.whyN = whyN; }
+}
+// Boss 移動：近戰型從後面追（會衝刺，速度不夠會被追上）；高速型在前方遠遠繞（你越快越近）；重裝型慢慢逼近
+function bossMove(R, en, dt) {
+  const sp = R.st.speed, osc = Math.sin(R.st_t * 0.9 + 1);
+  if (en.kind === 'melee') {   // 近戰型：每 7 秒左右衝刺一次（2.8 倍速、約 2 秒），平常 0.85 倍速；最遠只落後到 500（主炮、飛彈打得到）
+    en.lunge = osc > 0.62; en.d = clamp(en.d + (en.spd * (en.lunge ? 2.8 : 0.85) - sp) * dt, -500, -40);
+  }
+  else if (en.kind === 'ranged') en.d = clamp(en.d + (en.spd * (1 + 0.3 * osc) - sp) * dt * 0.8, 260, 980);
+  else en.d = Math.max(en.hold, en.d - 160 * dt);
+}
+const WHY = { alien: '被異形撕裂了', blockade: '被封鎖坦克擊沉了', ghost: '被鬼盜船擊沉了', boss: '被 {n} 擊沉了' };
+function killEnemy(R, en) {
+  en.alive = false; R.kills++;
+  if (en.type === 'alien') { R.alienKills = (R.alienKills || 0) + 1; R.fx.push({ k: 'txt', v: G.t('打倒異形！艦長室會多一隻動物'), t: 0, life: 2.5, c: '#7cff4f' }); }
+  if (en.boss) R.fx.push({ k: 'txt', v: G.t('擊倒 {n}！', { n: G.t(en.n) }), t: 0, life: 2.5, c: '#ffd23f' });
+  const loot = Math.round((40 + R.m.diff * 30 * rnd(0.6, 1.4)) * (en.loot || 1) * (1 + (R.st.loot || 0) / 100));
+  R.loot += loot; R.fx.push({ k: 'boom', d: en.d, y: 0, t: 0, s: en.boss ? 3 : 1.6 }); R.fx.push({ k: 'txt', v: G.t('擊破！戰利品 +{n}', { n: loot }), t: 0, c: '#f5e663' });
 }
 sim.step = function (R, dt) {
   if (R.result) return;
   if (R.si < 0) enter(R);
   if (R.result) return;
   R.t += dt; R.st_t += dt; R.flash = Math.max(0, R.flash - dt);
-  const type = R.m.stages[R.si], st = R.st, en = R.en;
+  const type = R.m.stages[R.si], st = R.st, boss = D.stage(type).boss ? R.ens[0] : null;
   let v = st.speed * D.SPEED_SCALE;
-  // 黑洞：速度不夠會被拉住，還會被潮汐力撕扯
+  // 黑洞：速度不夠會被拉住，還會被潮汐力撕扯（第 11 輪：最慢也有 60，不要拖太久）
   if (type === 'hole') {
     const P = R.pull;
-    if (st.speed >= P) v = st.speed - P * 0.45;
-    else { v = Math.max(35, st.speed * 0.4); hurt(R, ((P - st.speed) * 0.03 + 0.4) * dt, '被黑洞撕碎了', 1); }
+    if (st.speed >= P) v = Math.max(60, st.speed - P * 0.45);
+    else { v = Math.max(60, st.speed * 0.5); hurt(R, ((P - st.speed) * 0.03 + 0.4) * dt, '被黑洞撕碎了', 1); }
   }
   // 離子風暴：持續損傷，輪機長越強越少
   if (type === 'storm') {
@@ -260,20 +323,23 @@ sim.step = function (R, dt) {
     hurt(R, (0.5 + R.m.diff * 0.3) * (1 - red) * dt, '被離子風暴燒穿了', 1);
     if (Math.random() < dt * 0.6) { R.fx.push({ k: 'bolt', x: rnd(-200, 400), t: 0 }); if (Math.random() < 0.35) hurt(R, (3 + R.m.diff) * (1 - red), '被離子風暴燒穿了'); }
   }
-  // 敵人移動
-  if (en && en.alive) {
-    if (en.d > 0) en.d = Math.max(en.hold, en.d - 150 * dt);                 // 前方：慢慢逼近到自己的射程
-    else en.d += (en.spd - st.speed) * dt;                                    // 後方追兵：比速度
-    if (en.d < 0 && en.d < -1150) { en.alive = false; en.gone = 1; R.fx.push({ k: 'txt', v: G.t('成功甩掉了！'), t: 0, c: '#7cff4f' }); }
-    if (en.d < 0 && en.d > -40) en.d = -40;
-    // 敵人開火
-    en.t -= dt;
-    if (en.alive && Math.abs(en.d) <= en.range && en.t <= 0) {
-      en.t = en.cd * rnd(0.85, 1.15);
-      const hit = Math.random() < en.acc * (1 - st.eva / 100);
-      R.shots.push({ en: 1, from: en.d, to: 0, t: 0, dur: type === 'alien' ? 0.18 : 0.35, hit, dmg: dmgAfterArmor(en.dmg, st.armor), kind: type === 'alien' ? 'claw' : 'laser' });
+  // 敵人移動、開火
+  R.ens.forEach(en => {
+    if (!en.alive) return;
+    if (en.boss) bossMove(R, en, dt);
+    else {
+      if (en.d > 0) en.d = Math.max(en.hold, en.d - 150 * dt);                 // 前方：慢慢逼近到自己的射程
+      else en.d += (en.spd - st.speed) * dt;                                    // 後方追兵：比速度
+      if (en.d < -1150) { en.alive = false; en.gone = 1; R.fx.push({ k: 'txt', v: G.t('成功甩掉了！'), t: 0, c: '#7cff4f' }); return; }
+      if (en.d < 0 && en.d > -40) en.d = -40;
     }
-  }
+    en.t -= dt;
+    if (Math.abs(en.d) <= en.range && en.t <= 0) {
+      en.t = en.cd * rnd(0.85, 1.15);
+      const hit = Math.random() < en.acc * (1 - st.eva / 100), melee = en.type === 'alien' || en.kind === 'melee', mis = en.kind === 'ranged';
+      R.shots.push({ en: 1, src: en, from: en.d, to: 0, t: 0, dur: melee ? 0.18 : mis ? 0.9 : 0.35, hit, dmg: dmgAfterArmor(en.dmg, st.armor), kind: melee ? 'claw' : mis ? 'bmis' : 'laser' });
+    }
+  });
   // 隕石
   if (type === 'aster') {
     R.rockT -= dt;
@@ -288,23 +354,25 @@ sim.step = function (R, dt) {
     });
     R.rocks = R.rocks.filter(r => !r.done && r.hp > 0);
   }
-  // 我方開火：每一門武器各自冷卻
+  // 我方開火：每一門武器各自冷卻；射程內有 Boss 先打 Boss，不然打最近的
+  const alive = R.ens.filter(e => e.alive);
   st.wpns.forEach((w, i) => {
     R.cds[i] -= dt;
     if (R.cds[i] > 0) return;
-    let target = null;
-    if (en && en.alive && Math.abs(en.d) <= w.range) target = 'en';
-    else if (type === 'aster' && w.type !== 'missile') { const rk = R.rocks.find(r => r.d <= w.range && r.d > 60 && !r.aimed); if (rk) target = rk; }
-    if (!target) return;
+    let tg = null, rock = null;
+    const inR = alive.filter(e => Math.abs(e.d) <= w.range);
+    if (inR.length) tg = inR.find(e => e.boss) || inR.reduce((a, e) => (Math.abs(e.d) < Math.abs(a.d) ? e : a));
+    else if (type === 'aster' && w.type !== 'missile') rock = R.rocks.find(r => r.d <= w.range && r.d > 60 && !r.aimed);
+    if (!tg && !rock) return;
     R.cds[i] = w.cd / (1 + st.rateB) * rnd(0.92, 1.08);
     const acc = Math.min(0.98, w.acc + st.accB);
-    if (target === 'en') {
-      const hit = Math.random() < acc * (1 - en.eva / 100);
+    if (tg) {
+      const hit = Math.random() < acc * (1 - tg.eva / 100);
       const mul = (1 + (st.dmgP || 0) / 100) * (1 + (st.stageAtk || 0) / 100 * Math.max(0, R.si));   // 飛船優化：傷害、每過一階段 +N%
-      R.shots.push({ wi: i, kind: w.type, from: 0, to: en.d, t: 0, dur: w.type === 'missile' ? 1.5 : w.type === 'main' ? 0.4 : 0.22, hit, dmg: w.dmg * mul });
+      R.shots.push({ wi: i, kind: w.type, from: 0, to: tg.d, tg, t: 0, dur: w.type === 'missile' ? 1.5 : w.type === 'main' ? 0.4 : 0.22, hit, dmg: w.dmg * mul });
     } else {
-      target.aimed = 1;
-      R.shots.push({ wi: i, kind: w.type, from: 0, to: target.d, ty: target.y, t: 0, dur: 0.2, rock: target, hit: Math.random() < acc });
+      rock.aimed = 1;
+      R.shots.push({ wi: i, kind: w.type, from: 0, to: rock.d, ty: rock.y, t: 0, dur: 0.2, rock, hit: Math.random() < acc });
     }
   });
   // 子彈飛行、命中結算
@@ -312,12 +380,17 @@ sim.step = function (R, dt) {
     s.t += dt;
     if (s.t < s.dur || s.done) return;
     s.done = 1;
-    if (s.en) { if (s.hit) hurt(R, s.dmg, type === 'alien' ? '被異形撕裂了' : type === 'blockade' ? '被封鎖坦克擊沉了' : type === 'ghost' ? '被鬼盜船擊沉了' : '被海盜擊沉了'); else R.fx.push({ k: 'txt', v: G.t('閃避'), t: 0, c: '#00f0ff' }); return; }
+    if (s.en) {
+      if (!s.src.alive && !s.src.boss) return;   // 開火的敵人已經被打倒：子彈作廢
+      if (s.hit) hurt(R, s.dmg, s.src.boss ? WHY.boss : WHY[s.src.type] || '被海盜擊沉了', 0, s.src.boss ? s.src.n : null); else R.fx.push({ k: 'txt', v: G.t('閃避'), t: 0, c: '#00f0ff' });
+      return;
+    }
     if (s.rock) { if (!s.hit) s.rock.aimed = 0; if (s.hit) { s.rock.hp = 0; R.fx.push({ k: 'boom', rk: 1, d: s.rock.d, y: s.rock.y, t: 0, s: 0.5 }); } return; }
+    const en = s.tg;
     if (!en || !en.alive) return;
     if (s.hit) {
       en.hp -= s.dmg; R.fx.push({ k: 'num', d: en.d, y: -30, v: '-' + Math.round(s.dmg), t: 0, c: '#f5e663' }); R.fx.push({ k: 'boom', d: en.d, y: rnd(-15, 15), t: 0, s: 0.4 });
-      if (en.hp <= 0) { en.alive = false; R.kills++; if (en.type === 'alien') { R.alienKills = (R.alienKills || 0) + 1; R.fx.push({ k: 'txt', v: G.t('打倒異形！艦長室會多一隻動物'), t: 0, life: 2.5, c: '#7cff4f' }); } const loot = Math.round((40 + R.m.diff * 30 * rnd(0.6, 1.4)) * (en.loot || 1) * (1 + (R.st.loot || 0) / 100)); R.loot += loot; R.fx.push({ k: 'boom', d: en.d, y: 0, t: 0, s: 1.6 }); R.fx.push({ k: 'txt', v: G.t('擊破！戰利品 +{n}', { n: loot }), t: 0, c: '#f5e663' }); }
+      if (en.hp <= 0) killEnemy(R, en);
     } else R.fx.push({ k: 'num', d: en.d, y: -30, v: 'MISS', t: 0, c: '#8890a8' });
   });
   R.shots = R.shots.filter(s => !s.done);
@@ -325,13 +398,19 @@ sim.step = function (R, dt) {
   // 航行中維修
   if (R.hp > 0 && R.hp < st.hp && st.repair) R.hp = Math.min(st.hp, R.hp + st.repair * dt);
   if (R.result) return;
+  // Boss 戰：沒有距離，打倒為止；進度條＝剩餘時間；時間到沒打倒就失敗
+  if (boss) {
+    if (!boss.alive) { R.pos = R.len; if (!R.bossDone) R.bossDone = R.st_t; if (R.st_t - R.bossDone > 1.2) enter(R); return; }
+    R.pos = Math.min(R.len, R.st_t / boss.time * R.len);
+    if (R.st_t >= boss.time) { R.result = 'fail'; R.why = boss.kind === 'ranged' ? '{n} 逃走了' : '時間內沒有打倒 {n}'; R.whyN = boss.n; }
+    return;
+  }
   // 前進：前方有敵人擋路時，要打掉或撐過 30 秒（對方放棄）才能過
-  const blocking = en && en.alive && en.d > 0;
-  const cap = blocking ? D.STAGE_LEN * 0.85 : D.STAGE_LEN;
-  R.pos = Math.min(cap, R.pos + v * dt);
-  if (blocking && R.st_t > 30) { en.alive = false; en.gone = 1; R.fx.push({ k: 'txt', v: G.t('對方撤退了'), t: 0, c: '#8890a8' }); }
-  if (type === 'cruise' && R.evtAt > 0 && R.pos / D.STAGE_LEN >= R.evtAt) { R.evtAt = -1; cruiseEvent(R); }
-  if (R.pos >= D.STAGE_LEN && !(en && en.alive && en.d > 0)) enter(R);
+  const blockers = R.ens.filter(e => e.alive && e.d > 0);
+  R.pos = Math.min(blockers.length ? R.len * 0.85 : R.len, R.pos + v * dt);
+  if (blockers.length && R.st_t > 30) { blockers.forEach(e => { e.alive = false; e.gone = 1; }); R.fx.push({ k: 'txt', v: G.t('對方撤退了'), t: 0, c: '#8890a8' }); }
+  if (type === 'cruise' && R.evtAt > 0 && R.pos / R.len >= R.evtAt) { R.evtAt = -1; cruiseEvent(R); }
+  if (R.pos >= R.len && !R.ens.some(e => e.alive && e.d > 0)) enter(R);
 };
 sim.crewEng = R => R.engSkill || 0;
 function cruiseEvent(R) {
@@ -355,30 +434,39 @@ sim.finish = function (S, R) {
     S.cr += out.cr; S.stats.wins++; S.stats.earned += out.cr;
     S.hp = Math.max(1, Math.round(R.hp));
     S.station = m.to;
-    if (m.story == null) {
-      S.done++;
+    if (m.fboss) {   // 陣營 Boss：進階零件＋自選寵物
+      const fb = D.FBOSS[m.fboss];
+      S.fbDone[m.fboss] = 1; S.done++;
+      out.rep[m.fac] = sim.addRep(S, m.fac, 15);
+      sim.bump(S, m.fac, 0.08);
+      if (fb.part && !S.own[fb.part]) { S.own[fb.part] = 1; out.part = fb.part; }
+      out.fboss = m.fboss; out.petPick = 1;
+    } else if (m.story == null) {
+      S.done++; S.facDone[m.fac] = (S.facDone[m.fac] || 0) + 1;
       out.rep[m.fac] = sim.addRep(S, m.fac, m.diff * 2);
       D.FAC[m.fac].rival.forEach(r => { out.rep[r] = sim.addRep(S, r, -Math.ceil(m.diff * 0.8)); });
       sim.bump(S, m.fac, 0.02 + m.diff * 0.006);
     } else {
       const sm = D.STORY[m.story];
       out.story = m.story; S.story = m.story + 1; S.done++;
-      out.rep[m.fac] = sim.addRep(S, m.fac, 10);
+      if (m.fac) out.rep[m.fac] = sim.addRep(S, m.fac, 10);
       Object.entries(sm.fx.stock || {}).forEach(([f, p]) => sim.bump(S, f, p));
       Object.entries(sm.fx.rep || {}).forEach(([f, n]) => { out.rep[f] = (out.rep[f] || 0) + sim.addRep(S, f, n); });
+      const wid = D.STORY_WPN[m.story]; if (wid && !S.own[wid]) { S.own[wid] = 1; out.wpn = wid; }   // 第 11 輪：主線獎勵武器
+      if (sm.hero && sim.hero(S, sm.hero)) out.hero = sm.hero;                                        // 劇情船員直接加入
     }
     S.missions = S.missions.filter(x => x.id !== m.id);
     S.missionsAt = '';   // 到了新星港，任務板重抽
   } else {
     S.stats.fails++;
-    const tow = Math.round(m.reward * D.FAIL_TOW);
+    const tow = Math.round(m.reward * (sim.isBossy(m) ? 0.08 : D.FAIL_TOW));   // Boss 任務報酬很高：拖船費只算 8%
     out.cr = -Math.min(S.cr, tow + out.wage); S.cr += out.cr;
     S.hp = Math.max(1, Math.round(R.st.hp * 0.1));
-    out.rep[m.fac] = sim.addRep(S, m.fac, -5);
+    if (m.fac) out.rep[m.fac] = sim.addRep(S, m.fac, -5);
     S.missions = S.missions.filter(x => x.id !== m.id);
-    out.why = R.why;
+    out.why = R.why; out.whyN = R.whyN;
   }
-  out.xp = out.win ? 30 + m.diff * 15 + R.kills * 6 : 10 + m.diff * 3;
+  out.xp = out.win ? 30 + m.diff * 15 + R.kills * 6 + (sim.isBossy(m) ? 120 : 0) : 10 + m.diff * 3;
   out.lvUp = sim.gainXP(S, out.xp);
   return out;
 };
@@ -393,7 +481,7 @@ sim.roomGift = function (S, petFirst) {
   if (S.room.on.length < D.PET_ON) S.room.on.push(id);   // 船上還有空位就直接帶上船
   return { k: 'pet', id };
 };
-sim.petRate = S => S.room.on.reduce((a, id) => a + ((D.PETS[id] || {}).inc || 0), 0);   // 每分鐘（只有離線時賺）
+sim.petRate = S => S.room.on.reduce((a, id) => a + ((sim.pet(S, id) || {}).inc || 0), 0);   // 每分鐘（只有離線時賺）
 
 // ---------------- 修理、移動 ----------------
 sim.repairCost = S => Math.ceil((sim.stats(S).hp - S.hp) * D.REPAIR_PER_HP);
