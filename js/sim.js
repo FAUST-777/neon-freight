@@ -269,7 +269,7 @@ function mkEnemy(R, type, front, mul) {
 // Boss：數值固定（不吃任務難度）
 function mkBoss(R, id) {
   const B = D.BOSSES[id];
-  return { boss: id, kind: B.kind, type: 'boss', n: B.n, hp: B.hp, max: B.hp, dmg: B.dmg, cd: B.cd, acc: B.acc, range: B.range, eva: B.eva, spd: B.spd || 0, hold: B.hold || 0, loot: 8, time: B.time, t: 1.5, alive: true,
+  return { boss: id, kind: B.kind, type: 'boss', n: B.n, hp: B.hp, max: B.hp, dmg: B.dmg * D.BOSS_DMG_X, cd: B.cd, acc: B.acc, range: B.range, eva: B.eva, spd: B.spd || 0, hold: B.hold || 0, loot: 8, time: B.time, t: 1.5, alive: true,
     d: B.kind === 'melee' ? -480 : B.kind === 'ranged' ? 760 : 1300 };
 }
 function enter(R) {
@@ -453,8 +453,8 @@ sim.finish = function (S, R) {
       out.fboss = m.fboss; out.petPick = 1;
     } else if (m.story == null) {
       S.done++; S.facDone[m.fac] = (S.facDone[m.fac] || 0) + 1;
-      out.rep[m.fac] = sim.addRep(S, m.fac, m.diff * 2);
-      D.FAC[m.fac].rival.forEach(r => { out.rep[r] = sim.addRep(S, r, -Math.ceil(m.diff * 0.8)); });
+      out.rep[m.fac] = sim.addRep(S, m.fac, Math.round(m.diff * D.REP_GAIN));
+      D.FAC[m.fac].rival.forEach(r => { out.rep[r] = sim.addRep(S, r, -Math.ceil(m.diff * D.REP_RIVAL)); });
       sim.bump(S, m.fac, 0.02 + m.diff * 0.006);
     } else {
       const sm = D.STORY[m.story];

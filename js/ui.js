@@ -83,7 +83,7 @@ const whoTag = (fac, org, sz) => (org ? `<span class="org">📡 ${t(org)}</span>
 const destN = m => t(m.toN || D.ST[m.to].n);
 function missionCard(m) {
   const f = D.FAC[m.fac], bad = sim.check(S, m), reward = m.reward, special = m.story != null || m.fboss;
-  const reps = special ? '' : [repTxt(m.fac, m.diff * 2), ...f.rival.map(r => repTxt(r, -Math.ceil(m.diff * 0.8)))].join('　');
+  const reps = special ? '' : [repTxt(m.fac, Math.round(m.diff * D.REP_GAIN)), ...f.rival.map(r => repTxt(r, -Math.ceil(m.diff * D.REP_RIVAL)))].join('　');
   const req = m.req ? (m.req.spd ? t('速度 ≥ {n}', { n: m.req.spd }) : m.req.fire ? t('武裝 ≥ {n}', { n: m.req.fire }) : '') : '';
   const B = m.fboss ? D.BOSSES[D.FBOSS[m.fboss].boss] : null;
   const prize = m.fboss ? [`🔩 ${t(pn(D.FBOSS[m.fboss].part))}`, `🐾 ${t('自選寵物（外型＋技能）')}`] : m.story != null ? [D.STORY_WPN[m.story] && !S.own[D.STORY_WPN[m.story]] ? `🎯 ${t(pn(D.STORY_WPN[m.story]))}` : '', D.STORY[m.story].hero ? `👤 ${t(D.HEROES[D.STORY[m.story].hero].n)} ${t('加入')}` : ''].filter(Boolean) : [];
