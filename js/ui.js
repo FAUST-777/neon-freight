@@ -107,6 +107,9 @@ function pMissions() {
 }
 
 // ---------------- 改造飛船 ----------------
+// 第 15 輪：武器照 DPS（傷害÷冷卻×命中）排序，越下面越強；非武器維持原順序
+const dpsOf = id => { const p = D.PARTS[id]; return p.slot === 'wpn' ? p.dmg / p.cd * p.acc : 0; };
+const byDps = (a, b) => dpsOf(a) - dpsOf(b);
 // 第 9 輪：數值改成彩色標籤（船體HP 綠、速度 青、裝甲 灰藍、容量 橘、火力 紅、閃避 紫、命中 黃）
 const chip = (c, txt) => `<span class="sx ${c}">${txt}</span>`;
 const STAT_LINE = p => [p.hp ? chip('c-hp', '🛡' + t('船體HP {n}', { n: p.hp })) : '', p.spd ? chip('c-spd', '⚡' + t('船身速度 ×{n}', { n: p.spd })) : '', p.armor ? chip('c-arm', '🧱' + t('裝甲 +{n}', { n: p.armor })) : '', p.thrust ? chip('c-spd', '⚡' + t('推力 {n}', { n: p.thrust })) : '', p.eva ? chip('c-eva', '💨' + t('閃避 +{n}%', { n: p.eva })) : '', p.acc && p.slot !== 'wpn' ? chip('c-acc', '◎' + t('命中 +{n}%', { n: p.acc })) : '', p.seats ? chip('c-seat', t('貨運座位 {n}', { n: p.seats })) : '', p.cap ? chip('c-cap', '📦' + t('容量 +{n}', { n: p.cap })) : '', p.cold ? chip('c-cold', t('❄ 冷凍')) : '', p.rock ? chip('c-arm', '☄' + t('隕石傷害 -{n}%', { n: p.rock })) : '',
@@ -160,7 +163,7 @@ function pYard() {
       <div class="card"><h3>${t('條紋')}</h3><div class="row">${[0, 1, 2].map(n => `<button data-look="stripe" data-v="${n}" class="${L.stripe === n ? 'on' : ''}">${[t('無'), t('單線'), t('雙線')][n]}</button>`).join('')}</div></div>
       <div class="card"><h3>${t('陣營徽章')}</h3><div class="row"><button data-look="decal" data-v="" class="${!L.decal ? 'on' : ''}">${t('無')}</button>${D.FACTIONS.map(f => `<button data-look="decal" data-v="${f.id}" class="${L.decal === f.id ? 'on' : ''}" title="${esc(t(f.n))}">${D.logoSVG(f.id, 22)}</button>`).join('')}</div></div>`;
   } else {
-    const ids = Object.keys(D.PARTS).filter(id => S.own[id] && D.PARTS[id].slot === UI.tab);
+    const ids = Object.keys(D.PARTS).filter(id => S.own[id] && D.PARTS[id].slot === UI.tab).sort(byDps);   // 第 15 輪：武器照 DPS 由弱到強
     const wc = ty => S.ship.wpn.filter(x => (D.PARTS[x] || {}).type === ty).length;
     list = (UI.tab === 'wpn' ? `<div class="row wcnt"><span class="tag">${t('武器')} ${S.ship.wpn.length}/${D.WPN_SLOTS}</span>${['main', 'missile', 'gun'].map(ty => `<span class="tag">${t(D.WTYPE_N[ty])} ${wc(ty)}</span>`).join('')}<span class="sp"></span><button data-wpnoff ${S.ship.wpn.length ? '' : 'disabled'}>${t('卸下全部武器')}</button></div><p class="muted small">${t('武器總共 11 格，主炮／飛彈／副炮自由搭配；同一款只能裝一個，容量要夠。飛彈＝射程遠、射速慢、命中超高；主炮＝射程中、射速中、命中高；副炮＝射速快、命中中低、傷害低（還能打碎隕石）。')}</p>` : '')
       + ids.map(id => partRow(id, 'yard')).join('') + `<p class="muted small">${t('更多零件請到「當地商圈」購買；各陣營的星港賣自家零件，需要足夠的聲望。')}</p>`;
@@ -276,8 +279,8 @@ function pMarket() {
     <div class="card story"><h3>📍 ${t('特殊地點')}：${t(st.spot)}</h3><div class="row"><span class="muted small">${spotDone ? t('你已經來過這裡了。') : t('好像有什麼事情會發生……')}</span><span class="sp"></span><button data-spot>${t('前往')}</button></div></div>
     <div class="tabs">${[['parts', '🔩 ' + t('船配件')], ['hw', '🎩 ' + t('頭飾')]].map(([k, n]) => `<button data-mtab="${k}" class="${(UI.mtab || 'parts') === k ? 'on' : ''}">${n}</button>`).join('')}</div>
     ${(UI.mtab || 'parts') === 'hw' ? hwShop(f) : `<div class="card"><h3>${f ? D.logoSVG(f, 24) + ' ' + t('{n} 專賣零件', { n: fn(f) }) + `<span class="tag">${t('你的聲望')} ${S.rep[f]}</span>` : t('自由港雜貨（通用零件）')}</h3>
-      ${ids.filter(id => D.PARTS[id].fac).map(id => partRow(id, 'shop')).join('')}
-      <div class="seat">▸ ${t('通用零件')}</div>${ids.filter(id => !D.PARTS[id].fac).map(id => partRow(id, 'shop')).join('')}</div>`}`;
+      ${ids.filter(id => D.PARTS[id].fac).sort(byDps).map(id => partRow(id, 'shop')).join('')}
+      <div class="seat">▸ ${t('通用零件')}</div>${ids.filter(id => !D.PARTS[id].fac).sort(byDps).map(id => partRow(id, 'shop')).join('')}</div>`}`;
 }
 function hwShop(f) {
   const ids = Object.keys(D.HW).filter(k => !D.HW[k].fac || D.HW[k].fac === f || S.hwOwn[k]);

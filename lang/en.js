@@ -848,4 +848,7 @@ G.I18N.en = {
 "職業（能力值都是 12，職業影響武器傷害／任務報酬）": "Job (all stats start at 12; jobs affect weapon damage / mission reward)",
 "身上帶著殭屍細胞，客戶都多付一點錢請他快走。": "Carries zombie cells — clients pay extra just to make him leave.",
 "飛彈傷害 +6%": "Missile damage +6%",
+// 第 15 輪
+"Boss 暴擊！": "Boss critical hit!",
+"命中 +2%、容量 +3%": "Accuracy +2%, capacity +3%",
 };

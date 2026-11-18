@@ -1133,54 +1133,78 @@ function partImg(ctx, id, cx, cy, hgt, L, slot) {
 }
 const partAspect = id => PART_IMG[id].naturalWidth / PART_IMG[id].naturalHeight;
 Dr.shipSprOk = ship => D.SLOTS.every(k => !ship[k] || imgOk(ship[k])) && (ship.wpn || []).every(imgOk);
+// 第 15 輪：每張零件圖先量輪廓（每一欄的最上／最下像素、船頭／船尾的位置），零件照實際輪廓接合、砲台貼在甲板上
+const PROF = {};
+function prof(id) {
+  if (PROF[id]) return PROF[id];
+  const im = PART_IMG[id], w = im.naturalWidth, h = im.naturalHeight, cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  const c = cv.getContext('2d'); c.drawImage(im, 0, 0);
+  let d; try { d = c.getImageData(0, 0, w, h).data; } catch (e) { return (PROF[id] = { top: [0], bot: [1], N: 1, front: 1, rear: 0, noseY: 0.5, rearY: 0.5 }); }
+  const N = 64, top = [], bot = [], A = (x, y) => d[(y * w + x) * 4 + 3] > 110;
+  for (let i = 0; i < N; i++) {
+    const x = Math.min(w - 1, Math.round((i + 0.5) / N * w)); let t = -1, b = -1;
+    for (let y = 0; y < h; y++) if (A(x, y)) { t = y; break; }
+    for (let y = h - 1; y >= 0; y--) if (A(x, y)) { b = y; break; }
+    top.push(t < 0 ? 1 : t / h); bot.push(b < 0 ? 0 : b / h);
+  }
+  // 船頭＝最右邊有像素的地方、船尾＝最左邊（取那附近的中線高度）
+  let fi = N - 1; while (fi > 0 && top[fi] >= 1) fi--; let ri = 0; while (ri < N - 1 && top[ri] >= 1) ri++;
+  const mid = i => (top[i] + bot[i]) / 2, fiIn = Math.max(0, fi - 2), riIn = Math.min(N - 1, ri + 2);
+  return (PROF[id] = { top, bot, N, front: (fi + 1) / N, rear: ri / N, noseY: mid(fiIn), rearY: mid(riIn) });
+}
 Dr.shipSpr = function (ctx, ship, look, t, o) {
   o = o || {};
   const L = look || D.START_LOOK, sh = k => !o.only || o.only === k;
-  const HW = 200, hullA = partAspect(ship.hull), HH = HW / hullA, T = -HH / 2, B = HH / 2, F = HW / 2, R = -HW / 2;
+  const HW = 200, HH = HW / partAspect(ship.hull), HP = prof(ship.hull);
+  const X = u => -HW / 2 + u * HW, Y = v => -HH / 2 + v * HH;                     // 船身圖的 0～1 座標 → 畫布座標
+  const col = x => Math.max(0, Math.min(HP.N - 1, Math.floor((x + HW / 2) / HW * HP.N)));
+  const deckY = x => Y(HP.top[col(x)]), keelY = x => Y(HP.bot[col(x)]);
+  const deckMin = (x0, x1) => { let y = 1e9; for (let x = x0; x <= x1; x += 4) y = Math.min(y, deckY(x)); return y; };   // 一段範圍內最高的甲板（避免砲台陷進去）
+  const F = X(HP.front), R = X(HP.rear);
   const sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = true; ctx.save();
   const fl = (o.flame == null ? 1 : o.flame) * (0.85 + Math.sin(t * 28) * 0.1 + Math.random() * 0.08);
-  // 引擎（艦尾，火焰朝左）＋噴口光暈
+  // 引擎：右邊接在船尾
   if (sh('engine') && ship.engine) {
-    const eh = HH * 0.72, ew = eh * partAspect(ship.engine), ex = R + 12 - ew / 2;
-    partImg(ctx, ship.engine, ex, 0, eh, L, 'engine');
+    const eh = HH * 0.7, ew = eh * partAspect(ship.engine), EP = prof(ship.engine), ex = R + 8 - ew * EP.front + ew / 2, ey = Y(HP.rearY) - (EP.rearY - 0.5) * 0 ;
+    partImg(ctx, ship.engine, ex, ey, eh, L, 'engine');
     ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = Math.min(1, 0.25 * fl);
-    const g = ctx.createRadialGradient(ex - ew * 0.25, 0, 2, ex - ew * 0.25, 0, ew * 0.45); const gc = L.glow || '#2fe6ff';
-    g.addColorStop(0, gc); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(ex - ew * 0.75, -eh, ew, eh * 2); ctx.restore();
+    const gx = ex - ew / 2 + ew * EP.rear + 6, g = ctx.createRadialGradient(gx, ey, 2, gx, ey, ew * 0.4); const gc = L.glow || '#2fe6ff';
+    g.addColorStop(0, gc); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(gx - ew * 0.45, ey - eh, ew * 0.9, eh * 2); ctx.restore();
   }
-  // 貨倉（吊在船身下方）
+  // 貨倉：吊在船身中段的下方
   if (sh('cargo') && ship.cargo) {
-    const ch = HH * 0.78, cw = Math.min(HW * 0.8, ch * partAspect(ship.cargo)), ch2 = cw / partAspect(ship.cargo);
-    partImg(ctx, ship.cargo, -8, B - 6 + ch2 / 2, ch2, L, 'cargo');
-    if (L.decal && D.FAC[L.decal]) drawLogo(ctx, L.decal, Math.round(-8 - ch2 * 0.28), Math.round(B - 6 + ch2 * 0.22), Math.round(ch2 * 0.56), 0.85);
+    const cw0 = HW * 0.62, ca = partAspect(ship.cargo), ch = Math.min(HH * 0.85, cw0 / ca), cw = ch * ca, cx = -8, cy = Math.max(keelY(cx - cw / 3), keelY(cx), keelY(cx + cw / 3)) - 8 + ch / 2;
+    partImg(ctx, ship.cargo, cx, cy, ch, L, 'cargo');
+    if (L.decal && D.FAC[L.decal]) drawLogo(ctx, L.decal, Math.round(cx - ch * 0.28), Math.round(cy - ch * 0.28), Math.round(ch * 0.56), 0.85);
   }
-  // 主船身
   if (sh('hull')) {
     partImg(ctx, ship.hull, 0, 0, HH, L, 'hull');
-    if (L.stripe && L.trim) { ctx.fillStyle = L.trim; ctx.globalAlpha = 0.85; for (let i = 0; i < L.stripe; i++) ctx.fillRect(R + 30, Math.round(HH * 0.12 + i * 4), HW - 70, 1.5); ctx.globalAlpha = 1; }
+    if (L.stripe && L.trim) { ctx.fillStyle = L.trim; ctx.globalAlpha = 0.85; for (let i = 0; i < L.stripe; i++) ctx.fillRect(R + 30, Math.round(HH * 0.12 + i * 4), F - R - 70, 1.5); ctx.globalAlpha = 1; }
   }
-  // 艦首（接在船頭）
-  if (sh('bow') && ship.bow) { const bh = HH * 0.82, bw = bh * partAspect(ship.bow); partImg(ctx, ship.bow, F - 22 + bw / 2, 0, bh, L, 'bow'); }
-  // 甲板：飛彈（後）→ 指揮台（中）→ 主炮（前）；副炮掛在船身側面
+  // 艦首：左邊（凹口）接在船頭最前端
+  if (sh('bow') && ship.bow) {
+    const bh = HH * 0.8, bw = bh * partAspect(ship.bow), BP = prof(ship.bow), bx = F - 14 - bw * BP.rear + bw / 2;
+    partImg(ctx, ship.bow, bx, Y(HP.noseY), bh, L, 'bow');
+  }
+  // 甲板：飛彈（艦橋後面）→ 艦橋 → 主炮（艦橋前面到船頭）；一排擺不下就縮小、可以稍微重疊，不會浮在空中
   const wp = (ship.wpn || []).map(id => Object.assign({ id }, P(id)));
   const mis = wp.filter(w => w.type === 'missile'), mains = wp.filter(w => w.type === 'main'), subs = wp.filter(w => w.type === 'gun');
-  const brH = HH * 0.7, brW = ship.bridge ? brH * partAspect(ship.bridge) : 0, brX = -22;
-  // 一排放不下（會縮太小）就分兩排：後排架高、先畫
-  const deckRow = (list, h0, x0, avail, dir) => {
-    const ws = list.map(w => h0 * partAspect(w.id)), tot = ws.reduce((a, x) => a + x + 3, 0);
-    const rows = tot * 0.7 > avail && list.length > 1 ? [list.slice(Math.ceil(list.length / 2)), list.slice(0, Math.ceil(list.length / 2))] : [list];
-    rows.forEach((row, ri) => {
-      const lift = rows.length > 1 && ri === 0 ? h0 * 0.45 : 0, rw = row.map(w => h0 * partAspect(w.id)), s = Math.min(1, avail / rw.reduce((a, x) => a + x + 3, 0));
-      let x = x0 + (lift ? dir * 6 : 0);
-      row.forEach((w, i) => { const ww = rw[i] * s; x += dir * ww / 2; partImg(ctx, w.id, x, T + 6 - lift - h0 * s / 2, h0 * s, L, 'wpn'); x += dir * (ww / 2 + 3 * s); });
-    });
+  const brH = HH * 0.62, brW = ship.bridge ? brH * partAspect(ship.bridge) : 0, brX = R + (F - R) * 0.42;
+  const row = (list, h0, x0, x1, dir) => {   // dir 1＝往船頭排、-1＝往船尾排
+    if (!list.length) return;
+    const ws = list.map(w => h0 * partAspect(w.id)), tot = ws.reduce((a, x) => a + x, 0), span = Math.abs(x1 - x0);
+    const s = Math.max(0.55, Math.min(1, span / tot)), step = list.length > 1 ? Math.min(1, (span - ws[ws.length - 1] * s) / (tot * s - ws[ws.length - 1] * s)) : 1;
+    let x = x0; const out = [];
+    list.forEach((w, i) => { const ww = ws[i] * s; out.push([w, x + dir * ww / 2, ww]); x += dir * ww * step; });
+    out.reverse().forEach(([w, cx, ww]) => { const hh = h0 * s, base = deckMin(cx - ww * 0.3, cx + ww * 0.3) + 3; partImg(ctx, w.id, cx, base - hh / 2, hh, L, 'wpn'); });
   };
-  if (sh('wpn') && mis.length) deckRow(mis, HH * 0.62, brX - brW / 2 - 2, (brX - brW / 2) - (R + 14), -1);   // 飛彈發射架：直立，從指揮台後面往艦尾排
-  if (sh('bridge') && ship.bridge) partImg(ctx, ship.bridge, brX, T + 6 - brH / 2, brH, L, 'bridge');
-  if (sh('wpn') && mains.length) deckRow(mains, HH * 0.58, brX + brW / 2 + 2, F + 6 - (brX + brW / 2), 1);   // 主炮：指揮台前面到船頭
-  if (sh('wpn') && subs.length) {   // 副炮：船身側面，從船頭往後排（太多就縮小）
-    const gh = HH * 0.34, ws = subs.map(w => gh * partAspect(w.id)), gap = 3, avail = HW * 0.85, tot = ws.reduce((a, x) => a + x + gap, 0), s = Math.min(1, avail / tot);
-    let x = F - 20;
-    subs.forEach((w, i) => { const ww = ws[i] * s; x -= ww / 2; partImg(ctx, w.id, x, HH * 0.16, gh * s, L, 'wpn'); x -= ww / 2 + gap * s; });
+  if (sh('wpn') && mis.length) row(mis, HH * 0.6, brX - brW / 2 + 4, R + 18, -1);
+  if (sh('bridge') && ship.bridge) partImg(ctx, ship.bridge, brX, deckMin(brX - brW * 0.3, brX + brW * 0.3) + 4 - brH / 2, brH, L, 'bridge');
+  if (sh('wpn') && mains.length) row(mains, HH * 0.52, brX + brW / 2 - 2, F - 10, 1);
+  if (sh('wpn') && subs.length) {   // 副炮：船身側面（船身上下中間），從船頭往後排
+    const gh = HH * 0.3, ws = subs.map(w => gh * partAspect(w.id)), tot = ws.reduce((a, x) => a + x + 2, 0), span = (F - 24) - (R + 30), s = Math.max(0.55, Math.min(1, span / tot));
+    let x = F - 24;
+    subs.forEach((w, i) => { const ww = ws[i] * s; x -= ww / 2; partImg(ctx, w.id, x, (deckY(x) + keelY(x)) / 2 + HH * 0.06, gh * s, L, 'wpn'); x -= ww / 2 + 2 * s; });
   }
   ctx.restore(); ctx.imageSmoothingEnabled = sm;
 };

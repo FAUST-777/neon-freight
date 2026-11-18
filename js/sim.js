@@ -196,9 +196,9 @@ sim.genMission = function (S, fac, easy) {
   const stages = [];
   for (let i = 0; i < diff; i++) {
     const r = Math.random();
-    const calm = diff < 6;   // 第 7 輪：困難以上沒有平穩航行
+    const calm = diff < 5 && !stages.includes('cruise');   // 第 15 輪：平穩航行最多一次；中等（難度 5）以上沒有
     if (calm && i === 0 && r < 0.5) { stages.push('cruise'); continue; }
-    stages.push(calm && r < 0.22 ? 'cruise' : diff >= 5 && (r < 0.62 || !calm) ? pick(HAZ_HARD) : pick(HAZ_EASY));
+    stages.push(calm && r < 0.22 ? 'cruise' : diff >= 5 && (r < 0.62 || diff >= 6) ? pick(HAZ_HARD) : pick(HAZ_EASY));
   }
   const job = pick(D.CARGO[fac]), cargo = job[1];   // 第 9 輪：[任務名稱, 貨物]
   const wt = easy ? ri(4, Math.max(6, Math.min(30, sim.stats(S).free))) : ri(5, 10 + diff * 7 + S.done);
@@ -228,8 +228,10 @@ sim.storyMission = function (S) {
   const sm = D.STORY[S.story];
   if (!sm || S.done < sm.need) return null;
   const to = sm.toN ? sm.to : sm.to === S.station ? 'k77' : sm.to;
-  return { id: 'story' + S.story, story: S.story, fac: sm.fac, org: sm.org, toN: sm.toN, aliens: sm.aliens, title: sm.title, to, cargo: sm.cargo, wt: sm.wt, diff: sm.diff, stages: sm.stages.slice(), dist: sm.dist || D.dist(S.station, to), cold: sm.cold || 0, reward: sm.reward, tag: '劇情' };
+  return { id: 'story' + S.story, story: S.story, fac: sm.fac, org: sm.org, toN: sm.toN, aliens: sm.aliens, title: sm.title, to, cargo: sm.cargo, wt: sm.wt, diff: sm.diff, stages: sim.calmRule(sm.stages, sm.diff), dist: sm.dist || D.dist(S.station, to), cold: sm.cold || 0, reward: sm.reward, tag: '劇情' };
 };
+// 第 15 輪：平穩航行最多一次、中等以上沒有（劇情任務也套用）
+sim.calmRule = (st, diff) => { let seen = false; const o = st.filter(s => { if (s !== 'cruise') return true; if (diff >= 5 || seen) return false; seen = true; return true; }); return o.length ? o : ['pirate']; };
 // 第 11 輪：陣營 Boss 任務（幫該陣營運送 3 趟後出現，打倒之前一直在列表上，在哪個星港都一樣）
 sim.bossMissions = S => D.FACTIONS.filter(f => D.FBOSS[f.id] && !S.fbDone[f.id] && (S.facDone[f.id] || 0) >= D.FBOSS_NEED).map(f => {
   const fb = D.FBOSS[f.id];
@@ -342,14 +344,15 @@ sim.step = function (R, dt) {
     en.t -= dt;
     if (Math.abs(en.d) <= en.range && en.t <= 0) {
       en.t = en.cd * rnd(0.85, 1.15);
-      const hit = Math.random() < en.acc * (1 - st.eva / 100), melee = en.type === 'alien' || en.kind === 'melee', mis = en.kind === 'ranged';
-      R.shots.push({ en: 1, src: en, from: en.d, to: 0, t: 0, dur: melee ? 0.18 : mis ? 0.9 : 0.35, hit, dmg: dmgAfterArmor(en.dmg, st.armor), kind: melee ? 'claw' : mis ? 'bmis' : 'laser' });
+      const crit = !!en.boss && Math.random() < D.BOSS_CRIT;   // 第 15 輪：Boss 5% 暴擊＝必中、兩倍傷害
+      const hit = crit || Math.random() < en.acc * (1 - st.eva / 100), melee = en.type === 'alien' || en.kind === 'melee', mis = en.kind === 'ranged';
+      R.shots.push({ en: 1, src: en, from: en.d, to: 0, t: 0, dur: melee ? 0.18 : mis ? 0.9 : 0.35, hit, crit, dmg: dmgAfterArmor(en.dmg, st.armor) * (crit ? 2 : 1), kind: melee ? 'claw' : mis ? 'bmis' : 'laser' });
     }
   });
   // 隕石
   if (type === 'aster') {
     R.rockT -= dt;
-    if (R.rockT <= 0) { R.rockT = Math.max(0.6, 1.6 - R.m.diff * 0.12) * rnd(0.6, 1.3); R.rocks.push({ d: 1250, y: rnd(-70, 70), r: rnd(10, 26), hp: 1, rot: rnd(0, 6) }); }
+    if (R.rockT <= 0) { R.rockT = Math.max(0.2, 0.7 - R.m.diff * 0.075) * rnd(0.6, 1.3); /* 第 15 輪：隕石更密（約 2～3 倍），靠副炮打碎 */ R.rocks.push({ d: 1250, y: rnd(-70, 70), r: rnd(10, 26), hp: 1, rot: rnd(0, 6) }); }
     R.rocks.forEach(r => {
       r.d -= (st.speed * 0.6 + 230) * dt; r.rot += dt;
       if (r.d <= 30 && !r.done) {
@@ -368,7 +371,7 @@ sim.step = function (R, dt) {
     let tg = null, rock = null;
     const inR = alive.filter(e => Math.abs(e.d) <= w.range);
     if (inR.length) tg = inR.find(e => e.boss) || inR.reduce((a, e) => (Math.abs(e.d) < Math.abs(a.d) ? e : a));
-    else if (type === 'aster' && w.type !== 'missile') rock = R.rocks.find(r => r.d <= w.range && r.d > 60 && !r.aimed);
+    else if (type === 'aster' && w.type === 'gun') rock = R.rocks.find(r => r.d <= w.range && r.d > 60 && !r.aimed);   // 第 15 輪：只有副炮能打隕石
     if (!tg && !rock) return;
     R.cds[i] = w.cd / (1 + st.rateB) * rnd(0.92, 1.08);
     const acc = Math.min(0.98, w.acc + st.accB);
@@ -388,6 +391,7 @@ sim.step = function (R, dt) {
     s.done = 1;
     if (s.en) {
       if (!s.src.alive && !s.src.boss) return;   // 開火的敵人已經被打倒：子彈作廢
+      if (s.crit) R.fx.push({ k: 'txt', v: G.t('Boss 暴擊！'), t: 0, c: '#ff3b3b' });
       if (s.hit) hurt(R, s.dmg, s.src.boss ? WHY.boss : WHY[s.src.type] || '被海盜擊沉了', 0, s.src.boss ? s.src.n : null); else R.fx.push({ k: 'txt', v: G.t('閃避'), t: 0, c: '#00f0ff' });
       return;
     }
