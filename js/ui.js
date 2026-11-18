@@ -149,20 +149,20 @@ function pYard() {
   const st = sim.stats(S), tabs = [...D.SLOTS, 'wpn', 'look'];
   let list = '';
   if (UI.tab === 'look') {
-    const L = S.look, sw = (k, arr) => arr.map(c => `<button class="swatch ${L[k] === c ? 'on' : ''}" style="background:${c}" data-look="${k}" data-v="${c}"></button>`).join('');
+    const L = S.look, sw = (k, arr) => `<button class="${!L[k] ? 'on' : ''}" data-look="${k}" data-v="">${t('原色')}</button>` + arr.map(c => `<button class="swatch ${L[k] === c ? 'on' : ''}" style="background:${c}" data-look="${k}" data-v="${c}"></button>`).join('');   // 第 14 輪：原色＝美術圖不染
     const lp = S.lookPart || {};
     const skins = D.SLOTS.map(k => { const ids = Object.keys(D.PARTS).filter(id => D.PARTS[id].slot === k && sim.hasSkin(S, id)); return `<div class="row skrow"><span class="skl">${t(D.SLOT_N[k])}</span><button data-lpart="${k}" data-v="" class="${!lp[k] ? 'on' : ''}">${t('跟著裝備')}</button>${ids.map(id => `<button data-lpart="${k}" data-v="${id}" class="${lp[k] === id ? 'on' : ''}">${t(D.PARTS[id].n)}</button>`).join('')}</div>`; }).join('');
     list = `<div class="card"><h3>🧩 ${t('零件外觀')}</h3><p class="muted small">${t('買到的零件可以在「改造飛船」付錢擷取外觀，之後不管裝什麼零件，都能在這裡選喜歡的外觀。只改樣子，不影響數值。')}</p>${skins}</div>
-      <div class="card"><h3>${t('船身塗裝')}</h3><div class="row">${sw('hull', D.PAINT)}<input type="color" data-lookc="hull" value="${L.hull}"></div></div>
-      <div class="card"><h3>🖌 ${t('各部位顏色')}</h3><p class="muted small">${t('每個部位都可以自己選顏色；選「跟船身」就用上面的船身塗裝。')}</p>${PC_SLOTS.map(k => { const pc = (L.pc || {})[k]; return `<div class="row skrow"><span class="skl">${t(k === 'wpn' ? '武器' : D.SLOT_N[k])}</span><button data-pc="${k}" data-v="" class="${!pc ? 'on' : ''}">${t('跟船身')}</button>${D.PAINT.map(c => `<button class="swatch ${pc === c ? 'on' : ''}" style="background:${c}" data-pc="${k}" data-v="${c}"></button>`).join('')}<input type="color" data-pcc="${k}" value="${pc || L.hull}"></div>`; }).join('')}</div>
-      <div class="card"><h3>${t('霓虹邊線')}</h3><div class="row">${sw('trim', D.NEON)}<input type="color" data-lookc="trim" value="${L.trim}"></div></div>
-      <div class="card"><h3>${t('引擎光')}</h3><div class="row">${sw('glow', D.NEON)}<input type="color" data-lookc="glow" value="${L.glow}"></div></div>
+      <div class="card"><h3>${t('船身塗裝')}</h3><div class="row">${sw('hull', D.PAINT)}<input type="color" data-lookc="hull" value="${L.hull || '#3f5f5c'}"></div></div>
+      <div class="card"><h3>🖌 ${t('各部位顏色')}</h3><p class="muted small">${t('每個部位都可以自己選顏色；選「跟船身」就用上面的船身塗裝。')}</p>${PC_SLOTS.map(k => { const pc = (L.pc || {})[k]; return `<div class="row skrow"><span class="skl">${t(k === 'wpn' ? '武器' : D.SLOT_N[k])}</span><button data-pc="${k}" data-v="" class="${!pc ? 'on' : ''}">${t('跟船身')}</button>${D.PAINT.map(c => `<button class="swatch ${pc === c ? 'on' : ''}" style="background:${c}" data-pc="${k}" data-v="${c}"></button>`).join('')}<input type="color" data-pcc="${k}" value="${pc || L.hull || '#3f5f5c'}"></div>`; }).join('')}</div>
+      <div class="card"><h3>${t('霓虹邊線')}</h3><div class="row">${sw('trim', D.NEON)}<input type="color" data-lookc="trim" value="${L.trim || '#ff4d5a'}"></div></div>
+      <div class="card"><h3>${t('引擎光')}</h3><div class="row">${sw('glow', D.NEON)}<input type="color" data-lookc="glow" value="${L.glow || '#2fe6ff'}"></div></div>
       <div class="card"><h3>${t('條紋')}</h3><div class="row">${[0, 1, 2].map(n => `<button data-look="stripe" data-v="${n}" class="${L.stripe === n ? 'on' : ''}">${[t('無'), t('單線'), t('雙線')][n]}</button>`).join('')}</div></div>
       <div class="card"><h3>${t('陣營徽章')}</h3><div class="row"><button data-look="decal" data-v="" class="${!L.decal ? 'on' : ''}">${t('無')}</button>${D.FACTIONS.map(f => `<button data-look="decal" data-v="${f.id}" class="${L.decal === f.id ? 'on' : ''}" title="${esc(t(f.n))}">${D.logoSVG(f.id, 22)}</button>`).join('')}</div></div>`;
   } else {
     const ids = Object.keys(D.PARTS).filter(id => S.own[id] && D.PARTS[id].slot === UI.tab);
     const wc = ty => S.ship.wpn.filter(x => (D.PARTS[x] || {}).type === ty).length;
-    list = (UI.tab === 'wpn' ? `<div class="row wcnt">${['main', 'missile', 'gun'].map(ty => `<span class="tag">${t(D.WTYPE_N[ty])} ${wc(ty)}/${D.WPN_MAX[ty]}</span>`).join('')}</div><p class="muted small">${t('主炮最多 4 門（甲板一排）、飛彈最多 3 個（艦橋後面）、副炮最多 4 門（掛在船身側面）；同一款只能裝一個，容量要夠。飛彈＝射程遠、射速慢、命中超高；主炮＝射程中、射速中、命中高；副炮＝射速快、命中中低、傷害低（還能打碎隕石）。')}</p>` : '')
+    list = (UI.tab === 'wpn' ? `<div class="row wcnt"><span class="tag">${t('武器')} ${S.ship.wpn.length}/${D.WPN_SLOTS}</span>${['main', 'missile', 'gun'].map(ty => `<span class="tag">${t(D.WTYPE_N[ty])} ${wc(ty)}</span>`).join('')}<span class="sp"></span><button data-wpnoff ${S.ship.wpn.length ? '' : 'disabled'}>${t('卸下全部武器')}</button></div><p class="muted small">${t('武器總共 11 格，主炮／飛彈／副炮自由搭配；同一款只能裝一個，容量要夠。飛彈＝射程遠、射速慢、命中超高；主炮＝射程中、射速中、命中高；副炮＝射速快、命中中低、傷害低（還能打碎隕石）。')}</p>` : '')
       + ids.map(id => partRow(id, 'yard')).join('') + `<p class="muted small">${t('更多零件請到「當地商圈」購買；各陣營的星港賣自家零件，需要足夠的聲望。')}</p>`;
   }
   return `<div class="yard"><div><canvas class="pv" id="shipPv" width="320" height="180"></canvas><div class="card" style="margin-top:10px">${statsBox(st)}</div></div>
@@ -501,7 +501,7 @@ function prologue() { UI.story = { lines: D.PROLOGUE.map(x => t(x, { name: esc(S
 // ---------------- 個人檔案（點左上名字）----------------
 function profile() {
   const me = S.crew[0], need = D.LV_NEED(S.lv), job = D.JOBS.find(j => j.id === me.job);
-  modal(`<div class="prof"><div class="pbig">${pt(me, 64)}</div><div><h2>${esc(S.name)}</h2><p class="muted">${job ? t(job.n) : ''}・${t('{n}星際運輸 老闆', { n: esc(S.name) })}</p>
+  modal(`<div class="prof"><div class="pbig">${pt(me, 64)}</div><div><h2>${esc(S.name)}</h2><p class="muted">${job ? t(job.n) + `（${t(job.b)}）` : ''}・${t('{n}星際運輸 老闆', { n: esc(S.name) })}</p>
     <div class="lvrow"><b>Lv.${S.lv}</b><div class="bar" style="flex:1"><i style="width:${S.lv >= D.LV_MAX ? 100 : S.xp / need * 100}%"></i></div><span class="small">${S.lv >= D.LV_MAX ? 'MAX' : `${S.xp}/${need}`}</span></div>
     <div class="stalloc">${D.STATS.map(k => `<div><span>${t(D.STAT_N[k])}</span><b>${me.st[k]}</b>${S.pts ? `<button data-addpt="${k}">＋</button>` : ''}</div>`).join('')}</div>
     <p class="${S.pts ? 'warn' : 'muted'} small">${S.pts ? t('還有 {n} 點能力點可以分配', { n: S.pts }) : t('完成任務、擊破敵人可以拿經驗，升級會得到能力點。')}</p></div></div>
@@ -526,7 +526,7 @@ function creator(mode, done) {
       <div class="crow"><span>${t('外套光')}</span>${sw('out', D.NEON)}</div>
       ${mode === 'edit' ? `<div class="crow"><span>${t('頭飾')}</span>${opt('hw', [''].concat(own), v => (v ? t(D.HW[v].n) : t('無')))}${own.length ? '' : `<span class="muted small">${t('到「當地商圈」的頭飾店買')}</span>`}</div>` : ''}
     </div></div>
-    ${mode === 'new' ? `<div class="slabel">${t('職業（影響初始能力值）')}</div><div class="jobs">${D.JOBS.map(j => `<button class="job ${d.job === j.id ? 'on' : ''}" data-job="${j.id}"><b>${t(j.n)}</b><small>${D.STATS.map(k => `${t(D.STAT_N[k])}${j.st[k]}`).join(' ')}</small><small class="muted">${t(j.d)}</small></button>`).join('')}</div>` : ''}
+    ${mode === 'new' ? `<div class="slabel">${t('職業（能力值都是 12，職業影響武器傷害／任務報酬）')}</div><div class="jobs">${D.JOBS.map(j => `<button class="job ${d.job === j.id ? 'on' : ''}" data-job="${j.id}"><b>${t(j.n)}</b><small class="good">${t(j.b)}</small><small>${D.STATS.map(k => `${t(D.STAT_N[k])}${j.st[k]}`).join(' ')}</small><small class="muted">${t(j.d)}</small></button>`).join('')}</div>` : ''}
     <div class="brow">${mode === 'edit' ? `<button data-cancelc>${t('取消')}</button>` : ''}<button class="primary" data-cok>${mode === 'new' ? t('就是我了！') : t('儲存')}</button></div>`, mode === 'new');
   $('#modalBody').scrollTop = sc;
   const cv = $('#cPrev'); if (cv) Dr.portrait(cv, { id: 'me', sp: 'human', look: L });
@@ -682,10 +682,11 @@ function onClick(e) {
   if (d.wtoggle) {
     const w = S.ship.wpn, i = w.indexOf(d.wtoggle), ty = D.PARTS[d.wtoggle].type;
     if (i >= 0) w.splice(i, 1);
-    else if (w.filter(x => (D.PARTS[x] || {}).type === ty).length >= D.WPN_MAX[ty]) { toast(t('{w}最多只能裝 {n} 個', { w: t(D.WTYPE_N[ty]), n: D.WPN_MAX[ty] }), 'bad'); return; }
+    else if (w.length >= D.WPN_SLOTS) { toast(t('武器最多只能裝 {n} 個', { n: D.WPN_SLOTS }), 'bad'); return; }
     else w.push(d.wtoggle);
     save(); renderPanel(); return;
   }
+  if ('wpnoff' in d) { S.ship.wpn = []; save(); topbar(); renderPanel(); toast(t('已卸下全部武器'), 'good'); return; }
   if (d.pc) { S.look.pc = S.look.pc || {}; S.look.pc[d.pc] = d.v || null; save(); renderPanel(); return; }
   if (d.perk) { buyPerk(d.perk); return; }
   if (d.rskin) { S.room.skin = d.rskin; save(); renderPanel(); return; }
@@ -803,6 +804,7 @@ function frame(now) {
 }
 function init() {
   S = sim.load();
+  if (Dr.loadShipParts) { let rt = 0; Dr.loadShipParts(() => { clearTimeout(rt); rt = setTimeout(() => { if (UI.panel === 'yard' || UI.panel === 'market') renderPanel(); }, 150); }); }   // 第 14 輪：飛船零件美術圖
   if (Dr.loadSprites) Dr.loadSprites();   // 第 13 輪：敵人動畫圖先載入
   const off = sim.offline(S);
   if (S.name && S.crew[0]) S.crew[0].n = S.name;

@@ -53,7 +53,11 @@ sim.migrate = function (S, oldHair, pre11) {
   if ((S.missions || []).some(m => m.req && m.req.mass)) S.missionsAt = '';   // 舊的「易碎（總重）」任務重抽
   S.created = S.name && S.crew[0] && S.crew[0].job ? 1 : 0;
   // 第 6 輪：武器數量上限、零件各自的顏色、艦長室
-  const cnt = {}; S.ship.wpn = S.ship.wpn.filter(id => { const ty = (D.PARTS[id] || {}).type; if (!ty) return false; cnt[ty] = (cnt[ty] || 0) + 1; return cnt[ty] <= D.WPN_MAX[ty]; });
+  S.ship.wpn = S.ship.wpn.filter((id, i, a) => (D.PARTS[id] || {}).type && a.indexOf(id) === i).slice(0, D.WPN_SLOTS);   // 第 14 輪：總共 11 格
+  // 第 14 輪：外觀還是舊預設色的 → 改成美術圖原色；職業能力值全部 12（保留自己加的點數）
+  if (S.look.hull === '#3f5f5c') S.look.hull = ''; if (S.look.trim === '#ff4d5a') S.look.trim = ''; if (S.look.glow === '#2fe6ff') S.look.glow = '';
+  const me = S.crew[0], OLDJ = { artist: [7, 7, 7, 7], pet: [5, 5, 4, 12], fund: [12, 5, 4, 5], necro: [5, 4, 12, 5], templar: [4, 12, 5, 5] };
+  if (me && me.me && !S.job14 && OLDJ[me.job]) { D.STATS.forEach((k, i) => { me.st[k] = 12 + Math.max(0, (me.st[k] || 0) - OLDJ[me.job][i]); }); } S.job14 = 1;
   if (!S.look.pc) S.look.pc = {};
   if (!S.room) S.room = { pets: {}, on: [], skin: 'cyber' };
   // 第 9 輪：艦長室拿掉佈置品（擁有的佈置品每件折 1,500 星幣），只留寵物；寵物最多帶 5 隻上船
@@ -131,6 +135,7 @@ sim.stats = function (S) {
   const all = sim.parts(S).map(P);
   const cap = sim.crewByRole(S, 'cap'), nav = sim.crewByRole(S, 'nav'), en = sim.crewByRole(S, 'eng'), wp = sim.crewByRole(S, 'wpn');
   const v = (c, k) => (c ? (c.st[k] || 0) + (B.st[k] || 0) : 0);   // 寵物：全體船員能力 +3
+  const job = (D.JOBS.find(j => j.id === (S.crew[0] || {}).job) || {}).fx || {}, wd = job.wd || {};   // 第 14 輪：職業加成
   const labSum = sim.cargoCrew(S).reduce((a, c) => a + v(c, 'lab'), 0);
   const sum = k => all.reduce((a, p) => a + (p[k] || 0), 0);
   // 容量：主船身＋貨倉（搬運加成）；其他零件佔用容量；船員不佔
@@ -138,15 +143,16 @@ sim.stats = function (S) {
   const used = all.reduce((a, p) => a + (p.slot === 'hull' || p.slot === 'cargo' ? 0 : p.w || 0), 0);
   // 艦長：四項能力都微幅影響；領航長：速度、閃避
   const speed = Math.round((40 + (eng.thrust || 0)) * (hull.spd || 1) * (1 + v(nav, 'pil') * 0.015 + v(cap, 'pil') * 0.004 + bv('spdP') / 100));
-  const accB = (br.acc || 0) / 100 + v(wp, 'gun') * 0.012 + v(cap, 'gun') * 0.003 + bv('acc') / 100, rateB = v(wp, 'gun') * 0.01 + v(cap, 'gun') * 0.002 + bv('rate') / 100;
+  const accB = (br.acc || 0) / 100 + v(wp, 'gun') * 0.012 + v(cap, 'gun') * 0.003 + bv('acc') / 100 + (job.acc || 0) / 100, rateB = v(wp, 'gun') * 0.01 + v(cap, 'gun') * 0.002 + bv('rate') / 100;
   const wpns = S.ship.wpn.map(id => Object.assign({ id }, D.PARTS[id]));
-  const fire = wpns.reduce((a, w) => a + w.dmg / (w.cd / (1 + rateB)) * Math.min(0.98, w.acc + accB), 0);
+  wpns.forEach(w => { w.jobDmg = (wd[w.type] || 0) / 100; });
+  const fire = wpns.reduce((a, w) => a + w.dmg * (1 + w.jobDmg) / (w.cd / (1 + rateB)) * Math.min(0.98, w.acc + accB), 0);
   return {
     hp: Math.round((hull.hp || 1) * (1 + bv('hpP') / 100)), armor: sum('armor') + bv('armor'), total, used, free: total - used, speed,
     eva: Math.min(25, 2 + sum('eva') + v(nav, 'pil') * 0.3 + v(cap, 'pil') * 0.06 + bv('eva')),   // 第 12 輪：閃避再降（基礎 3→2、領航長 ×0.45→×0.3、上限 40→25）
     accB, rateB, repair: v(en, 'eng') * 0.06 + v(cap, 'eng') * 0.015 + bv('repair'), cold: !!cg.cold,
     rock: Math.min(80, sum('rock') + bv('rock')), fire: Math.round(fire * (1 + bv('dmgP') / 100) * 10) / 10, wpns,
-    dmgP: bv('dmgP'), stageAtk: bv('stageAtk'), cruiseDef: bv('cruiseDef'), loot: bv('loot'), reward: bv('reward'),
+    dmgP: bv('dmgP'), stageAtk: bv('stageAtk'), cruiseDef: bv('cruiseDef'), loot: bv('loot'), reward: bv('reward') + (job.reward || 0),
     seats: D.CRG_SEATS, range: wpns.reduce((a, w) => Math.max(a, w.range), 0),
   };
 };
@@ -369,7 +375,7 @@ sim.step = function (R, dt) {
     if (tg) {
       const hit = Math.random() < acc * (1 - tg.eva / 100);
       const mul = (1 + (st.dmgP || 0) / 100) * (1 + (st.stageAtk || 0) / 100 * Math.max(0, R.si));   // 飛船優化：傷害、每過一階段 +N%
-      R.shots.push({ wi: i, kind: w.type, from: 0, to: tg.d, tg, t: 0, dur: w.type === 'missile' ? 1.5 : w.type === 'main' ? 0.4 : 0.22, hit, dmg: w.dmg * mul });
+      R.shots.push({ wi: i, kind: w.type, from: 0, to: tg.d, tg, t: 0, dur: w.type === 'missile' ? 1.5 : w.type === 'main' ? 0.4 : 0.22, hit, dmg: w.dmg * mul * (1 + (w.jobDmg || 0)) });
     } else {
       rock.aimed = 1;
       R.shots.push({ wi: i, kind: w.type, from: 0, to: rock.d, ty: rock.y, t: 0, dur: 0.2, rock, hit: Math.random() < acc });

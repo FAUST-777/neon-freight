@@ -65,9 +65,10 @@ function nozzle(ctx, x, y, s, col, glow) {
   ctx.fillStyle = glow; ctx.fillRect(x - 11.5 * s, y - 5 * s, 2, 10 * s);
 }
 Dr.ship = function (ctx, ship, look, t, o) {
+  if (Dr.shipSprOk && Dr.shipSprOk(ship)) { Dr.shipSpr(ctx, ship, look, t, o); return; }   // 第 14 輪：有美術圖就用美術圖
   o = o || {};
   const L = look || D.START_LOOK, hp = P(ship.hull), SP = SPINE[hp.v || 0];
-  const PCL = L.pc || {}, base = PCL.hull || L.hull, trim = L.trim, glow = L.glow;   // 第 6 輪：零件顏色全部可自訂（沒選就跟船身塗裝）
+  const PCL = L.pc || {}, base = PCL.hull || L.hull || '#3f5f5c', trim = L.trim || '#ff4d5a', glow = L.glow || '#2fe6ff';   // 原色（空字串）時舊造型用預設色   // 第 6 輪：零件顏色全部可自訂（沒選就跟船身塗裝）
   const T = SP.top, Bt = SP.bot, F = SP.bowAt || SP.front, R = SP.rear, ym = (T + Bt) / 2;   // bowAt：艦首接在船身哪裡（尖船身要往後接）
   const fl = (o.flame == null ? 1 : o.flame) * (0.85 + Math.sin(t * 28) * 0.1 + Math.random() * 0.08);
   const sh = k => !o.only || o.only === k;   // o.only：只畫某個部位（商店縮圖用）
@@ -625,6 +626,7 @@ Dr.tank = function (ctx, t, s) {
 const THUMB = {};
 Dr.partURL = function (id, look) {
   const key = id + JSON.stringify(look || {}); if (THUMB[key]) return THUMB[key];
+  const su = Dr.partSprURL && Dr.partSprURL(id, look); if (su) return (THUMB[key] = su);
   const p = P(id), sl = p.slot;
   const ship = { hull: sl === 'hull' ? id : 'h_std', bridge: sl === 'bridge' ? id : 'b_cab', bow: sl === 'bow' ? id : 'w_blunt', engine: sl === 'engine' ? id : 'e_ion', cargo: sl === 'cargo' ? id : 'c_small', wpn: sl === 'wpn' ? [id] : [] };
   const W0 = 520, H0 = 300, big = document.createElement('canvas'); big.width = W0; big.height = H0;
@@ -788,7 +790,7 @@ function hexRGB(h) { const n = parseInt(String(h).replace('#', '').slice(0, 6), 
 // ---------------- 船艙內部底圖（查看船內：崗位框框疊在上面）----------------
 // 320×180 像素；船頭朝右。上層：輪機室（左）→ 武器室（中）→ 艦橋（右，大窗）；下層：貨艙
 Dr.cabin = function (ctx, t, look) {
-  const W = 320, H = 180, L = look || D.START_LOOK, trim = L.trim, glow = L.glow;
+  const W = 320, H = 180, L0 = look || D.START_LOOK, L = Object.assign({}, L0, { hull: L0.hull || '#3f5f5c' }), trim = L.trim || '#ff4d5a', glow = L.glow || '#2fe6ff';
   const r = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
   ctx.clearRect(0, 0, W, H);
   r(0, 0, W, H, '#03060a');
@@ -1085,5 +1087,109 @@ Dr.run = function (ctx, W, H, R, S, time, T) {
     if (f.k === 'txt') { if (T) T.c.globalAlpha = Math.max(0, 1 - f.t / (f.life || 1.4)); tx(f.v, sx, sy - 90 * k - f.t * 6, 20, f.c); if (T) T.c.globalAlpha = 1; }
   });
   ctx.textAlign = 'left';
+};
+// ================= 第 14 輪：飛船紙娃娃改用使用者的美術圖（assets/ship/{零件 id}.webp）＋調色 =================
+// 每個零件一張圖；畫的時候依「船身塗裝／各部位顏色」重新上色：
+//   低彩度的鋼板 → 用選的顏色染（保留原本的明暗、鉚釘）；高彩度的小燈 → 霓虹邊線顏色（沒選＝原色）；引擎的火焰 → 引擎光顏色（沒選＝原色）
+//   顏色是空字串＝原色（不染）
+const PART_IMG = {};
+Dr.loadShipParts = function (onload) {
+  Object.keys(D.PARTS).forEach(id => {
+    if (PART_IMG[id]) return;
+    const im = new Image(); im.onload = () => { for (const k in THUMB) delete THUMB[k]; if (onload) onload(); }; im.src = 'assets/ship/' + id + '.webp'; PART_IMG[id] = im;
+  });
+};
+const imgOk = id => { const im = PART_IMG[id]; return im && im.complete && im.naturalWidth > 0; };
+const rgbOf = h => { if (!h) return null; const n = parseInt(String(h).replace('#', '').slice(0, 6), 16); return isNaN(n) ? null : [n >> 16, (n >> 8) & 255, n & 255]; };
+const TINT = {};
+function tinted(id, paint, light, flame) {
+  const key = id + '|' + (paint || '') + '|' + (light || '') + '|' + (flame || '');
+  if (TINT[key]) return TINT[key];
+  const im = PART_IMG[id], w = im.naturalWidth, h = im.naturalHeight, cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  const c = cv.getContext('2d'); c.drawImage(im, 0, 0);
+  const P = rgbOf(paint), Lt = rgbOf(light), Fl = rgbOf(flame), eng = D.PARTS[id].slot === 'engine';
+  if (P || Lt || Fl) {
+    let d; try { d = c.getImageData(0, 0, w, h); } catch (e) { return (TINT[key] = cv); }
+    const px = d.data;
+    for (let i = 0; i < px.length; i += 4) {
+      if (px[i + 3] < 8) continue;
+      const r = px[i], g = px[i + 1], b = px[i + 2], mx = Math.max(r, g, b), mn = Math.min(r, g, b), sat = mx ? (mx - mn) / mx : 0, lum = 0.299 * r + 0.587 * g + 0.114 * b;
+      let T = null, k = 0;
+      if (sat > 0.42 && mx > 70) { T = eng && Fl ? Fl : Lt; k = lum / 110; }   // 小燈／火焰
+      else if (P) { T = P; k = lum / 88; }                                          // 鋼板
+      if (!T) continue;
+      for (let j = 0; j < 3; j++) px[i + j] = Math.min(255, k <= 1 ? T[j] * k : T[j] + (255 - T[j]) * (k - 1) * 0.55);
+    }
+    c.putImageData(d, 0, 0);
+  }
+  return (TINT[key] = cv);
+}
+// 畫一個零件：cx,cy＝中心；hgt＝高度（寬度照圖的比例）
+function partImg(ctx, id, cx, cy, hgt, L, slot) {
+  const PCL = L.pc || {}, paint = slot === 'wpn' ? PCL.wpn || L.hull : PCL[slot] || L.hull;
+  const cv = tinted(id, paint, L.trim, L.glow), w = hgt * cv.width / cv.height;
+  ctx.drawImage(cv, Math.round(cx - w / 2), Math.round(cy - hgt / 2), Math.round(w), Math.round(hgt));
+  return w;
+}
+const partAspect = id => PART_IMG[id].naturalWidth / PART_IMG[id].naturalHeight;
+Dr.shipSprOk = ship => D.SLOTS.every(k => !ship[k] || imgOk(ship[k])) && (ship.wpn || []).every(imgOk);
+Dr.shipSpr = function (ctx, ship, look, t, o) {
+  o = o || {};
+  const L = look || D.START_LOOK, sh = k => !o.only || o.only === k;
+  const HW = 200, hullA = partAspect(ship.hull), HH = HW / hullA, T = -HH / 2, B = HH / 2, F = HW / 2, R = -HW / 2;
+  const sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = true; ctx.save();
+  const fl = (o.flame == null ? 1 : o.flame) * (0.85 + Math.sin(t * 28) * 0.1 + Math.random() * 0.08);
+  // 引擎（艦尾，火焰朝左）＋噴口光暈
+  if (sh('engine') && ship.engine) {
+    const eh = HH * 0.72, ew = eh * partAspect(ship.engine), ex = R + 12 - ew / 2;
+    partImg(ctx, ship.engine, ex, 0, eh, L, 'engine');
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = Math.min(1, 0.25 * fl);
+    const g = ctx.createRadialGradient(ex - ew * 0.25, 0, 2, ex - ew * 0.25, 0, ew * 0.45); const gc = L.glow || '#2fe6ff';
+    g.addColorStop(0, gc); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(ex - ew * 0.75, -eh, ew, eh * 2); ctx.restore();
+  }
+  // 貨倉（吊在船身下方）
+  if (sh('cargo') && ship.cargo) {
+    const ch = HH * 0.78, cw = Math.min(HW * 0.8, ch * partAspect(ship.cargo)), ch2 = cw / partAspect(ship.cargo);
+    partImg(ctx, ship.cargo, -8, B - 6 + ch2 / 2, ch2, L, 'cargo');
+    if (L.decal && D.FAC[L.decal]) drawLogo(ctx, L.decal, Math.round(-8 - ch2 * 0.28), Math.round(B - 6 + ch2 * 0.22), Math.round(ch2 * 0.56), 0.85);
+  }
+  // 主船身
+  if (sh('hull')) {
+    partImg(ctx, ship.hull, 0, 0, HH, L, 'hull');
+    if (L.stripe && L.trim) { ctx.fillStyle = L.trim; ctx.globalAlpha = 0.85; for (let i = 0; i < L.stripe; i++) ctx.fillRect(R + 30, Math.round(HH * 0.12 + i * 4), HW - 70, 1.5); ctx.globalAlpha = 1; }
+  }
+  // 艦首（接在船頭）
+  if (sh('bow') && ship.bow) { const bh = HH * 0.82, bw = bh * partAspect(ship.bow); partImg(ctx, ship.bow, F - 22 + bw / 2, 0, bh, L, 'bow'); }
+  // 甲板：飛彈（後）→ 指揮台（中）→ 主炮（前）；副炮掛在船身側面
+  const wp = (ship.wpn || []).map(id => Object.assign({ id }, P(id)));
+  const mis = wp.filter(w => w.type === 'missile'), mains = wp.filter(w => w.type === 'main'), subs = wp.filter(w => w.type === 'gun');
+  const brH = HH * 0.7, brW = ship.bridge ? brH * partAspect(ship.bridge) : 0, brX = -22;
+  // 一排放不下（會縮太小）就分兩排：後排架高、先畫
+  const deckRow = (list, h0, x0, avail, dir) => {
+    const ws = list.map(w => h0 * partAspect(w.id)), tot = ws.reduce((a, x) => a + x + 3, 0);
+    const rows = tot * 0.7 > avail && list.length > 1 ? [list.slice(Math.ceil(list.length / 2)), list.slice(0, Math.ceil(list.length / 2))] : [list];
+    rows.forEach((row, ri) => {
+      const lift = rows.length > 1 && ri === 0 ? h0 * 0.45 : 0, rw = row.map(w => h0 * partAspect(w.id)), s = Math.min(1, avail / rw.reduce((a, x) => a + x + 3, 0));
+      let x = x0 + (lift ? dir * 6 : 0);
+      row.forEach((w, i) => { const ww = rw[i] * s; x += dir * ww / 2; partImg(ctx, w.id, x, T + 6 - lift - h0 * s / 2, h0 * s, L, 'wpn'); x += dir * (ww / 2 + 3 * s); });
+    });
+  };
+  if (sh('wpn') && mis.length) deckRow(mis, HH * 0.62, brX - brW / 2 - 2, (brX - brW / 2) - (R + 14), -1);   // 飛彈發射架：直立，從指揮台後面往艦尾排
+  if (sh('bridge') && ship.bridge) partImg(ctx, ship.bridge, brX, T + 6 - brH / 2, brH, L, 'bridge');
+  if (sh('wpn') && mains.length) deckRow(mains, HH * 0.58, brX + brW / 2 + 2, F + 6 - (brX + brW / 2), 1);   // 主炮：指揮台前面到船頭
+  if (sh('wpn') && subs.length) {   // 副炮：船身側面，從船頭往後排（太多就縮小）
+    const gh = HH * 0.34, ws = subs.map(w => gh * partAspect(w.id)), gap = 3, avail = HW * 0.85, tot = ws.reduce((a, x) => a + x + gap, 0), s = Math.min(1, avail / tot);
+    let x = F - 20;
+    subs.forEach((w, i) => { const ww = ws[i] * s; x -= ww / 2; partImg(ctx, w.id, x, HH * 0.16, gh * s, L, 'wpn'); x -= ww / 2 + gap * s; });
+  }
+  ctx.restore(); ctx.imageSmoothingEnabled = sm;
+};
+// 零件縮圖：直接用（調過色的）零件圖
+Dr.partSprURL = function (id, look) {
+  if (!imgOk(id)) return null;
+  const L = look || D.START_LOOK, p = P(id), slot = p.slot, cv = tinted(id, slot === 'wpn' ? (L.pc || {}).wpn || L.hull : (L.pc || {})[slot] || L.hull, L.trim, L.glow);
+  const out = document.createElement('canvas'); out.width = 112; out.height = 64; const c = out.getContext('2d'), s = Math.min(104 / cv.width, 58 / cv.height);
+  c.imageSmoothingEnabled = true; c.drawImage(cv, (112 - cv.width * s) / 2, (64 - cv.height * s) / 2, cv.width * s, cv.height * s);
+  return out.toDataURL();
 };
 })();

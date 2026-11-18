@@ -112,11 +112,11 @@ D.PARTS = {
   s_drill: { slot: 'wpn', type: 'missile', n: '天空洞鑽地飛彈', w: 16, range: 1000, cd: 5, dmg: 72, acc: 0.97, cost: 25000, fac: 'rift', rep: 30, d: '本來是拿來炸礦坑的。拿來炸船也很好用。' },
   s_chick: { slot: 'wpn', type: 'missile', n: '炸雞追蹤飛彈', w: 8, range: 850, cd: 3.5, dmg: 34, acc: 0.97, cost: 15000, fac: 'tsmc', rep: 35, d: '用炸雞香味鎖定目標。沒有人逃得過炸雞。' },
 };
-D.WPN_MAX = { main: 4, missile: 3, gun: 4 };
+D.WPN_SLOTS = 11;   // 第 14 輪：不再分主炮／飛彈／副炮的數量，總共 11 格自由配裝（同一款只能裝一個，容量要夠）
 // 第 13 輪：主炮砲彈（球）、副炮子彈（線段）各自的顏色＝零件的 fxc   // 第 6 輪：主炮最多 4 門、飛彈 3 個、副炮 4 門
 D.START_PARTS = ['h_haul', 'h_dart', 'h_old', 'b_cab', 'w_blunt', 'e_ion', 'c_small', 'g_pulse'];
 D.SKIN_COST = p => Math.max(500, Math.round(p.cost * 0.3 / 10) * 10);   // 擷取外觀的費用
-D.START_LOOK = { hull: '#3f5f5c', trim: '#ff4d5a', glow: '#2fe6ff', stripe: 0, decal: '' };
+D.START_LOOK = { hull: '', trim: '', glow: '', stripe: 0, decal: '' };   // 第 14 輪：空字串＝美術圖原色
 D.PAINT = ['#3f5f5c', '#2f4a4f', '#4a5560', '#28304a', '#3a2346', '#5a3a3a', '#2b2b2b', '#6b6f5a', '#c8ccd8', '#4a2a22', '#b8932a', '#6f9ea8', '#7a7f8c', '#c86a9e', '#2a5a8a', '#8a2a2a'];
 D.NEON = ['#ff4d5a', '#2fe6ff', '#ff4fd8', '#ff9a3c', '#ffd23f', '#7cff4f', '#b57bff', '#ffffff'];
 // 船名：預設「{公司}號」
@@ -148,11 +148,13 @@ D.LV_MAX = 50;
 D.LV_NEED = lv => 60 + lv * 40;          // 升到下一級要多少經驗
 D.LV_PTS = 2;                            // 每升一級可以分配的能力點
 D.JOBS = [
-  { id: 'artist', n: '美術設計師', st: { pil: 7, eng: 7, gun: 7, lab: 7 }, d: '什麼都會一點，而且每一樣都比別人多會一點點。' },
-  { id: 'pet', n: '寵物溝通師', st: { pil: 5, eng: 5, gun: 4, lab: 12 }, d: '聽得懂貓狗在說什麼。搬貨的時候特別有耐心。' },
-  { id: 'fund', n: '對沖基金經理人', st: { pil: 12, eng: 5, gun: 4, lab: 5 }, d: '習慣在市場崩盤時急轉彎。開船也一樣。' },
-  { id: 'necro', n: '死靈術師', st: { pil: 5, eng: 4, gun: 12, lab: 5 }, d: '瞄準的時候不會眨眼。也許是因為他已經不太需要眨眼了。' },
-  { id: 'templar', n: '聖堂騎士', st: { pil: 4, eng: 12, gun: 5, lab: 5 }, d: '把引擎當聖物保養，維修手法虔誠又精準。' },
+  // 第 14 輪：能力值全部 12，職業改成影響武器傷害／任務報酬（fx：acc 命中%、wd 各類武器傷害%、reward 任務報酬%）
+  //   id 沿用舊的（pet＝專業遛狗師、templar＝殭屍細胞帶原者），舊存檔照用
+  { id: 'artist', n: '美術設計師', st: { pil: 12, eng: 12, gun: 12, lab: 12 }, fx: { acc: 15 }, b: '命中率 +15%', d: '什麼都會一點，而且瞄得特別準。' },
+  { id: 'fund', n: '對沖基金經理人', st: { pil: 12, eng: 12, gun: 12, lab: 12 }, fx: { wd: { missile: 6 } }, b: '飛彈傷害 +6%', d: '習慣在市場崩盤時精準出手。' },
+  { id: 'necro', n: '死靈術師', st: { pil: 12, eng: 12, gun: 12, lab: 12 }, fx: { wd: { main: 10 } }, b: '主炮傷害 +10%', d: '瞄準的時候不會眨眼。也許是因為他已經不太需要眨眼了。' },
+  { id: 'pet', n: '專業遛狗師', st: { pil: 12, eng: 12, gun: 12, lab: 12 }, fx: { wd: { gun: 20 } }, b: '副炮傷害 +20%', d: '一次牽十隻狗都不會打結，副炮掃射也一樣。' },
+  { id: 'templar', n: '殭屍細胞帶原者', st: { pil: 12, eng: 12, gun: 12, lab: 12 }, fx: { reward: 20 }, b: '任務報酬 +20%', d: '身上帶著殭屍細胞，客戶都多付一點錢請他快走。' },
 ];
 // 紙娃娃：髮型（頭、臉的位置全部固定，頭飾才對得準）
 D.HAIRSTYLES = ['刺蝟短髮', '長直髮', '莫霍克', '寸頭', '鮑伯頭', '側剃旁分', '馬尾', '長捲髮', '長直髮旁分', '忍者綁頭'];   // 第 7 輪刪掉「普通旁分」
@@ -214,7 +216,7 @@ D.PETS = {
   parrot:   { n: '雷射鸚鵡', fx: { st: 'gun' }, d: '全體船員 射擊 +3', inc: 12, fly: 1 },
   hamster:  { n: '倉鼠搬運工', fx: { st: 'lab' }, d: '全體船員 搬運 +3', inc: 10, fly: 0 },
   turtle:   { n: '太空烏龜', fx: { hpP: 5 }, d: '船體 +5%', inc: 14, fly: 0 },
-  jelly:    { n: '發光水母', fx: { eva: 1 }, d: '閃避 +1%', inc: 18, fly: 1 },
+  jelly:    { n: '發光水母', fx: { acc: 5, capP: 3 }, d: '命中 +5%、容量 +3%', inc: 18, fly: 1 },
   fox:      { n: '星狐', fx: { spdP: 5 }, d: '速度 +5%', inc: 16, fly: 0 },
   owl:      { n: '夜視貓頭鷹', fx: { acc: 5 }, d: '命中 +5%', inc: 14, fly: 1 },
   hedgehog: { n: '鋼刺蝟', fx: { armor: 1 }, d: '裝甲 +1', inc: 10, fly: 0 },
@@ -510,7 +512,7 @@ D.PET_SKILLS = [
   { id: 'hp', fx: { hpP: 12 }, d: '船體HP +12%' },
   { id: 'arm', fx: { armor: 3 }, d: '裝甲 +3' },
   { id: 'spd', fx: { spdP: 10 }, d: '速度 +10%' },
-  { id: 'eva', fx: { eva: 2 }, d: '閃避 +2%' },
+  { id: 'eva', fx: { acc: 5, capP: 3 }, d: '命中 +5%、容量 +3%' },   // 第 14 輪：寵物不再加閃避（id 沿用）
   { id: 'acc', fx: { acc: 10 }, d: '命中 +10%' },
   { id: 'dmg', fx: { dmgP: 10 }, d: '攻擊傷害 +10%' },
   { id: 'cap', fx: { capP: 10 }, d: '容量 +10%' },
