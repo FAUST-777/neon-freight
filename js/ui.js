@@ -47,7 +47,7 @@ function placeDockMe() {
   const kk = Math.min(LW / 900, LH / 600) * 1.25 * PX, cx = LW * 0.45 * PX, cy = LH * 0.47 * PX;
   const nav = $('#topnav'), minTop = nav ? nav.getBoundingClientRect().bottom + 6 : 120;
   const w = el.offsetWidth || 260, h = el.offsetHeight || 80;
-  let x = cx - 150 * kk, y = cy - 80 * kk - h;
+  let x = cx - 150 * kk, y = cy - 112 * kk - h;   // 第 28 輪：卡片再往上，不擋無人機
   if (innerHeight > innerWidth) {   // 第 13 輪：手機直式放在飛船正下方（不擋飛船和右上的星球）
     const bot = $('#botnav'), maxB = bot ? bot.getBoundingClientRect().top - 6 : innerHeight - 90;
     x = cx - w / 2; y = Math.min(cy + 140 * kk, maxB - h);   // 第 18 輪：再往下移，不擋開場飛船
@@ -80,7 +80,7 @@ function renderPanel() {
   drawPortraits($('#pbody'));
   if (UI.panel === 'stock') drawSparks();
   if (UI.panel === 'room') drawRoomIcons($('#pbody'));
-  if (UI.panel === 'colony') drawDroneIcons($('#pbody'));
+  if (UI.panel === 'colony' || UI.panel === 'yard') drawDroneIcons($('#pbody'));
 }
 
 // ---------------- 任務 ----------------
@@ -167,13 +167,17 @@ function statsBox(st) {
 }
 const PC_SLOTS = ['hull', 'bridge', 'bow', 'engine', 'cargo', 'wpn'];
 function pYard() {
-  const st = sim.stats(S), tabs = [...D.SLOTS, 'wpn', 'look'];
+  const st = sim.stats(S), tabs = [...D.SLOTS, 'wpn', 'drone', 'look'];   // 第 28 輪：無人機格
   // 第 18 輪：新零件 → 分類按鈕紅點；看了那個分類就清掉（這次打開期間零件旁邊留「NEW」）
   S.nwp = S.nwp || {}; UI.fresh = UI.fresh || {};
   const newSlot = {}; Object.keys(S.nwp).forEach(id => { if (D.PARTS[id]) newSlot[D.PARTS[id].slot] = 1; else delete S.nwp[id]; });
   if (newSlot[UI.tab]) { Object.keys(S.nwp).forEach(id => { if (D.PARTS[id].slot === UI.tab) { UI.fresh[id] = 1; delete S.nwp[id]; } }); save(); }
   let list = '';
-  if (UI.tab === 'look') {
+  if (UI.tab === 'drone') {
+    list = Object.entries(D.DRONES).map(([id, dd]) => { const own = (S.drones || {})[id], on = sim.droneOn(S, id);
+      return `<div class="part ${on ? 'eq' : ''} ${own ? '' : 'lockp'}"><canvas class="pthumb" width="96" height="64" data-dronei="${id}"></canvas><div class="pi"><b>${t(dd.n)}${on ? ` <span class="tag small">${t('裝備中')}</span>` : ''}</b><span class="sxs">${chip('c-fire', t(dd.d))}</span><small class="muted">${t(id === 'atk' ? '飄在飛船左上方' : '飄在飛船右上方')}</small></div>${!own ? `<span class="muted small">🔒 ${t('到「星球殖民」的無人機建造場製作')}</span>` : `<button class="${on ? '' : 'primary'}" data-dronetg="${id}">${on ? t('卸下') : t('裝上')}</button>`}</div>`; }).join('')
+      + `<p class="muted small">${t('無人機不佔武器格和容量，主色跟著「船身塗裝」一起變。')}</p>`;
+  } else if (UI.tab === 'look') {
     const L = S.look, sw = (k, arr) => `<button class="${!L[k] ? 'on' : ''}" data-look="${k}" data-v="">${t('原色')}</button>` + arr.map(c => `<button class="swatch ${L[k] === c ? 'on' : ''}" style="background:${c}" data-look="${k}" data-v="${c}"></button>`).join('');   // 第 14 輪：原色＝美術圖不染
     const lp = S.lookPart || {};
     const skins = D.SLOTS.map(k => { const ids = Object.keys(D.PARTS).filter(id => D.PARTS[id].slot === k && sim.hasSkin(S, id)); return `<div class="row skrow"><span class="skl">${t(D.SLOT_N[k])}</span><button data-lpart="${k}" data-v="" class="${!lp[k] ? 'on' : ''}">${t('跟著裝備')}</button>${ids.map(id => `<button data-lpart="${k}" data-v="${id}" class="${lp[k] === id ? 'on' : ''}">${t(D.PARTS[id].n)}</button>`).join('')}</div>`; }).join('');
@@ -191,7 +195,7 @@ function pYard() {
       + ids.map(id => partRow(id, 'yard')).join('') + `<p class="muted small">${t('更多零件請到「星球碼頭」購買；各陣營的星港賣自家零件，需要足夠的聲望。')}</p>`;
   }
   return `<div class="yard"><div><canvas class="pv" id="shipPv" width="320" height="180"></canvas><div class="card" style="margin-top:10px">${statsBox(st)}</div></div>
-    <div><div class="tabs">${tabs.map(k => `<button data-ytab="${k}" class="${UI.tab === k ? 'on' : ''} ${newSlot[k] && UI.tab !== k ? 'dot' : ''}">${k === 'look' ? '🎨 ' + t('外觀') : t(D.SLOT_N[k])}</button>`).join('')}</div>${list}</div></div>`;
+    <div><div class="tabs">${tabs.map(k => `<button data-ytab="${k}" class="${UI.tab === k ? 'on' : ''} ${newSlot[k] && UI.tab !== k ? 'dot' : ''}">${k === 'look' ? '🎨 ' + t('外觀') : k === 'drone' ? '🛸 ' + t('無人機') : t(D.SLOT_N[k])}</button>`).join('')}</div>${list}</div></div>`;
 }
 function drawPreview(time) {
   const cv = $('#shipPv'); if (!cv) return;
@@ -804,6 +808,7 @@ function onClick(e) {
   if ('replay' in d) { UI.story = { lines: D.PROLOGUE.map(x => t(x, { name: esc(S.name) })), i: 0 }; storyPage(); return; }
   if ('afterrun' in d) { afterRun(); return; }
   if ('advgo' in d) { goAdv(); return; }
+  if (d.dronetg) { const on = sim.droneOn(S, d.dronetg); sim.droneToggle(S, d.dronetg); save(); topbar(); renderPanel(); toast(t(on ? '卸下了 {n}' : '裝上了 {n}', { n: t(D.DRONES[d.dronetg].n) }), on ? '' : 'good'); return; }
   if (d.mkdrone) { if (sim.buildDrone(S, d.mkdrone)) { save(); topbar(); navs(); renderPanel(); toast(t('{n} 完成！已經跟在飛船旁邊了', { n: t(D.DRONES[d.mkdrone].n) }), 'good'); } return; }
   if ('jobs' in d) { jobModal(); return; }
   if (d.chjob) { if (sim.changeJob(S, d.chjob)) { save(); topbar(); toast(t('職業換成「{n}」', { n: t(D.JOBS.find(j => j.id === d.chjob).n) }), 'good'); profile(); } return; }

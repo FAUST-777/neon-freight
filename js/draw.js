@@ -581,10 +581,11 @@ const SPR = {
   b_nautilus: 1, b_angler: 1, b_leviathan: -1, b_isopod: -1, b_squid2: -1, b_lavacrab: 0, b_mantis: -1, e_blockade: 1,
 };
 const SPR_IMG = {};
-const PET_IMG = {}, ARM_IMG = [], DRONE_IMG = {};
+const PET_IMG = {}, ARM_IMG = [], DRONE_IMG = {}, BLD_IMG = {};
 Dr.loadSprites = function () {
   Object.keys(D.PETS).forEach(id => { if (!PET_IMG[id]) PET_IMG[id] = [1, 2, 3].map(n => { const im = new Image(); im.src = 'assets/pet/' + id + '_' + n + '.webp'; return im; }); });   // 第 25 輪：寵物美術圖
   ['atk', 'def'].forEach(id => { if (!DRONE_IMG[id]) DRONE_IMG[id] = [1, 2, 3].map(n => { const im = new Image(); im.src = 'assets/drone/' + id + '_' + n + '.webp'; return im; }); });   // 第 27 輪：無人機
+  ['farm', 'lab', 'factory', 'exch', 'drone', 'vault'].forEach(id => { if (!BLD_IMG[id]) BLD_IMG[id] = [1, 2, 3, 4, 5, 6].map(n => { const im = new Image(); im.src = 'assets/bld/' + id + '_' + n + '.webp'; return im; }); });   // 第 28 輪：殖民地建築動畫
   if (!ARM_IMG.length) for (let n = 1; n <= 6; n++) { const im = new Image(); im.src = 'assets/col/arm_' + n + '.webp'; ARM_IMG.push(im); }      // 第 25 輪：殖民地維修吊臂
   Object.keys(SPR).forEach(k => { if (SPR_IMG[k]) return; SPR_IMG[k] = [1, 2, 3].map(n => { const im = new Image(); im.src = 'assets/enemy/' + k + '_' + n + '.webp'; return im; }); });
 };
@@ -1357,7 +1358,7 @@ function droneTint(im, paint, key) {
     c.putImageData(d, 0, 0); }
   return (DTINT[key] = cv);
 }
-Dr.DRONE_POS = { atk: [-92, -88], def: [92, -88] };   // 相對飛船中心（飛船圖約 280 寬）
+Dr.DRONE_POS = { atk: [-84, -72], def: [84, -72] };   // 相對飛船中心（飛船圖約 280 寬）；第 28 輪：再靠近飛船一點
 Dr.drones = function (ctx, dr, look, t) {
   ['atk', 'def'].forEach((id, n) => {
     if (!dr[id]) return;
@@ -1402,7 +1403,11 @@ function colPad(ctx, S, t) {
 // 建築（底部中心 x,y）
 function bldDraw(ctx, b, x, y, lv, t, sel) {
   ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(x, y, 20, 4, 0, 0, TAU); ctx.fill();
-  if (!b) {   // 空地基
+  const bf = b && BLD_IMG[b], bim = bf && bf[Math.floor(t * 4 + x * 0.37) % 6];   // 第 28 輪：建築動畫（6 格，每棟錯開）
+  if (bim && bim.complete && bim.naturalWidth) {
+    const s = Math.min(44 / bim.naturalWidth, 48 / bim.naturalHeight), w = bim.naturalWidth * s, h = bim.naturalHeight * s, sm = ctx.imageSmoothingEnabled;
+    ctx.imageSmoothingEnabled = true; ctx.drawImage(bim, x - w / 2, y + 2 - h, w, h); ctx.imageSmoothingEnabled = sm;
+  } else if (!b) {   // 空地基
     ctx.fillStyle = '#1a2030'; poly(ctx, [[x - 18, y], [x - 13, y - 7], [x + 13, y - 7], [x + 18, y]]); ctx.fill();
     ctx.strokeStyle = `rgba(47,230,255,${0.35 + 0.25 * Math.sin(t * 2 + x)})`; ctx.lineWidth = 1; ctx.stroke();
     ctx.fillStyle = '#2fe6ff'; ctx.fillRect(x - 3, y - 4, 7, 1); ctx.fillRect(x, y - 7, 1, 7);
@@ -1439,7 +1444,7 @@ function bldDraw(ctx, b, x, y, lv, t, sel) {
     ctx.fillStyle = '#111'; ctx.fillRect(x - 19, y - 3, 38, 3); ctx.fillStyle = '#ff9a3c'; for (let i = 0; i < 6; i++) ctx.fillRect(x - 19 + ((i * 7 + t * 12) % 38), y - 2, 3, 1);
   }
   if (b === 'farm' && lv) for (let i = 0; i < lv; i++) { ctx.fillStyle = '#ffd23f'; ctx.fillRect(x - 10 + i * 4, y + 3, 3, 2); }
-  if (sel) { ctx.strokeStyle = Math.floor(t * 4) % 2 ? '#ffffff' : '#2fe6ff'; ctx.lineWidth = 1; ctx.strokeRect(x - 22, y - 46, 44, 52); }
+  if (sel) { ctx.strokeStyle = Math.floor(t * 4) % 2 ? '#ffffff' : '#2fe6ff'; ctx.lineWidth = 1; ctx.strokeRect(x - 24, y - 50, 48, 56); }
 }
 Dr.lotHit = (x, y, n) => { for (let i = 0; i < n; i++) { const [lx, ly] = Dr.LOTS[i]; if (Math.abs(x - lx) < 23 && y > ly - 46 && y < ly + 6) return i; } return -1; };
 Dr.colony = function (ctx, A, S, t, sel) {

@@ -1065,4 +1065,12 @@ G.I18N.en = {
 "防禦無人機": "Defense Drone",
 "飛彈射程 +200、主炮射程 +50、副炮射程 +50，另外多一門「7.7mm 脈衝機砲」（不佔武器格和容量）": "Missile range +200, main gun range +50, secondary gun range +50, plus an extra 7.7mm Pulse Gun (uses no weapon slot or capacity)",
 "飛彈射速 +36%": "Missile fire rate +36%",
+"到「星球殖民」的無人機建造場製作": "Build it at the Drone Factory in your Colony",
+"卸下了 {n}": "Removed {n}",
+"無人機": "Drones",
+"無人機不佔武器格和容量，主色跟著「船身塗裝」一起變。": "Drones use no weapon slot or capacity; their main color follows your hull paint.",
+"裝上了 {n}": "Equipped {n}",
+"裝備中": "Equipped",
+"飄在飛船右上方": "Flies at the ship's upper right",
+"飄在飛船左上方": "Flies at the ship's upper left",
 };
