@@ -38,7 +38,7 @@ function topbar() {
     <div class="mstat"><span class="c-hp">🛡${t('船體HP')} <b>${Math.ceil(S.hp)}/${st.hp}</b></span><span class="c-spd">⚡${t('速度')} <b>${st.speed}</b></span><span class="c-cap ${st.free < 0 ? 'bad' : ''}">📦${t('可裝貨')} <b>${st.free}${st.cold ? '❄' : ''}</b></span><span class="c-arm">🧱${t('裝甲')} <b>${st.armor}</b></span><span class="c-fire">🎯${t('火力')} <b>${st.fire}</b></span></div></div>`;
   drawPortraits($('#dockme')); placeDockMe(); navs();
   $('#brand').innerHTML = t('星際貨運') + (G.settings.lang === 'en' ? '' : '<small>STAR FREIGHT</small>');
-  $('#res').innerHTML = `<span class="lv">⭐ <b>Lv.${S.lv}</b></span><span>💰 <b>${fmt(S.cr)}</b></span><span>📍 ${t(here.n)}</span>`;
+  $('#res').innerHTML = `<span>💰 <b>${fmt(S.cr)}</b></span><span>📍 ${t(here.n)}</span>`;
   const h = $('.top').offsetHeight; if (h) document.documentElement.style.setProperty('--toph', h + 'px');
 }
 // 第 10 輪：頭像卡片放在主畫面飛船的左上方（跟著畫面大小算位置）
@@ -919,7 +919,7 @@ function dragEnd(e, cancel) {
 }
 document.addEventListener('pointerup', e => dragEnd(e));
 document.addEventListener('pointercancel', e => dragEnd(e, true));
-document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'nameInput') submitName(); if (e.key === 'Escape' && UI.panel && $('#modal').hidden) closePanel(); });
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'nameInput' && !e.isComposing && e.keyCode !== 229) submitName(); /* 第 24 輪：注音／中文輸入法選字按 Enter 不算送出 */ if (e.key === 'Escape' && UI.panel && $('#modal').hidden) closePanel(); });
 
 // ---------------- 主迴圈 ----------------
 const cv = $('#cv'), ctx = cv.getContext('2d'), cvt = $('#cvt'), tctx = cvt.getContext('2d');
