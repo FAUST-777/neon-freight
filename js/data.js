@@ -8,6 +8,7 @@ D.SECRET_CODE = '7777777';      // 神秘模式：星幣 +999,999、聲望全部
 D.SECRET_CR = 999999;
 D.START = { cr: 3000, station: 'k77' };
 D.REPAIR_PER_HP = 3;            // 每點船體修理費
+D.FREE_REPAIR_CD = 300;         // 第 18 輪：星幣不足時的免費維修冷卻（秒）
 D.FUEL_PER_DIST = 4;            // 每單位距離的跳躍燃料費
 D.REP_MIN = -100; D.REP_MAX = 100;
 D.REP_BAN = -30;                // 聲望低於這個，該陣營不給任務
@@ -92,7 +93,7 @@ D.PARTS = {
   // 貨倉
   c_small: { slot: 'cargo', n: '小貨艙', v: 0, w: 6, cap: 20, cost: 0, d: '大概塞得下二十噸貨。' },
   c_std:   { slot: 'cargo', n: '標準貨櫃艙', v: 1, w: 10, cap: 40, cost: 3800, d: '兩排標準貨櫃。' },
-  c_cold:  { slot: 'cargo', n: '冷凍生醫艙', v: 2, w: 10, cap: 45, cold: 1, cost: 7500, fac: 'bio', rep: 15, d: '零下 80 度的冷凍艙，生醫貨物不會壞。' },
+  c_cold:  { slot: 'cargo', n: '冷凍生醫艙', v: 2, w: 10, cap: 45, cold: 1, cost: 7500, d: '零下 80 度的冷凍艙，生醫貨物不會壞。' },
   c_kitchen:{ slot: 'cargo', n: '中央廚房貨艙', v: 2, w: 12, cap: 55, cold: 1, cost: 12000, fac: 'tsmc', rep: 20, d: '自帶冷凍和油炸設備，送到的時候炸雞還是熱的。' },
   c_mega:  { slot: 'cargo', n: '天空洞巨型礦艙', v: 3, w: 22, cap: 95, cost: 19000, fac: 'rift', rep: 30, d: '可以裝下一整座小山。' },
   // 武器：副炮
@@ -114,7 +115,7 @@ D.PARTS = {
 };
 D.WPN_SLOTS = 11;   // 第 14 輪：不再分主炮／飛彈／副炮的數量，總共 11 格自由配裝（同一款只能裝一個，容量要夠）
 // 第 13 輪：主炮砲彈（球）、副炮子彈（線段）各自的顏色＝零件的 fxc   // 第 6 輪：主炮最多 4 門、飛彈 3 個、副炮 4 門
-D.START_PARTS = ['h_haul', 'h_dart', 'h_old', 'b_cab', 'w_blunt', 'e_ion', 'c_small', 'g_pulse'];
+D.START_PARTS = ['h_haul', 'h_dart', 'h_old', 'b_cab', 'w_blunt', 'e_ion', 'c_small', 'g_pulse', 'm_rail', 's_swarm'];   // 第 18 輪：開場送最基本的主炮＋飛彈
 D.SKIN_COST = p => Math.max(500, Math.round(p.cost * 0.3 / 10) * 10);   // 擷取外觀的費用
 D.START_LOOK = { hull: '', trim: '', glow: '', stripe: 0, decal: '' };   // 第 14 輪：空字串＝美術圖原色
 D.PAINT = ['#3f5f5c', '#2f4a4f', '#4a5560', '#28304a', '#3a2346', '#5a3a3a', '#2b2b2b', '#6b6f5a', '#c8ccd8', '#4a2a22', '#b8932a', '#6f9ea8', '#7a7f8c', '#c86a9e', '#2a5a8a', '#8a2a2a'];
@@ -159,7 +160,7 @@ D.JOBS = [
 // 紙娃娃：髮型（頭、臉的位置全部固定，頭飾才對得準）
 D.HAIRSTYLES = ['刺蝟短髮', '長直髮', '莫霍克', '寸頭', '鮑伯頭', '側剃旁分', '馬尾', '長捲髮', '長直髮旁分', '忍者綁頭'];   // 第 7 輪刪掉「普通旁分」
 D.GENDER_N = { m: '男', f: '女' };
-// 頭飾（當地商圈賣；fac＝只在該陣營星港賣）
+// 頭飾（星球碼頭賣；fac＝只在該陣營星港賣）
 D.HW = {
   shades:  { n: '霓虹墨鏡', cost: 900 },
   phones:  { n: '電競耳機', cost: 1200 },

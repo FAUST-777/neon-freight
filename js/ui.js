@@ -28,7 +28,7 @@ const repTxt = (f, n) => `<span style="color:${D.FAC[f].c}">${fn(f)} ${n > 0 ? '
 
 // ---------------- 上方列、按鈕 ----------------
 const NAV_TOP = [['missions', '📦', '任務'], ['yard', '🛠️', '改造飛船'], ['perk', '✨', '飛船優化'], ['crew', '👥', '查看船內'], ['map', '🌌', '星際地圖']];
-const NAV_BOT = [['room', '🐾', '艦長室'], ['market', '🏪', '當地商圈'], ['bar', '🍸', '星際酒吧'], ['stock', '📈', '星際交易所'], ['fleet', '🚀', '運輸艦隊']];
+const NAV_BOT = [['room', '🐾', '艦長室'], ['market', '🏪', '星球碼頭'], ['bar', '🍸', '星際酒吧'], ['stock', '📈', '星際交易所'], ['fleet', '🚀', '運輸艦隊']];
 function topbar() {
   const st = sim.stats(S), here = D.ST[S.station], need = D.LV_NEED(S.lv);
   // 第 9 輪：左上主角頭像＋等級＋經驗條＋名字，旁邊列任務會用到的船數值
@@ -49,18 +49,23 @@ function placeDockMe() {
   let x = cx - 150 * kk, y = cy - 80 * kk - h;
   if (innerHeight > innerWidth) {   // 第 13 輪：手機直式放在飛船正下方（不擋飛船和右上的星球）
     const bot = $('#botnav'), maxB = bot ? bot.getBoundingClientRect().top - 6 : innerHeight - 90;
-    x = cx - w / 2; y = Math.min(cy + 72 * kk, maxB - h);
+    x = cx - w / 2; y = Math.min(cy + 140 * kk, maxB - h);   // 第 18 輪：再往下移，不擋開場飛船
   }
   x = Math.max(8, Math.min(innerWidth - w - 8, x)); y = Math.max(minTop, y);
   el.style.left = Math.round(x) + 'px'; el.style.top = Math.round(y) + 'px';
 }
+// 第 18 輪：船體 HP 低於 80% → 星球碼頭、修船按鈕亮紅點
+const needRepair = () => S.hp < sim.stats(S).hp * 0.8;
 function navs() {
-  const b = ([id, ic, n]) => `<button data-nav="${id}" class="${UI.panel === id ? 'on' : ''} ${id === 'missions' && !S.stats.runs ? 'blink' : ''} ${(id === 'missions' && (sim.storyMission(S) || sim.bossMissions(S).length)) || (S.nw && S.nw[id]) ? 'dot' : ''}"><span class="ic">${ic}</span>${t(n)}</button>`;
+  const lowHp = needRepair();
+  const b = ([id, ic, n]) => `<button data-nav="${id}" class="${UI.panel === id ? 'on' : ''} ${id === 'missions' && !S.stats.runs ? 'blink' : ''} ${(id === 'missions' && (sim.storyMission(S) || sim.bossMissions(S).length)) || (S.nw && S.nw[id]) || (id === 'market' && lowHp) ? 'dot' : ''}"><span class="ic">${ic}</span>${t(n)}</button>`;
   $('#topnav').innerHTML = NAV_TOP.map(b).join('');
   $('#botnav').innerHTML = NAV_BOT.map(b).join('');
 }
 function openPanel(id) {
   if (S.nw && S.nw[id]) { S.nw[id] = 0; save(); }   // 第 12 輪：打開就清掉紅點
+  if (id === 'market') UI.mfilt = 'all';   // 第 18 輪：配件篩選每次進來都重置
+  if (id === 'yard') UI.fresh = {};
   UI.panel = id; $('#panel').hidden = false; renderPanel(); navs();
 }
 function closePanel() { UI.panel = null; $('#panel').hidden = true; navs(); }
@@ -91,17 +96,28 @@ function missionCard(m) {
     <h3><span class="mtitle">${t(m.title || m.cargo)}</span>${m.tag ? `<span class="tag ${special ? 'warn' : ''}">${m.story != null ? '★ ' : m.fboss ? '👑 ' : ''}${t(m.tag)}</span>` : ''}${m.cold ? `<span class="tag" style="color:#4dd2ff">❄ ${t('冷凍')}</span>` : ''}<span class="sp"></span><span class="money">💰 ${fmt(reward)}</span></h3>
     <div class="msub">${whoTag(m.fac, m.org)}</div>
     ${B ? `<div class="row small"><span>👑 ${t(B.n)}</span><span>⏱ ${t('限時 {n} 秒', { n: B.time })}</span><span class="warn">${t(D.BOSS_KIND_N[B.kind])}</span>${req ? `<span class="warn">⚠ ${req}</span>` : ''}</div>`
-      : `<div class="row small"><span>📦 ${t(m.cargo)}・${t('佔容量 {n}', { n: m.wt })}</span><span>➜ ${destN(m)}（${t('距離')} ${m.dist}）</span><span>${t('難度')}：${t(D.DIFF_N[m.diff])}</span>${req ? `<span class="warn">⚠ ${req}</span>` : ''}</div>`}
+      : `<div class="row small"><span>📦 ${t(m.cargo)}・${t('需容量 {n}', { n: m.wt })}</span><span>➜ ${destN(m)}（${t('距離')} ${m.dist}）</span><span>${t('難度')}：${t(D.DIFF_N[m.diff])}</span>${req ? `<span class="warn">⚠ ${req}</span>` : ''}</div>`}
     ${prize.length ? `<div class="row small prize">🎁 ${t('獎勵')}：${prize.join('　')}</div>` : ''}
     <div class="row small" style="margin-top:4px">${stageIcons(m)}<span class="sp"></span>${reps}</div>
     <div class="row" style="margin-top:6px"><span class="reasons">${bad.map(esc).join('・')}</span><span class="sp"></span><button class="primary" data-go="${m.id}" ${bad.length ? 'disabled' : ''}>${t('出發')} ▶</button></div></div>`;
+}
+// 第 18 輪：修船按鈕（金額加 $、錢不夠提示、沒錢可免費維修，CD 300 秒）
+const freeLeft = () => Math.max(0, Math.ceil(((S.freeRepAt || 0) - Date.now()) / 1000));
+function repairUI(short) {
+  const st = sim.stats(S), cost = sim.repairCost(S), dot = needRepair() ? 'dot' : '';
+  if (cost <= 0) return `<button class="repbtn" disabled>✔ ${t('船體完好')}</button>`;
+  if (S.cr >= cost) return `<button class="repbtn ${dot}" data-repair>🔧 ${t(short ? '修理' : '全部修好')} <b class="repcost">-$${fmt(cost)}</b></button>`;
+  const left = freeLeft();
+  const lack = `<span class="bad small repnote">💸 ${t('星幣不足！修好要 {a}，你只有 {b}', { a: '$' + fmt(cost), b: '$' + fmt(S.cr) })}</span>`;
+  if (!left) return `${lack}<button class="primary repbtn ${dot}" data-freerep>🆓 ${t('免費維修')}</button>`;
+  return `${lack}<span class="warn small repnote">⏳ ${t('請等待 {n} 秒後免費維修', { n: `<b data-freet>${left}</b>` })}</span>${S.cr > 0 ? `<button class="repbtn" data-repair>🔧 ${t('先修一部分')} <b class="repcost">-$${fmt(S.cr)}</b></button>` : ''}`;
 }
 function pMissions() {
   sim.refreshMissions(S);
   const st = sim.stats(S), sm = sim.storyMission(S);
   const left = Math.max(0, Math.ceil(D.MISSION_REFRESH - S.missionsT));
   return `<div class="row small" style="margin-bottom:8px"><span class="c-hp">🛡 ${t('船體HP')} ${Math.ceil(S.hp)}/${st.hp}</span><span class="c-spd">⚡ ${t('速度')} ${st.speed}</span><span class="c-cap">📦 ${t('可用容量')} ${st.free}/${st.total}</span><span class="c-fire">🎯 ${t('火力')} ${st.fire}</span><span class="sp"></span>
-    ${S.hp < st.hp ? `<button data-repair>🔧 ${t('修理')}（${fmt(sim.repairCost(S))}）</button>` : ''}<span class="muted" id="mRef">${t('{n} 秒後刷新', { n: left })}</span></div>
+    ${sim.repairCost(S) > 0 ? repairUI(true) : ''}<span class="muted" id="mRef">${t('{n} 秒後刷新', { n: left })}</span></div>
     ${sm ? missionCard(sm) : ''}${sim.bossMissions(S).map(missionCard).join('')}${S.missions.map(missionCard).join('') || `<p class="muted">${t('目前沒有任務。')}</p>`}
     <p class="muted small">${t('完成任務會讓委託陣營聲望上升，但它的對手陣營聲望會下降。聲望太低（{n} 以下）的陣營不會給你任務。', { n: D.REP_BAN })}</p>`;
 }
@@ -134,7 +150,7 @@ function partRow(id, mode) {
     btn = own ? (eq || D.START_PARTS.includes(id) ? `<span class="muted small">${t('已擁有')}</span>` : `<button data-sell="${id}">${t('賣出')} ${fmt(p.cost / 2)}</button>`)
       : lock ? `<span class="bad small">🔒 ${t('需要聲望 {n}', { n: p.rep })}</span>` : `<button class="primary" data-buy="${id}" ${S.cr < p.cost ? 'disabled' : ''}>💰 ${fmt(p.cost)}</button>`;
   }
-  return `<div class="part ${eq ? 'eq' : ''} ${p.gift ? 'giftp' : ''}"><img class="pthumb" src="${Dr.partURL(id, S.look)}" alt=""><div class="pi"><b>${fac ? D.logoSVG(p.fac, 16) + ' ' : ''}${t(p.n)}</b>${p.type ? ` <span class="tag small">${t(D.WTYPE_N[p.type])}</span>` : ''}${p.gift ? ` <span class="tag small warn">${t('獎勵')}</span>` : ''}<div class="sxs">${STAT_LINE(p)}${eq ? '' : partDelta(id)}</div><small>${t(p.d)}</small></div>${btn}</div>`;
+  return `<div class="part ${eq ? 'eq' : ''} ${p.gift ? 'giftp' : ''}"><img class="pthumb" src="${Dr.partURL(id, S.look)}" alt=""><div class="pi"><b>${fac ? D.logoSVG(p.fac, 16) + ' ' : ''}${t(p.n)}</b>${p.type ? ` <span class="tag small">${t(D.WTYPE_N[p.type])}</span>` : ''}${p.gift ? ` <span class="tag small warn">${t('獎勵')}</span>` : ''}${mode === 'yard' && UI.fresh && UI.fresh[id] ? ' <span class="tag small newt">NEW</span>' : ''}<div class="sxs">${STAT_LINE(p)}${eq ? '' : partDelta(id)}</div><small>${t(p.d)}</small></div>${btn}</div>`;
 }
 function statsBox(st) {
   const over = st.free < 0;
@@ -150,6 +166,10 @@ function statsBox(st) {
 const PC_SLOTS = ['hull', 'bridge', 'bow', 'engine', 'cargo', 'wpn'];
 function pYard() {
   const st = sim.stats(S), tabs = [...D.SLOTS, 'wpn', 'look'];
+  // 第 18 輪：新零件 → 分類按鈕紅點；看了那個分類就清掉（這次打開期間零件旁邊留「NEW」）
+  S.nwp = S.nwp || {}; UI.fresh = UI.fresh || {};
+  const newSlot = {}; Object.keys(S.nwp).forEach(id => { if (D.PARTS[id]) newSlot[D.PARTS[id].slot] = 1; else delete S.nwp[id]; });
+  if (newSlot[UI.tab]) { Object.keys(S.nwp).forEach(id => { if (D.PARTS[id].slot === UI.tab) { UI.fresh[id] = 1; delete S.nwp[id]; } }); save(); }
   let list = '';
   if (UI.tab === 'look') {
     const L = S.look, sw = (k, arr) => `<button class="${!L[k] ? 'on' : ''}" data-look="${k}" data-v="">${t('原色')}</button>` + arr.map(c => `<button class="swatch ${L[k] === c ? 'on' : ''}" style="background:${c}" data-look="${k}" data-v="${c}"></button>`).join('');   // 第 14 輪：原色＝美術圖不染
@@ -166,10 +186,10 @@ function pYard() {
     const ids = Object.keys(D.PARTS).filter(id => S.own[id] && D.PARTS[id].slot === UI.tab).sort(byDps);   // 第 15 輪：武器照 DPS 由弱到強
     const wc = ty => S.ship.wpn.filter(x => (D.PARTS[x] || {}).type === ty).length;
     list = (UI.tab === 'wpn' ? `<div class="row wcnt"><span class="tag">${t('武器')} ${S.ship.wpn.length}/${D.WPN_SLOTS}</span>${['main', 'missile', 'gun'].map(ty => `<span class="tag">${t(D.WTYPE_N[ty])} ${wc(ty)}</span>`).join('')}<span class="sp"></span><button data-wpnoff ${S.ship.wpn.length ? '' : 'disabled'}>${t('卸下全部武器')}</button></div><p class="muted small">${t('武器總共 11 格，主炮／飛彈／副炮自由搭配；同一款只能裝一個，容量要夠。飛彈＝射程遠、射速慢、命中超高；主炮＝射程中、射速中、命中高；副炮＝射速快、命中中低、傷害低（還能打碎隕石）。')}</p>` : '')
-      + ids.map(id => partRow(id, 'yard')).join('') + `<p class="muted small">${t('更多零件請到「當地商圈」購買；各陣營的星港賣自家零件，需要足夠的聲望。')}</p>`;
+      + ids.map(id => partRow(id, 'yard')).join('') + `<p class="muted small">${t('更多零件請到「星球碼頭」購買；各陣營的星港賣自家零件，需要足夠的聲望。')}</p>`;
   }
   return `<div class="yard"><div><canvas class="pv" id="shipPv" width="320" height="180"></canvas><div class="card" style="margin-top:10px">${statsBox(st)}</div></div>
-    <div><div class="tabs">${tabs.map(k => `<button data-ytab="${k}" class="${UI.tab === k ? 'on' : ''}">${k === 'look' ? '🎨 ' + t('外觀') : t(D.SLOT_N[k])}</button>`).join('')}</div>${list}</div></div>`;
+    <div><div class="tabs">${tabs.map(k => `<button data-ytab="${k}" class="${UI.tab === k ? 'on' : ''} ${newSlot[k] && UI.tab !== k ? 'dot' : ''}">${k === 'look' ? '🎨 ' + t('外觀') : t(D.SLOT_N[k])}</button>`).join('')}</div>${list}</div></div>`;
 }
 function drawPreview(time) {
   const cv = $('#shipPv'); if (!cv) return;
@@ -236,7 +256,7 @@ function crewInfo(id) {
   const tr = D.TRAITS[c.trait] || D.TRAITS[0], sp = D.SPECIES.find(s => s.id === c.sp), own = Object.keys(D.HW).filter(k => S.hwOwn[k]);
   modal(`<div class="prof"><div class="pbig">${pt(c, 64)}</div><div><h2>${esc(cname(c))}${c.hero ? ' ★' : ''}</h2><p class="muted">${t(sp ? sp.n : '')}・${t(tr.n)}・${t(D.ROLE_N[c.role] || '待命')}</p>
     <div class="st5">${D.STATS.map(k => `<span>${t(D.STAT_N[k])}<em>${c.st[k]}</em></span>`).join('')}</div><p class="muted small">${t('薪水 {n}／趟', { n: c.wage })}</p></div></div>
-    <div class="sgroup"><div class="slabel">🎩 ${t('頭飾')}</div><div class="wrow"><button data-chw="${c.id}" data-v="" class="${!c.look.hw ? 'on' : ''}">${t('無')}</button>${own.map(k => `<button data-chw="${c.id}" data-v="${k}" class="${c.look.hw === k ? 'on' : ''}">${t(D.HW[k].n)}</button>`).join('') || `<span class="muted small">${t('到「當地商圈」的頭飾店買頭飾')}</span>`}</div></div>
+    <div class="sgroup"><div class="slabel">🎩 ${t('頭飾')}</div><div class="wrow"><button data-chw="${c.id}" data-v="" class="${!c.look.hw ? 'on' : ''}">${t('無')}</button>${own.map(k => `<button data-chw="${c.id}" data-v="${k}" class="${c.look.hw === k ? 'on' : ''}">${t(D.HW[k].n)}</button>`).join('') || `<span class="muted small">${t('到「星球碼頭」的頭飾店買頭飾')}</span>`}</div></div>
     <div class="brow"><button data-talk="${c.id}">💬 ${t('聊天')}</button><button class="danger" data-fire="${c.id}">${t('解雇')}</button><button class="primary" data-close>${t('關閉')}</button></div>`);
 }
 function talk(id) {
@@ -269,18 +289,21 @@ function travel(id) {
   S.cr -= cost; UI.warp = { t: 0, to: id }; closePanel(); save(); topbar();
 }
 
-// ---------------- 當地商圈 ----------------
+// ---------------- 星球碼頭 ----------------
 function pMarket() {
   const st = D.ST[S.station], f = st.fac, spot = D.SPOTS[S.station];
   const ids = Object.keys(D.PARTS).filter(id => !D.PARTS[id].gift && (!D.PARTS[id].fac || D.PARTS[id].fac === f)).filter(id => D.PARTS[id].cost > 0 || S.own[id]);
   const stS = sim.stats(S);
   const spotDone = S.spots[S.station];
-  return `<div class="card"><h3>🔧 ${t('船塢維修')}</h3><div class="row"><span class="c-hp">${t('船體HP')} ${Math.ceil(S.hp)}/${stS.hp}</span><span class="sp"></span><button data-repair ${S.hp >= stS.hp ? 'disabled' : ''}>${t('全部修好')}（${fmt(sim.repairCost(S))}）</button></div></div>
+  const fl = UI.mfilt || 'all', fOk = id => (fl === 'all' ? true : fl === 'new' ? !S.own[id] : D.PARTS[id].slot === fl);
+  const filt = `<div class="tabs mfilt">${[['all', '全部'], ['new', '全部未購入'], ...D.SLOTS.map(k => [k, D.SLOT_N[k]]), ['wpn', '武器']].map(([k, n]) => `<button data-mfilt="${k}" class="small ${fl === k ? 'on' : ''}">${t(n)}</button>`).join('')}</div>`;
+  const facIds = ids.filter(id => D.PARTS[id].fac && fOk(id)).sort(byDps), genIds = ids.filter(id => !D.PARTS[id].fac && fOk(id)).sort(byDps);
+  return `<div class="card"><h3>🔧 ${t('船塢維修')}</h3><div class="row"><span class="c-hp">${t('船體HP')} <b>${Math.ceil(S.hp)}/${stS.hp}</b>（${Math.floor(S.hp / stS.hp * 100)}%）</span>${sim.repairCost(S) > 0 ? `<span class="small muted">${t('修理費')} <b class="repcost">$${fmt(sim.repairCost(S))}</b>・${t('你有')} <b class="money">$${fmt(S.cr)}</b></span>` : ''}<span class="sp"></span>${repairUI()}</div></div>
     <div class="card story"><h3>📍 ${t('特殊地點')}：${t(st.spot)}</h3><div class="row"><span class="muted small">${spotDone ? t('你已經來過這裡了。') : t('好像有什麼事情會發生……')}</span><span class="sp"></span><button data-spot>${t('前往')}</button></div></div>
     <div class="tabs">${[['parts', '🔩 ' + t('船配件')], ['hw', '🎩 ' + t('頭飾')]].map(([k, n]) => `<button data-mtab="${k}" class="${(UI.mtab || 'parts') === k ? 'on' : ''}">${n}</button>`).join('')}</div>
-    ${(UI.mtab || 'parts') === 'hw' ? hwShop(f) : `<div class="card"><h3>${f ? D.logoSVG(f, 24) + ' ' + t('{n} 專賣零件', { n: fn(f) }) + `<span class="tag">${t('你的聲望')} ${S.rep[f]}</span>` : t('自由港雜貨（通用零件）')}</h3>
-      ${ids.filter(id => D.PARTS[id].fac).sort(byDps).map(id => partRow(id, 'shop')).join('')}
-      <div class="seat">▸ ${t('通用零件')}</div>${ids.filter(id => !D.PARTS[id].fac).sort(byDps).map(id => partRow(id, 'shop')).join('')}</div>`}`;
+    ${(UI.mtab || 'parts') === 'hw' ? hwShop(f) : `${filt}<div class="card"><h3>${f ? D.logoSVG(f, 24) + ' ' + t('{n} 專賣零件', { n: fn(f) }) + `<span class="tag">${t('你的聲望')} ${S.rep[f]}</span>` : t('自由港雜貨（通用零件）')}</h3>
+      ${facIds.map(id => partRow(id, 'shop')).join('')}
+      <div class="seat">▸ ${t('通用零件')}</div>${genIds.map(id => partRow(id, 'shop')).join('')}${facIds.length + genIds.length ? '' : `<p class="muted small">${t('這個分類沒有零件。')}</p>`}</div>`}`;
 }
 function hwShop(f) {
   const ids = Object.keys(D.HW).filter(k => !D.HW[k].fac || D.HW[k].fac === f || S.hwOwn[k]);
@@ -506,10 +529,26 @@ function profile() {
   const me = S.crew[0], need = D.LV_NEED(S.lv), job = D.JOBS.find(j => j.id === me.job);
   modal(`<div class="prof"><div class="pbig">${pt(me, 64)}</div><div><h2>${esc(S.name)}</h2><p class="muted">${job ? t(job.n) + `（${t(job.b)}）` : ''}・${t('{n}星際運輸 老闆', { n: esc(S.name) })}</p>
     <div class="lvrow"><b>Lv.${S.lv}</b><div class="bar" style="flex:1"><i style="width:${S.lv >= D.LV_MAX ? 100 : S.xp / need * 100}%"></i></div><span class="small">${S.lv >= D.LV_MAX ? 'MAX' : `${S.xp}/${need}`}</span></div>
-    <div class="stalloc">${D.STATS.map(k => `<div><span>${t(D.STAT_N[k])}</span><b>${me.st[k]}</b>${S.pts ? `<button data-addpt="${k}">＋</button>` : ''}</div>`).join('')}</div>
-    <p class="${S.pts ? 'warn' : 'muted'} small">${S.pts ? t('還有 {n} 點能力點可以分配', { n: S.pts }) : t('完成任務、擊破敵人可以拿經驗，升級會得到能力點。')}</p></div></div>
+    <div class="stalloc">${D.STATS.map(k => `<div class="${UI.stinfo === k ? 'on' : ''}"><button class="stn" data-stinfo="${k}">${t(D.STAT_N[k])} ⓘ</button><b>${me.st[k]}</b>${S.pts ? `<button data-addpt="${k}">＋</button>` : ''}</div>`).join('')}</div>
+    <p class="${S.pts ? 'warn' : 'muted'} small">${S.pts ? t('還有 {n} 點能力點可以分配', { n: S.pts }) : t('完成任務、擊破敵人可以拿經驗，升級會得到能力點。')}　${t('點能力名稱可以看它對飛船的效果。')}</p>${UI.stinfo ? statInfo(UI.stinfo) : ''}</div></div>
     <p class="muted small">${t('你目前的崗位：{r}', { r: t(D.ROLE_N[me.role] || '待命') })}　${t('完成任務 {n} 趟', { n: S.done })}</p>
     <div class="brow"><button data-editlook>🎨 ${t('修改外觀')}</button><a class="donate" href="${D.DONATE_URL}" target="_blank" rel="noopener noreferrer">💖 ${t('抖內作者')}</a><button class="primary" data-close>${t('關閉')}</button></div>${otherGames()}`);
+}
+// 第 18 輪：點能力值 → 說明這項能力（照你目前的崗位）讓飛船哪些性能提升、每 +1 點多多少、目前總共加了多少
+const ST_FX = [['speed', 'c-spd', '⚡', '速度', 1, ''], ['eva', 'c-eva', '💨', '閃避', 2, '%'], ['total', 'c-cap', '📦', '容量', 1, ''], ['accB', 'c-acc', '◎', '命中', 2, '%', 100], ['rateB', 'c-fire', '🔥', '射速', 2, '%', 100], ['fire', 'c-fire', '🎯', '火力', 1, ''], ['repair', 'c-hp', '🔧', '航行維修', 3, '/s']];
+function statInfo(k) {
+  const me = S.crew[0], withSt = v => sim.stats(Object.assign({}, S, { crew: S.crew.map(c => (c === me ? Object.assign({}, c, { st: Object.assign({}, c.st, { [k]: v }) }) : c)) }));
+  const cur = sim.stats(S), zero = withSt(0), plus = withSt(me.st[k] + 10);
+  const num = (x, dg) => { const r = Math.round(x * 10 ** dg) / 10 ** dg; return (r > 0 ? '+' : '') + r; };
+  const rows = ST_FX.map(([key, c, ic, n, dg, u, mul]) => {
+    const m = mul || 1, per = (plus[key] - cur[key]) * m / 10, tot = (cur[key] - zero[key]) * m;
+    if (Math.abs(per) < 1e-6 && Math.abs(tot) < 1e-6) return '';
+    return `<div class="sirow"><span class="${c}">${ic} ${t(n)}</span><span>${t('每 +1 點')} <b class="good">${num(per, dg)}${u}</b></span><span>${t('目前共加了')} <b class="good">${num(tot, dg)}${u}</b></span></div>`;
+  }).filter(Boolean);
+  const role = me.role && me.role !== 'none' ? t(D.ROLE_N[me.role]) : '';
+  return `<div class="card stinfo"><h3>${t(D.STAT_N[k])} ${me.st[k]}<span class="muted small">${role ? t('（你現在是{r}）', { r: role }) : ''}</span><span class="sp"></span><button class="small" data-stinfo="">✕</button></h3>
+    ${rows.length ? rows.join('') : `<p class="muted small">${role ? t('以你目前的崗位，這項能力不會影響飛船。換到其他崗位（查看船內）就會有效果。') : t('你現在待命中，能力值不會影響飛船。到「查看船內」把自己排到崗位上才有效果。')}</p>`}
+    <p class="muted small">${t('效果會照你站的崗位改變：艦長四項能力都有小幅加成；當領航長看駕駛、輪機長看工程、武器長看射擊、貨運隊員看搬運，加成比較大。')}</p></div>`;
 }
 // 紙娃娃：mode 'new'＝開場（選職業）、'edit'＝之後修改外觀（可以戴頭飾）
 function creator(mode, done) {
@@ -527,7 +566,7 @@ function creator(mode, done) {
       <div class="crow"><span>${t('膚色')}</span>${sw('skin', D.SKIN.slice(0, 5))}</div>
       <div class="crow"><span>${t('眼睛')}</span>${sw('eye', D.NEON)}</div>
       <div class="crow"><span>${t('外套光')}</span>${sw('out', D.NEON)}</div>
-      ${mode === 'edit' ? `<div class="crow"><span>${t('頭飾')}</span>${opt('hw', [''].concat(own), v => (v ? t(D.HW[v].n) : t('無')))}${own.length ? '' : `<span class="muted small">${t('到「當地商圈」的頭飾店買')}</span>`}</div>` : ''}
+      ${mode === 'edit' ? `<div class="crow"><span>${t('頭飾')}</span>${opt('hw', [''].concat(own), v => (v ? t(D.HW[v].n) : t('無')))}${own.length ? '' : `<span class="muted small">${t('到「星球碼頭」的頭飾店買')}</span>`}</div>` : ''}
     </div></div>
     ${mode === 'new' ? `<div class="slabel">${t('職業（能力值都是 12，職業影響武器傷害／任務報酬）')}</div><div class="jobs">${D.JOBS.map(j => `<button class="job ${d.job === j.id ? 'on' : ''}" data-job="${j.id}"><b>${t(j.n)}</b><small class="good">${t(j.b)}</small><small>${D.STATS.map(k => `${t(D.STAT_N[k])}${j.st[k]}`).join(' ')}</small><small class="muted">${t(j.d)}</small></button>`).join('')}</div>` : ''}
     <div class="brow">${mode === 'edit' ? `<button data-cancelc>${t('取消')}</button>` : ''}<button class="primary" data-cok>${mode === 'new' ? t('就是我了！') : t('儲存')}</button></div>`, mode === 'new');
@@ -627,7 +666,8 @@ function onClick(e) {
   const b = e.target.closest('button'); if (!b || b.disabled) return;
   const d = b.dataset;
   if (b.id === 'btnSet') { settingsModal(); return; }
-  if ('profile' in d) { profile(); return; }
+  if ('profile' in d) { UI.stinfo = ''; profile(); return; }
+  if ('stinfo' in d) { UI.stinfo = UI.stinfo === d.stinfo ? '' : d.stinfo; const sc = $('#modalBody') ? $('#modalBody').scrollTop : 0; profile(); if ($('#modalBody')) $('#modalBody').scrollTop = sc; return; }
   if (d.addpt) { if (S.pts > 0) { S.pts--; S.crew[0].st[d.addpt]++; save(); topbar(); profile(); } return; }
   if ('editlook' in d) { UI.cdraft = null; creator('edit'); return; }
   if (d.cl) { const L = UI.cdraft.look; L[d.cl] = d.cl === 'hs' ? +d.v : d.v; creator(UI.cdraft.mode); return; }
@@ -665,7 +705,7 @@ function onClick(e) {
   if ('secret' in d) {
     const code = (($('#secretCode') || {}).value || '').trim();
     if (code === D.SECRET_HERO) { Object.keys(D.HEROES).forEach(id => sim.hero(S, id)); save(); topbar(); renderPanel(); toast(t('神秘力量湧現：全部特殊船員加入了！'), 'good'); closeModal(); return; }
-    if (code === D.SECRET_PART) { Object.keys(D.PARTS).forEach(id => { S.own[id] = 1; }); Object.keys(D.HW).forEach(k => { S.hwOwn[k] = 1; }); S.nw.yard = 1; save(); topbar(); renderPanel(); toast(t('神秘力量湧現：拿到全部飛船零件、武器和頭飾！'), 'good'); closeModal(); return; }
+    if (code === D.SECRET_PART) { Object.keys(D.PARTS).forEach(id => { if (!S.own[id]) sim.newPart(S, id); S.own[id] = 1; }); Object.keys(D.HW).forEach(k => { S.hwOwn[k] = 1; }); S.nw.yard = 1; save(); topbar(); renderPanel(); toast(t('神秘力量湧現：拿到全部飛船零件、武器和頭飾！'), 'good'); closeModal(); return; }
     if (code === D.SECRET_ROOM) { S.nw.room = 1; Object.keys(D.PETS).forEach(k => { S.room.pets[k] = 1; if (S.room.on.length < D.PET_ON && !S.room.on.includes(k)) S.room.on.push(k); }); save(); topbar(); renderPanel(); toast(t('神秘力量湧現：艦長室拿到全部寵物！'), 'good'); closeModal(); return; }
     if (code === D.SECRET_CODE) { S.cr += D.SECRET_CR; D.FACTIONS.forEach(f => sim.addRep(S, f.id, 30)); save(); topbar(); renderPanel(); toast(t('神秘力量湧現：星幣 +{n}、所有陣營聲望 +30！', { n: fmt(D.SECRET_CR) }), 'good'); closeModal(); }
     else toast(t('密碼不對…'), 'bad');
@@ -676,7 +716,19 @@ function onClick(e) {
     else { hardArm = Date.now(); b.classList.add('arm'); b.textContent = t('再按一次確認（3 秒內）'); }
     return;
   }
-  if ('repair' in d) { const c = Math.min(S.cr, sim.repairCost(S)); const hp = sim.stats(S).hp; if (c <= 0) return; S.cr -= c; S.hp = Math.min(hp, S.hp + c / D.REPAIR_PER_HP); save(); topbar(); renderPanel(); toast(t('修理完成'), 'good'); return; }
+  if ('repair' in d) {   // 第 18 輪：沒錢不再「按了沒反應」，改成提示；扣多少錢寫清楚
+    const need = sim.repairCost(S), c = Math.min(S.cr, need), hp = sim.stats(S).hp;
+    if (need <= 0) { toast(t('船體完好，不用修理'), 'good'); renderPanel(); return; }
+    if (c <= 0) { toast(freeLeft() ? t('星幣不足！請等待 {n} 秒後免費維修', { n: freeLeft() }) : t('星幣不足！可以使用免費維修'), 'bad'); renderPanel(); return; }
+    S.cr -= c; S.hp = c >= need ? hp : Math.min(hp, S.hp + c / D.REPAIR_PER_HP); save(); topbar(); renderPanel();
+    toast(c >= need ? t('修理完成，花費 {n}', { n: '$' + fmt(c) }) : t('修了一部分，花費 {n}（星幣不夠全部修好）', { n: '$' + fmt(c) }), c >= need ? 'good' : 'bad'); return;
+  }
+  if ('freerep' in d) {
+    if (freeLeft()) { toast(t('請等待 {n} 秒後免費維修', { n: freeLeft() }), 'bad'); return; }
+    S.hp = sim.stats(S).hp; S.freeRepAt = Date.now() + D.FREE_REPAIR_CD * 1000; save(); topbar(); renderPanel();
+    toast(t('免費維修完成！下次免費維修要等 {n} 秒', { n: D.FREE_REPAIR_CD }), 'good'); return;
+  }
+  if (d.mfilt) { UI.mfilt = d.mfilt; renderPanel(); return; }
   if (d.go) { startRun(d.go); return; }
   if (d.speed) { UI.speed = +d.speed; document.querySelectorAll('[data-speed]').forEach(x => x.classList.toggle('on', x === b)); return; }
   // 改造
@@ -697,7 +749,7 @@ function onClick(e) {
   if (d.petoff) { S.room.on = S.room.on.filter(x => x !== d.petoff); delete petPos[d.petoff]; save(); topbar(); renderPanel(); return; }
   if (d.look) { S.look[d.look] = d.look === 'stripe' ? +d.v : d.v; save(); renderPanel(); return; }
   // 商圈
-  if (d.buy) { const p = D.PARTS[d.buy]; if (S.cr < p.cost || S.own[d.buy]) return; S.cr -= p.cost; S.own[d.buy] = 1; S.nw.yard = 1; save(); topbar(); renderPanel(); toast(t('買下了 {n}！到「改造飛船」裝上', { n: t(p.n) }), 'good'); return; }
+  if (d.buy) { const p = D.PARTS[d.buy]; if (S.cr < p.cost || S.own[d.buy]) return; S.cr -= p.cost; S.own[d.buy] = 1; sim.newPart(S, d.buy); save(); topbar(); renderPanel(); toast(t('買下了 {n}！到「改造飛船」裝上', { n: t(p.n) }), 'good'); return; }
   if (d.sell) { const p = D.PARTS[d.sell]; if (!S.own[d.sell]) return; delete S.own[d.sell]; S.cr += Math.floor(p.cost / 2); save(); topbar(); renderPanel(); return; }
   if ('spot' in d) { doSpot(); return; }
   // 船員
@@ -799,6 +851,7 @@ function frame(now) {
     S.missionsT += 1; S.barT += 1;
     if (S.missionsT >= D.MISSION_REFRESH && !R) { sim.refreshMissions(S, true); if (UI.panel === 'missions') renderPanel(); }
     if (S.barT >= D.BAR_REFRESH) { S.bar = []; S.barT = 0; if (UI.panel === 'bar') renderPanel(); }
+    const ft = $('[data-freet]'); if (ft) { const l = freeLeft(); if (l) ft.textContent = l; else renderPanel(); }   // 第 18 輪：免費維修倒數
     const mr = $('#mRef'); if (mr) mr.textContent = t('{n} 秒後刷新', { n: Math.max(0, Math.ceil(D.MISSION_REFRESH - S.missionsT)) });
   }
   stockT += dt; if (stockT >= D.STOCK_TICK) { stockT = 0; sim.stockTick(S); if (UI.panel === 'stock') renderPanel(); }
@@ -826,5 +879,6 @@ function init() {
   requestAnimationFrame(frame);
 }
 UI.noSave = v => { noSave = v; };
+UI.state = () => S;   // 測試用（無頭瀏覽器驗證）
 init();
 })();

@@ -14,13 +14,13 @@ G.SAVE_KEY = 'neon-freight-save-v1';
 sim.newGame = function () {
   const S = {
     v: 1, name: '', cr: D.START.cr, station: D.START.station, hp: 0, nextId: 1,
-    own: {}, ship: { hull: 'h_old', bridge: 'b_cab', bow: 'w_blunt', engine: 'e_ion', cargo: 'c_small', wpn: ['g_pulse'] },
+    own: {}, ship: { hull: 'h_old', bridge: 'b_cab', bow: 'w_blunt', engine: 'e_ion', cargo: 'c_small', wpn: ['g_pulse', 'm_rail', 's_swarm'] },   // 第 18 輪：開場多送最基本的主炮、飛彈
     look: Object.assign({}, D.START_LOOK), crew: [], rep: {}, stk: {}, stkCost: {}, price: {}, hist: {},
     fleet: {}, fleetAcc: 0, done: 0, story: 0, newsSeen: 0, choice: null, spots: {}, heroes: {},
     missions: [], missionsAt: '', missionsT: 0, bar: [], barAt: '', barT: 0,
     stats: { runs: 0, wins: 0, fails: 0, earned: 0, kills: 0 }, last: Date.now(),
     lv: 1, xp: 0, pts: 0, created: 0, skins: {}, lookPart: {}, hwOwn: {}, hairV: 7,
-    perks: {}, room: { pets: {}, on: [], skin: 'cyber', cp: {} }, facDone: {}, fbDone: {}, nw: {},   // nw：紅點提示（crew 新船員／yard 新裝備／room 新寵物）
+    perks: {}, room: { pets: {}, on: [], skin: 'cyber', cp: {} }, facDone: {}, fbDone: {}, nw: {}, nwp: {}, freeRepAt: 0,   // nw：紅點提示（crew 新船員／yard 新裝備／room 新寵物）
   };
   D.START_PARTS.forEach(id => { S.own[id] = 1; });
   D.FACTIONS.forEach(f => { S.rep[f.id] = 0; S.stk[f.id] = 0; S.stkCost[f.id] = 0; S.price[f.id] = D.STOCK0[f.id]; S.hist[f.id] = [D.STOCK0[f.id]]; });
@@ -75,6 +75,8 @@ sim.migrate = function (S, oldHair, pre11) {
   sim.syncHeroes(S);   // 第 8 輪：特殊船員能力照艦長等級重算（珊瑚改成搬運專長）
   if (oldHair) { const fix = c => { const L = c.look; if (!L) return; if (L.hs === 8) L.hs = 5; else if (L.hs === 9) L.hs = 8; else if (L.hs === 10) L.hs = 9; }; S.crew.forEach(fix); (S.bar || []).forEach(fix); S.hairV = 7; }
 };
+// 第 18 輪：新拿到的零件（改造飛船的分類按鈕亮紅點，看過那個分類就清掉）
+sim.newPart = (S, id) => { S.nwp = S.nwp || {}; S.nwp[id] = 1; S.nw.yard = 1; };
 sim.save = function (S) { try { localStorage.setItem(G.SAVE_KEY, JSON.stringify(S)); } catch (e) { /* 無痕模式 */ } };
 
 // ---------------- 船員 ----------------
@@ -449,7 +451,7 @@ sim.finish = function (S, R) {
       S.fbDone[m.fboss] = 1; S.done++;
       out.rep[m.fac] = sim.addRep(S, m.fac, 15);
       sim.bump(S, m.fac, 0.08);
-      if (fb.part && !S.own[fb.part]) { S.own[fb.part] = 1; out.part = fb.part; S.nw.yard = 1; }
+      if (fb.part && !S.own[fb.part]) { S.own[fb.part] = 1; out.part = fb.part; sim.newPart(S, fb.part); }
       out.fboss = m.fboss; out.petPick = 1;
     } else if (m.story == null) {
       S.done++; S.facDone[m.fac] = (S.facDone[m.fac] || 0) + 1;
@@ -462,7 +464,7 @@ sim.finish = function (S, R) {
       if (m.fac) out.rep[m.fac] = sim.addRep(S, m.fac, 10);
       Object.entries(sm.fx.stock || {}).forEach(([f, p]) => sim.bump(S, f, p));
       Object.entries(sm.fx.rep || {}).forEach(([f, n]) => { out.rep[f] = (out.rep[f] || 0) + sim.addRep(S, f, n); });
-      const wid = D.STORY_WPN[m.story]; if (wid && !S.own[wid]) { S.own[wid] = 1; out.wpn = wid; S.nw.yard = 1; }   // 第 11 輪：主線獎勵武器
+      const wid = D.STORY_WPN[m.story]; if (wid && !S.own[wid]) { S.own[wid] = 1; out.wpn = wid; sim.newPart(S, wid); }   // 第 11 輪：主線獎勵武器
       if (sm.hero && sim.hero(S, sm.hero)) out.hero = sm.hero;                                        // 劇情船員直接加入
     }
     S.missions = S.missions.filter(x => x.id !== m.id);

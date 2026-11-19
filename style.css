@@ -345,3 +345,18 @@ img.logo { vertical-align: middle; flex: none; }
 .avatar.ptblink { animation: ptBlink 0.9s steps(2) infinite; }
 @keyframes ptBlink { 0% { outline: 3px solid var(--yellow); box-shadow: 0 0 12px var(--yellow); } 50% { outline: 3px solid transparent; box-shadow: none; } }
 .avatar.ptblink .ptdot { width: 10px; height: 10px; }
+
+/* 第 18 輪：修船、配件篩選、新零件、能力值說明 */
+.tabs button, button.repbtn { position: relative; }
+.repcost { color: #ff6b6b; font-size: 1.1em; margin-left: 4px; }
+button.repbtn { font-weight: 700; }
+.repnote { margin: 0 6px; }
+.repnote b { color: var(--yellow); }
+.tabs.mfilt { grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: 4px; }
+.tabs.mfilt button { padding: 6px 4px; font-size: 13px; }
+.tag.newt { color: #ff4d5a; animation: blinkGo 0.8s steps(2) infinite; }
+.stalloc button.stn { flex: 1; text-align: left; background: none; border: none; box-shadow: none; clip-path: none; padding: 0; font-size: inherit; color: inherit; cursor: pointer; }
+.stalloc div.on { border-color: var(--cyan); }
+.stinfo { margin-top: 8px; }
+.stinfo h3 { display: flex; align-items: center; gap: 6px; }
+.sirow { display: grid; grid-template-columns: 1.1fr 1fr 1.2fr; gap: 6px; font-size: 13px; padding: 2px 0; border-bottom: 1px dashed var(--line); }
