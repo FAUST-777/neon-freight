@@ -64,7 +64,12 @@ function nozzle(ctx, x, y, s, col, glow) {
   slab(ctx, [[x, y - 4 * s], [x - 11 * s, y - 7 * s], [x - 11 * s, y + 7 * s], [x, y + 4 * s]], shade(col, -0.2), 0, { lw: 1.8 });
   ctx.fillStyle = glow; ctx.fillRect(x - 11.5 * s, y - 5 * s, 2, 10 * s);
 }
+// 第 27 輪：飛船＋無人機（無人機只在完整飛船上畫，單一零件縮圖不畫）
 Dr.ship = function (ctx, ship, look, t, o) {
+  shipBody(ctx, ship, look, t, o);
+  if (ship.drones && !(o && o.only)) Dr.drones(ctx, ship.drones, look, t);
+};
+function shipBody(ctx, ship, look, t, o) {
   if (Dr.shipSprOk && Dr.shipSprOk(ship)) { Dr.shipSpr(ctx, ship, look, t, o); return; }   // 第 14 輪：有美術圖就用美術圖
   o = o || {};
   const L = look || D.START_LOOK, hp = P(ship.hull), SP = SPINE[hp.v || 0];
@@ -276,7 +281,7 @@ Dr.ship = function (ctx, ship, look, t, o) {
   // 副炮：掛在船身側面的小砲座（從船頭往後排）
   if (sh('wpn')) subs.forEach((w, i) => sponson(ctx, w, F - 30 - i * 24, ym - 1, t, trim, glow, wcol));
   ctx.restore();
-};
+}
 function sponson(ctx, w, x, y, t, trim, glow, col) {
   ctx.save(); ctx.translate(x, y);
   const n = w.id === 'g_fab' ? 3 : w.id === 'g_laser' ? 2 : 1;
@@ -576,9 +581,10 @@ const SPR = {
   b_nautilus: 1, b_angler: 1, b_leviathan: -1, b_isopod: -1, b_squid2: -1, b_lavacrab: 0, b_mantis: -1, e_blockade: 1,
 };
 const SPR_IMG = {};
-const PET_IMG = {}, ARM_IMG = [];
+const PET_IMG = {}, ARM_IMG = [], DRONE_IMG = {};
 Dr.loadSprites = function () {
   Object.keys(D.PETS).forEach(id => { if (!PET_IMG[id]) PET_IMG[id] = [1, 2, 3].map(n => { const im = new Image(); im.src = 'assets/pet/' + id + '_' + n + '.webp'; return im; }); });   // 第 25 輪：寵物美術圖
+  ['atk', 'def'].forEach(id => { if (!DRONE_IMG[id]) DRONE_IMG[id] = [1, 2, 3].map(n => { const im = new Image(); im.src = 'assets/drone/' + id + '_' + n + '.webp'; return im; }); });   // 第 27 輪：無人機
   if (!ARM_IMG.length) for (let n = 1; n <= 6; n++) { const im = new Image(); im.src = 'assets/col/arm_' + n + '.webp'; ARM_IMG.push(im); }      // 第 25 輪：殖民地維修吊臂
   Object.keys(SPR).forEach(k => { if (SPR_IMG[k]) return; SPR_IMG[k] = [1, 2, 3].map(n => { const im = new Image(); im.src = 'assets/enemy/' + k + '_' + n + '.webp'; return im; }); });
 };
@@ -1063,7 +1069,7 @@ Dr.run = function (ctx, W, H, R, S, time, T) {
     let a, b;
     if (s.en) { a = EP(s.from); b = shipPt(s.from); }
     else if (s.rock) { a = shipPt(1); b = [RX(s.to), sy + s.ty * k]; }
-    else { a = shipPt(s.to); b = EP(s.to); }
+    else { a = shipPt(s.to); b = EP(s.to); if ((R.st.wpns[s.wi] || {}).drone) a = [a[0] - 40 * k, a[1] - 40 * k]; }   // 第 27 輪：無人機的副炮從左上方射出
     if (s.kind === 'missile' && !s.en) {   // 飛彈：從後甲板垂直升空，再斜斜往下俯衝打目標
       const w0 = R.st.wpns[s.wi] || {}, wid = w0.as || w0.id, L = [sx - 95 * 0.66 * k, shipY - 30 * 0.66 * k], A = [L[0] + 6 * k, Math.max(6, L[1] - 70 * k)];
       const at = q => { if (q < 0.3) { const u = q / 0.3, e = 1 - (1 - u) * (1 - u); return [L[0] + (A[0] - L[0]) * e, L[1] + (A[1] - L[1]) * e]; } const v = (q - 0.3) / 0.7, e = v * v * 0.6 + v * 0.4; return [A[0] + (b[0] - A[0]) * e, A[1] + (b[1] - A[1]) * e]; };
@@ -1318,20 +1324,53 @@ function colGround(ctx, W, H, HZ, gd, t) {
     else if (gd === 'crystal') { if (r() < 0.12) { const h = 2 + Math.round(k * 6); ctx.fillStyle = C[3]; poly(ctx, [[x, y], [x + 1.5, y - h], [x + 3, y]]); ctx.fill(); } else { ctx.fillStyle = C[2]; ctx.fillRect(Math.round(x), Math.round(y), 2, 1); } }
   }
 }
+const WXR = (() => { const r = mulberry(20251120), o = []; for (let i = 0; i < 100; i++) o.push([r(), r(), r(), r()]); return o; })();
 function colWeather(ctx, W, H, wx, t) {
   if (wx === 'clear') return;
   if (wx === 'dust') { ctx.fillStyle = 'rgba(200,120,60,.18)'; ctx.fillRect(0, 0, W, H); }
   const N = wx === 'meteor' ? 4 : wx === 'dust' ? 70 : 90;
   for (let i = 0; i < N; i++) {
-    const a = (i * 97.13) % 1, b = (i * 57.71) % 1;
-    if (wx === 'rain' || wx === 'acid') { const sp = 220, y = ((b * H + t * sp) % (H + 20)) - 10, x = ((a * W + t * sp * 0.25 - y * 0.25) % W + W) % W;
-      ctx.fillStyle = wx === 'acid' ? 'rgba(140,255,80,.6)' : 'rgba(160,200,255,.55)'; ctx.fillRect(Math.round(x), Math.round(y), 1, 4); }
-    else if (wx === 'snow') { const y = ((b * H + t * 18 * (0.6 + a)) % (H + 4)) - 2, x = ((a * W + Math.sin(t + i) * 6) % W + W) % W; ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.fillRect(Math.round(x), Math.round(y), a < 0.3 ? 2 : 1, a < 0.3 ? 2 : 1); }
+    const [a, b, c, e] = WXR[i];   // 第 27 輪：每一滴／每一片都用真正的亂數（原本 i×97.13 取小數會排成整齊的斜線）
+    if (wx === 'rain' || wx === 'acid') { const sp = 190 + c * 90, y = ((b * (H + 20) + t * sp) % (H + 20)) - 10, x = ((a * W + t * sp * 0.25 - y * 0.25) % W + W) % W;
+      ctx.fillStyle = wx === 'acid' ? 'rgba(140,255,80,.6)' : `rgba(160,200,255,${0.35 + e * 0.3})`; ctx.fillRect(Math.round(x), Math.round(y), 1, 3 + Math.round(c * 3)); }
+    else if (wx === 'snow') { const y = ((b * (H + 4) + t * (10 + c * 16)) % (H + 4)) - 2, x = ((a * W + Math.sin(t * (0.6 + e) + i) * (3 + c * 6)) % W + W) % W; ctx.fillStyle = 'rgba(255,255,255,.9)'; const s = e < 0.3 ? 2 : 1; ctx.fillRect(Math.round(x), Math.round(y), s, s); }
     else if (wx === 'dust') { const x = ((a * W + t * 60 * (0.5 + b)) % W), y = b * H; ctx.fillStyle = 'rgba(230,160,90,.5)'; ctx.fillRect(Math.round(x), Math.round(y), 2, 1); }
     else if (wx === 'meteor') { const ph = (t * 0.35 + a) % 1; if (ph < 0.25) { const k = ph / 0.25, x0 = 40 + a * 260, x = x0 - k * 80, y = 4 + b * 30 + k * 40;
       const g = ctx.createLinearGradient(x, y, x + 18, y - 9); g.addColorStop(0, 'rgba(255,240,200,1)'); g.addColorStop(1, 'rgba(255,140,60,0)'); ctx.strokeStyle = g; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 18, y - 9); ctx.stroke(); } }
   }
 }
+// ---------------- 第 27 輪：無人機（攻擊型在左上、防禦型在右上，寬度約飛船的 15%）----------------
+// 主色（灰色鋼板）跟著船身塗裝；燈、火焰（高彩度）和骷髏（很亮的部分）保持原色
+const DTINT = {};
+function droneTint(im, paint, key) {
+  if (DTINT[key]) return DTINT[key];
+  const w = im.naturalWidth, h = im.naturalHeight, cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  const c = cv.getContext('2d'); c.drawImage(im, 0, 0); const P = rgbOf(paint);
+  if (P) { let d; try { d = c.getImageData(0, 0, w, h); } catch (e) { return (DTINT[key] = cv); }
+    const px = d.data;
+    for (let i = 0; i < px.length; i += 4) {
+      if (px[i + 3] < 8) continue;
+      const r = px[i], g = px[i + 1], b = px[i + 2], mx = Math.max(r, g, b), mn = Math.min(r, g, b), sat = mx ? (mx - mn) / mx : 0, lum = 0.299 * r + 0.587 * g + 0.114 * b;
+      if ((sat > 0.42 && mx > 70) || lum > 185) continue;
+      const k = lum / 88; for (let j = 0; j < 3; j++) px[i + j] = Math.min(255, k <= 1 ? P[j] * k : P[j] + (255 - P[j]) * (k - 1) * 0.55);
+    }
+    c.putImageData(d, 0, 0); }
+  return (DTINT[key] = cv);
+}
+Dr.DRONE_POS = { atk: [-92, -88], def: [92, -88] };   // 相對飛船中心（飛船圖約 280 寬）
+Dr.drones = function (ctx, dr, look, t) {
+  ['atk', 'def'].forEach((id, n) => {
+    if (!dr[id]) return;
+    const fr = DRONE_IMG[id], fi = Math.floor(t * 8 + n) % 3, im = fr && fr[fi], [x, y] = Dr.DRONE_POS[id], bob = Math.sin(t * 2.2 + n * 1.7) * 4;
+    if (im && im.complete && im.naturalWidth) {
+      const paint = (look || {}).hull || '', cv = droneTint(im, paint, id + fi + '|' + paint), w = 42, h = w * cv.height / cv.width, sm = ctx.imageSmoothingEnabled;
+      ctx.imageSmoothingEnabled = true; ctx.drawImage(cv, x - w / 2, y + bob - h / 2, w, h); ctx.imageSmoothingEnabled = sm;
+    } else {   // 圖還沒載好：簡單的方塊無人機
+      ctx.fillStyle = (look || {}).hull || '#4a5160'; ctx.fillRect(x - 14, y + bob - 6, 28, 12); ctx.fillStyle = '#2fe6ff'; ctx.fillRect(x - 18, y + bob - 2, 4, 4);
+      ctx.fillStyle = id === 'atk' ? '#ff3b5c' : '#f4f0e8'; ctx.fillRect(x + 8, y + bob - 3, 5, 6);
+    }
+  });
+};
 // 中間的改造區：平台＋兩支機器吊臂＋飛船
 function colPad(ctx, S, t) {
   const cx = 160, cy = 132;

@@ -20,7 +20,7 @@ sim.newGame = function () {
     missions: [], missionsAt: '', missionsT: 0, bar: [], barAt: '', barT: 0,
     stats: { runs: 0, wins: 0, fails: 0, earned: 0, kills: 0 }, last: Date.now(),
     lv: 1, xp: 0, pts: 0, created: 0, skins: {}, lookPart: {}, hwOwn: {}, hairV: 7,
-    perks: {}, room: { pets: {}, on: [], skin: 'cyber', cp: {} }, col: { ast: [], cur: 0, bag: {}, bp: {}, rs: null }, facDone: {}, fbDone: {}, nw: {}, nwp: {}, freeRepAt: 0,   // nw：紅點提示（crew 新船員／yard 新裝備／room 新寵物）
+    perks: {}, room: { pets: {}, on: [], skin: 'cyber', cp: {} }, col: { ast: [], cur: 0, bag: {}, bp: {}, rs: null }, facDone: {}, fbDone: {}, nw: {}, nwp: {}, freeRepAt: 0, drones: {},   // nw：紅點提示（crew 新船員／yard 新裝備／room 新寵物）
   };
   D.START_PARTS.forEach(id => { S.own[id] = 1; });
   D.FACTIONS.forEach(f => { S.rep[f.id] = 0; S.stk[f.id] = 0; S.stkCost[f.id] = 0; S.price[f.id] = D.STOCK0[f.id]; S.hist[f.id] = [D.STOCK0[f.id]]; });
@@ -80,6 +80,10 @@ sim.migrate = function (S, oldHair, pre11) {
     keep.id = A0.id; keep.lots = lots; S.col.ast = [keep]; S.col.cur = 0;
     if (n) { S.cr += n; S.astRefund = n; }
   }
+  // 第 27 輪：自動農莊只能一座。多的農莊：存著的星幣直接收成，建造費＋升級費退還（留等級最高的那座）
+  if (!S.drones) S.drones = {};
+  { const fs = []; S.col.ast.forEach(A => A.lots.forEach((L, i) => { if (L && L.b === 'farm') fs.push([A, i, L]); }));
+    if (fs.length > 1) { fs.sort((a, b) => b[2].lv - a[2].lv); let n = 0; fs.slice(1).forEach(([A, i, L]) => { n += sim.farmAmt(L) + D.BLD.farm.cost; for (let l = 1; l < L.lv; l++) n += D.FARM_UP(l); A.lots[i] = null; }); S.cr += n; S.farmRefund = n; } }
   // 第 21 輪：星際交易所改成殖民地建築。還沒蓋交易所的舊存檔，手上的股票照現價賣掉換星幣
   if (!S.r21) { if (!sim.hasBld(S, 'exch')) { let n = 0; D.FACTIONS.forEach(f => { if (S.stk[f.id] > 0) n += sim.sellStock(S, f.id, S.stk[f.id]); }); if (n) S.stkRefund = n; } S.r21 = 1; }
   if (!S.room.on) S.room.on = Object.keys(S.room.pets).slice(0, D.PET_ON);
@@ -146,6 +150,7 @@ sim.petFx = S => { const seen = {}, out = []; S.room.on.forEach(id => { const p 
 sim.bonus = function (S) {
   const b = { st: {} }, add = fx => Object.entries(fx).forEach(([k, v]) => { if (k === 'st') b.st[v] = (b.st[v] || 0) + (fx.stN || D.PET_ST); else if (k !== 'stN') b[k] = (b[k] || 0) + v; });
   D.PERKS.forEach(p => { if (S.perks[p.id]) add(p.fx); });
+  Object.keys(S.drones || {}).forEach(id => { if (S.drones[id] && D.DRONES[id]) add(D.DRONES[id].fx); });   // 第 27 輪：無人機
   sim.petFx(S).forEach(x => { if (x.on) add(sim.pet(S, x.id).fx); });
   return b;
 };
@@ -166,7 +171,8 @@ sim.stats = function (S) {
   const speed = Math.round((40 + (eng.thrust || 0)) * (hull.spd || 1) * (1 + v(nav, 'pil') * 0.015 + v(cap, 'pil') * 0.004 + bv('spdP') / 100));
   const accB = (br.acc || 0) / 100 + v(wp, 'gun') * 0.012 + v(cap, 'gun') * 0.003 + bv('acc') / 100 + (job.acc || 0) / 100, rateB = v(wp, 'gun') * 0.01 + v(cap, 'gun') * 0.002 + bv('rate') / 100;
   const wpns = S.ship.wpn.map(id => Object.assign({ id }, D.PARTS[id]));
-  wpns.forEach(w => { if (w.type === 'main') w.range += bv('mainRange'); w.rate = w.type === 'missile' ? bv('misRate') / 100 : 0; });   // 第 25 輪：天使海馬（主炮射程）、星辰貓頭鷹（飛彈射速）
+  if (S.drones && S.drones.atk) wpns.push(Object.assign({ id: D.DRONES.atk.gun, drone: 1 }, D.PARTS[D.DRONES.atk.gun]));   // 第 27 輪：攻擊無人機多一門最弱的副炮
+  wpns.forEach(w => { w.range += w.type === 'main' ? bv('mainRange') + bv('rngMain') : w.type === 'missile' ? bv('rngMis') : bv('rngGun'); w.rate = w.type === 'missile' ? (bv('misRate') + (job.mrate || 0)) / 100 : 0; });   // 第 25 輪寵物、第 27 輪無人機射程、對沖基金飛彈射速   // 第 25 輪：天使海馬（主炮射程）、星辰貓頭鷹（飛彈射速）
   wpns.forEach(w => { w.jobDmg = (wd[w.type] || 0) / 100; });
   const fire = wpns.reduce((a, w) => a + w.dmg * (1 + w.jobDmg) / (w.cd / (1 + rateB + w.rate)) * Math.min(0.98, w.acc + accB), 0);
   return {
@@ -174,12 +180,12 @@ sim.stats = function (S) {
     eva: Math.min(25, 2 + sum('eva') + v(nav, 'pil') * 0.3 + v(cap, 'pil') * 0.06 + bv('eva')),   // 第 12 輪：閃避再降（基礎 3→2、領航長 ×0.45→×0.3、上限 40→25）
     accB, rateB, repair: v(en, 'eng') * 0.06 + v(cap, 'eng') * 0.015 + bv('repair'), cold: !!cg.cold,
     rock: Math.min(80, sum('rock') + bv('rock')), fire: Math.round(fire * (1 + bv('dmgP') / 100) * 10) / 10, wpns,
-    dmgP: bv('dmgP'), lowDef: bv('lowDef'), stageAtk: bv('stageAtk'), cruiseDef: bv('cruiseDef'), loot: bv('loot'), reward: bv('reward') + (job.reward || 0),
+    dmgP: bv('dmgP'), lowDef: bv('lowDef'), lowDef15: bv('lowDef15'), stageAtk: bv('stageAtk'), cruiseDef: bv('cruiseDef'), loot: bv('loot'), reward: bv('reward') + (job.reward || 0),
     seats: D.CRG_SEATS, range: wpns.reduce((a, w) => Math.max(a, w.range), 0),
   };
 };
 // 畫船用：外觀擷取（lookPart）蓋過實際裝備的零件外觀
-sim.lookShip = S => { const o = Object.assign({}, S.ship); D.SLOTS.forEach(k => { const id = S.lookPart && S.lookPart[k]; if (id && sim.hasSkin(S, id) && D.PARTS[id] && D.PARTS[id].slot === k) o[k] = id; }); return o; };
+sim.lookShip = S => { const o = Object.assign({}, S.ship, { drones: S.drones }); D.SLOTS.forEach(k => { const id = S.lookPart && S.lookPart[k]; if (id && sim.hasSkin(S, id) && D.PARTS[id] && D.PARTS[id].slot === k) o[k] = id; }); return o; };
 sim.hasSkin = (S, id) => !!(S.skins[id] || D.START_PARTS.includes(id));
 // 主角升級
 sim.gainXP = function (S, n) {
@@ -315,6 +321,7 @@ const dmgAfterArmor = (d, armor) => Math.max(d * 0.25, d - armor);
 function hurt(R, d, why, cont, whyN) {
   if (R.defBuff) d *= 1 - R.st.cruiseDef / 100;
   if (R.st.lowDef && R.hp <= R.st.hp * 0.2) d *= 1 - R.st.lowDef / 100;   // 第 25 輪：太空傑克羅素犬
+  if (R.st.lowDef15 && R.hp <= R.st.hp * 0.15) d *= 1 - R.st.lowDef15 / 100;   // 第 27 輪：防禦無人機
   R.hp -= d; R.dmgTaken += d;
   if (cont) { R.contAcc = (R.contAcc || 0) + d; if (R.contAcc >= 3) { R.fx.push({ k: 'num', x: 0, y: -40, v: '-' + Math.round(R.contAcc), t: 0, c: '#ff9db0' }); R.contAcc = 0; } }
   else { R.flash = 0.25; R.fx.push({ k: 'num', x: 0, y: -40, v: '-' + Math.round(d), t: 0, c: '#ff4d6d' }); }
@@ -634,6 +641,10 @@ sim.farmUp = function (S, L) {
   sim.harvest(S, L); S.cr -= c; L.lv++; return true;
 };
 // 研發：一次一項，照真實時間算（離線也會繼續）
+// 第 27 輪：無人機
+sim.droneOk = (S, id) => { const d = D.DRONES[id]; return !!d && sim.hasBld(S, 'drone') && !(S.drones || {})[id] && S.cr >= d.cr && Object.entries(d.mat).every(([k, n]) => (S.col.bag[k] || 0) >= n); };
+sim.buildDrone = function (S, id) { if (!sim.droneOk(S, id)) return false; const d = D.DRONES[id]; S.cr -= d.cr; Object.entries(d.mat).forEach(([k, n]) => { S.col.bag[k] -= n; }); S.drones[id] = 1; S.nw.yard = 1; return true; };
+sim.changeJob = function (S, id) { const me = S.crew[0]; if (!D.JOBS.find(j => j.id === id) || me.job === id || S.cr < D.JOB_CHANGE) return false; S.cr -= D.JOB_CHANGE; me.job = id; return true; };
 sim.canRes = (S, r) => r.rs && !S.col.bp[r.id] && !S.col.rs && sim.hasBld(S, 'lab') && S.cr >= r.rs[0];
 sim.research = function (S, id) {
   const r = D.CRAFT.find(x => x.id === id); if (!r || !sim.canRes(S, r)) return false;

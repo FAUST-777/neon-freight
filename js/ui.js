@@ -80,6 +80,7 @@ function renderPanel() {
   drawPortraits($('#pbody'));
   if (UI.panel === 'stock') drawSparks();
   if (UI.panel === 'room') drawRoomIcons($('#pbody'));
+  if (UI.panel === 'colony') drawDroneIcons($('#pbody'));
 }
 
 // ---------------- 任務 ----------------
@@ -366,6 +367,7 @@ function pRoom() {
     <div class="pets">${own.map(id => { const p = sim.pet(S, id), ob = on.includes(id); return `<div class="petc ${ob ? 'onb' : ''} ${ob && !fxOn(id) ? 'dup' : ''} ${p.star ? 'star' : ''}"><canvas width="128" height="96" data-petic="${sim.petSp(S, id)}"></canvas><div><b>${p.star ? '★' : ''}${t(p.n)}</b><span class="sxs">${chip('c-acc', t(p.d))}${chip('c-cap', '🌙 +' + p.inc + '/' + t('分'))}</span>${ob ? (fxOn(id) ? `<span class="tag small rolet">${t('在船上')}</span>` : `<span class="tag small">${t('能力重複（無效）')}</span>`) : ''}</div>
       ${ob ? `<button data-petoff="${id}">${t('放下船')}</button>` : `<button class="primary" data-peton="${id}" ${on.length >= D.PET_ON ? 'disabled' : ''}>${t('帶上船')}</button>`}</div>`; }).join('') || `<span class="muted small">${t('還沒有寵物，完成任務就會遇到。')}</span>`}</div>`;
 }
+function drawDroneIcons(root) { root.querySelectorAll('canvas[data-dronei]').forEach(cv => { const c = cv.getContext('2d'); c.clearRect(0, 0, cv.width, cv.height); c.save(); c.translate(cv.width / 2 - Dr.DRONE_POS[cv.dataset.dronei][0] * 1.8, cv.height / 2 - Dr.DRONE_POS[cv.dataset.dronei][1] * 1.8); c.scale(1.8, 1.8); Dr.drones(c, { [cv.dataset.dronei]: 1 }, S.look, 0.1); c.restore(); }); }
 function drawRoomIcons(root) {
   root.querySelectorAll('canvas[data-petic]').forEach(cv => { const c = cv.getContext('2d'); c.clearRect(0, 0, cv.width, cv.height); Dr.pet(c, cv.dataset.petic, cv.width / 2, cv.height - 6, 0, 1, 0, cv.width / 32); });
 }
@@ -441,6 +443,7 @@ function lotPanel(A, li) {
   const B = D.BLD[L.b], head = `<h3>${lotName(L)}<span class="sp"></span><span class="muted small">#${li + 1}</span></h3><p class="muted small">${t(B.d, { h: D.FARM_CAP_H })}</p>`;
   if (L.b === 'farm') { const up = L.lv < B.max ? D.FARM_UP(L.lv) : 0;
     return `<div class="card">${head}<div class="row"><span>${t('產量')} <b class="money">+${fmt(sim.farmRate(L))}</b> ${t('星幣／分鐘')}</span><span>${t('已存')} <b class="money" data-farmamt="${li}">${fmt(sim.farmAmt(L))}</b></span><span class="sp"></span><button class="primary" data-harvest="${li}">🌾 ${t('收成')}</button>${up ? `<button data-farmup="${li}" ${S.cr < up ? 'disabled' : ''}>⬆ Lv${L.lv + 1} 💰${fmt(up)}</button>` : `<span class="muted small">${t('已滿級')}</span>`}</div></div>`; }
+  if (L.b === 'drone') return `<div class="card">${head}<div class="parts">${Object.entries(D.DRONES).map(([id, dd]) => `<div class="part"><canvas class="pthumb" width="96" height="64" data-dronei="${id}"></canvas><div class="pi"><b>${t(dd.n)}</b><span class="sxs">${chip('c-fire', t(dd.d))}</span><span class="mats">${matTxt(dd.mat)}</span></div>${S.drones[id] ? `<span class="good small">✔ ${t('已擁有')}</span>` : `<button class="primary" data-mkdrone="${id}" ${sim.droneOk(S, id) ? '' : 'disabled'}>🔨 ${fmt(dd.cr)}</button>`}</div>`).join('')}</div><p class="muted small">${t('做好的無人機會一直跟著飛船：攻擊型飄在左上、防禦型飄在右上。主色跟著「船身塗裝」一起變。')}</p></div>`;
   if (L.b === 'exch') return `<div class="card">${head}<button class="primary" data-nav="stock">📈 ${t('進入交易所')}</button></div>`;
   if (L.b === 'vault') return `<div class="card">${head}<button class="primary" data-bag>🎒 ${t('打開倉庫')}</button></div>`;
   if (L.b === 'lab') { const rs = S.col.rs;
@@ -632,7 +635,14 @@ function profile() {
     <div class="stalloc">${D.STATS.map(k => `<div class="${UI.stinfo === k ? 'on' : ''}"><button class="stn" data-stinfo="${k}">${t(D.STAT_N[k])} ⓘ</button><b>${me.st[k]}</b>${S.pts ? `<button data-addpt="${k}">＋</button>` : ''}</div>`).join('')}</div>
     <p class="${S.pts ? 'warn' : 'muted'} small">${S.pts ? t('還有 {n} 點能力點可以分配', { n: S.pts }) : t('完成任務、擊破敵人可以拿經驗，升級會得到能力點。')}　${t('點能力名稱可以看它對飛船的效果。')}</p>${UI.stinfo ? statInfo(UI.stinfo) : ''}</div></div>
     <p class="muted small">${t('你目前的崗位：{r}', { r: t(D.ROLE_N[me.role] || '待命') })}　${t('完成任務 {n} 趟', { n: S.done })}</p>
-    <div class="brow"><button data-editlook>🎨 ${t('修改外觀')}</button><a class="donate" href="${D.DONATE_URL}" target="_blank" rel="noopener noreferrer">💖 ${t('抖內作者')}</a><button class="primary" data-close>${t('關閉')}</button></div>${otherGames()}`);
+    <div class="brow"><button data-jobs>💼 ${t('更換職業')}</button><button data-editlook>🎨 ${t('修改外觀')}</button><a class="donate" href="${D.DONATE_URL}" target="_blank" rel="noopener noreferrer">💖 ${t('抖內作者')}</a><button class="primary" data-close>${t('關閉')}</button></div>${otherGames()}`);
+}
+// 第 27 輪：花錢換職業（能力值不變，只換職業效果）
+function jobModal() {
+  const me = S.crew[0];
+  modal(`<h2>💼 ${t('更換職業')}</h2><p class="muted small">${t('每次更換要 {n} 星幣。能力值不會變，只換職業效果。', { n: fmt(D.JOB_CHANGE) })}</p>
+    <div class="jobs">${D.JOBS.map(j => `<button class="job ${me.job === j.id ? 'on' : ''}" ${me.job === j.id || S.cr < D.JOB_CHANGE ? 'disabled' : ''} data-chjob="${j.id}"><b>${t(j.n)}${me.job === j.id ? ` <span class="tag small">${t('目前')}</span>` : ''}</b><small class="good">${t(j.b)}</small><small class="muted">${t(j.d)}</small></button>`).join('')}</div>
+    <div class="brow"><button data-profile>⬅ ${t('返回')}</button><button class="primary" data-close>${t('關閉')}</button></div>`);
 }
 // 第 18 輪：點能力值 → 說明這項能力（照你目前的崗位）讓飛船哪些性能提升、每 +1 點多多少、目前總共加了多少
 const ST_FX = [['speed', 'c-spd', '⚡', '速度', 1, ''], ['eva', 'c-eva', '💨', '閃避', 2, '%'], ['total', 'c-cap', '📦', '容量', 1, ''], ['accB', 'c-acc', '◎', '命中', 2, '%', 100], ['rateB', 'c-fire', '🔥', '射速', 2, '%', 100], ['fire', 'c-fire', '🎯', '火力', 1, ''], ['repair', 'c-hp', '🔧', '航行維修', 3, '/s']];
@@ -794,6 +804,9 @@ function onClick(e) {
   if ('replay' in d) { UI.story = { lines: D.PROLOGUE.map(x => t(x, { name: esc(S.name) })), i: 0 }; storyPage(); return; }
   if ('afterrun' in d) { afterRun(); return; }
   if ('advgo' in d) { goAdv(); return; }
+  if (d.mkdrone) { if (sim.buildDrone(S, d.mkdrone)) { save(); topbar(); navs(); renderPanel(); toast(t('{n} 完成！已經跟在飛船旁邊了', { n: t(D.DRONES[d.mkdrone].n) }), 'good'); } return; }
+  if ('jobs' in d) { jobModal(); return; }
+  if (d.chjob) { if (sim.changeJob(S, d.chjob)) { save(); topbar(); toast(t('職業換成「{n}」', { n: t(D.JOBS.find(j => j.id === d.chjob).n) }), 'good'); profile(); } return; }
   if ('advnext' in d) { advNext(); return; }
   if ('advhome' in d) { closeModal(); advFinish(true); return; }
   if (d.ppsp) { UI.pp.sp = d.ppsp; petPick(); return; }
@@ -809,7 +822,7 @@ function onClick(e) {
   if ('secret' in d) {
     const code = (($('#secretCode') || {}).value || '').trim();
     if (code === D.SECRET_HERO) { Object.keys(D.HEROES).forEach(id => sim.hero(S, id)); save(); topbar(); renderPanel(); toast(t('神秘力量湧現：全部特殊船員加入了！'), 'good'); closeModal(); return; }
-    if (code === D.SECRET_PART) { Object.keys(D.PARTS).forEach(id => { if (!S.own[id]) sim.newPart(S, id); S.own[id] = 1; }); Object.keys(D.HW).forEach(k => { S.hwOwn[k] = 1; }); S.nw.yard = 1; save(); topbar(); renderPanel(); toast(t('神秘力量湧現：拿到全部飛船零件、武器和頭飾！'), 'good'); closeModal(); return; }
+    if (code === D.SECRET_PART) { Object.keys(D.DRONES).forEach(id => { S.drones[id] = 1; }); Object.keys(D.PARTS).forEach(id => { if (!S.own[id]) sim.newPart(S, id); S.own[id] = 1; }); Object.keys(D.HW).forEach(k => { S.hwOwn[k] = 1; }); S.nw.yard = 1; save(); topbar(); renderPanel(); toast(t('神秘力量湧現：拿到全部飛船零件、武器和頭飾！'), 'good'); closeModal(); return; }
     if (code === D.SECRET_ROOM) { S.nw.room = 1; Object.keys(D.PETS).forEach(k => { S.room.pets[k] = 1; if (S.room.on.length < D.PET_ON && !S.room.on.includes(k)) S.room.on.push(k); }); save(); topbar(); renderPanel(); toast(t('神秘力量湧現：艦長室拿到全部寵物！'), 'good'); closeModal(); return; }
     if (code === D.SECRET_CODE) { S.cr += D.SECRET_CR; D.FACTIONS.forEach(f => sim.addRep(S, f.id, 30)); save(); topbar(); renderPanel(); toast(t('神秘力量湧現：星幣 +{n}、所有陣營聲望 +30！', { n: fmt(D.SECRET_CR) }), 'good'); closeModal(); }
     else toast(t('密碼不對…'), 'bad');
@@ -991,6 +1004,7 @@ function init() {
   if (!S.name) askName(prologue);
   else if (!S.created) creator('new', () => toast(t('角色建立完成！點左上的名字可以看個人檔案'), 'good'));
   else if (off.pet) toast(t('寵物們打工賺了 {n} 星幣', { n: fmt(off.pet) }), 'good');
+  if (S.farmRefund) { toast(t('自動農莊改成只能蓋一座：多的農莊已經收成並退還建造費和升級費，共 {n} 星幣', { n: fmt(S.farmRefund) }), 'good'); delete S.farmRefund; save(); }
   if (S.stkRefund) { toast(t('星際交易所搬到「星球殖民」變成建築了：手上的股票已經照現價賣出，得到 {n} 星幣', { n: fmt(S.stkRefund) }), 'good'); delete S.stkRefund; save(); }
   if (S.astRefund) { toast(t('殖民地改成只有一顆星球：其他小行星的建築已搬到 Eden-3，多的小行星和放不下的建築退費 {n} 星幣', { n: fmt(S.astRefund) }), 'good'); delete S.astRefund; save(); }
   if (S.fleetRefund) { toast(t('運輸艦隊改版成「星球殖民」：艦隊已經照原價折現 {n} 星幣', { n: fmt(S.fleetRefund) }), 'good'); delete S.fleetRefund; save(); }
