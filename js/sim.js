@@ -67,6 +67,19 @@ sim.migrate = function (S, oldHair, pre11) {
   // 第 19 輪：運輸艦隊改成星球殖民，買過的艦隊照原價折現
   if (S.fleet && Object.keys(S.fleet).length) { let n = 0; D.FLEET.forEach(f => { for (let i = 0; i < (S.fleet[f.id] || 0); i++) n += Math.round(f.cost * Math.pow(1.35, i)); }); if (n) { S.cr += n; S.fleetRefund = n; } S.fleet = {}; S.fleetAcc = 0; }
   if (!S.col || !S.col.ast) S.col = { ast: [], cur: 0, bag: {}, bp: {}, rs: null };
+  // 第 20 輪：殖民地只剩一顆小行星（Eden-3）。舊存檔買過的其他小行星：建築搬進 Eden-3，放不下的建築和多買的小行星退費
+  if (S.col.ast.some(a => !D.ASTEROIDS.find(x => x.id === a.id)) || S.col.ast.length > D.ASTEROIDS.length) {
+    const A0 = D.ASTEROIDS[0], keep = S.col.ast.find(a => a.id === A0.id) || S.col.ast[0];
+    const lots = Array(A0.lots).fill(null); keep.lots.forEach((l, i) => { if (l && i < A0.lots) lots[i] = l; });
+    let n = 0;
+    S.col.ast.forEach(a => {
+      if (a === keep) return;
+      n += D.AST_OLD[a.id] || 0;   // 被併掉的小行星退原價（沒買 Eden-3 的話，第一顆直接升級成 Eden-3，不退）
+      a.lots.forEach(l => { if (!l) return; const j = lots.indexOf(null); if (j >= 0) lots[j] = l; else n += D.BLD[l.b].cost; });
+    });
+    keep.id = A0.id; keep.lots = lots; S.col.ast = [keep]; S.col.cur = 0;
+    if (n) { S.cr += n; S.astRefund = n; }
+  }
   if (!S.room.on) S.room.on = Object.keys(S.room.pets).slice(0, D.PET_ON);
   S.room.on = S.room.on.filter(id => S.room.pets[id] && sim.pet(S, id)).slice(0, D.PET_ON);
   // 第 11 輪：陣營運送次數（舊存檔用聲望估算）、主線獎勵武器補發、劇情船員

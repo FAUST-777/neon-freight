@@ -213,6 +213,14 @@ const roleTag = c => (c.role && c.role !== 'none' ? `<span class="tag small role
 const jobN = c => { const j = D.JOBS.find(x => x.id === c.job); return j ? j.n : ''; };
 // 船艙底圖上的崗位位置（%）
 const SLOT_POS = { eng: [12, 4], wpn: [37, 4], cap: [62, 4], nav: [87, 4], crg0: [25, 55], crg1: [50, 55], crg2: [75, 55] };
+// 第 20 輪：崗位下方顯示這個人上崗之後，飛船哪些數值加了多少（跟他下崗待命時比）
+function roleFx(c) {
+  const cur = sim.stats(S), off = sim.stats(Object.assign({}, S, { crew: S.crew.map(x => (x === c ? Object.assign({}, x, { role: 'none' }) : x)) }));
+  return ST_FX.map(([key, cl, ic, n, dg, u, mul]) => {
+    const d = (cur[key] - off[key]) * (mul || 1), r = Math.round(d * 10 ** Math.min(dg, 1)) / 10 ** Math.min(dg, 1);
+    return r > 0 ? `<i class="${cl}" title="${t(n)}">${ic}+${r}${u}</i>` : '';
+  }).filter(Boolean).join('');
+}
 function pCrew() {
   const seats = D.CRG_SEATS, crg = sim.cargoCrew(S);
   const slots = [['cap', 0], ['nav', 0], ['eng', 0], ['wpn', 0]].concat(Array.from({ length: seats }, (_, i) => ['crg', i]));
@@ -220,11 +228,13 @@ function pCrew() {
     const c = r === 'crg' ? crg[i] : sim.crewByRole(S, r), pos = r === 'crg' ? [20, 40, 60, 80].map(x => [x, 55])[i] : SLOT_POS[r], key = D.ROLE_KEY[r];
     return `<div class="slot ${c ? 'full' : ''}" data-slot="${r}" data-si="${i}" style="left:${pos[0]}%;top:${pos[1]}%">
       <div class="sl-pt" ${c ? `data-drag="${c.id}"` : ''}>${c ? pt(c, 64) : '<span>＋</span>'}</div>
-      <div class="sl-l"><b>${t(D.ROLE_N[r])}</b><span>${c ? esc(cname(c)) + (key ? ` <em>${t(D.STAT_N[key])}${c.st[key]}</em>` : '') : t('（空）')}</span></div></div>`;
+      <div class="sl-l"><b>${t(D.ROLE_N[r])}</b><span>${c ? esc(cname(c)) + (key ? ` <em>${t(D.STAT_N[key])}${c.st[key]}</em>` : '') : t('（空）')}</span>${c ? `<span class="sl-fx">${roleFx(c) || `<i class="muted">${t('沒有加成')}</i>`}</span>` : ''}</div></div>`;
   }).join('');
   const bench = S.crew.filter(c => c.role === 'none');
   return `<p class="muted small">${t('點崗位框框可以換人；也可以把下面待命的船員拖曳到崗位上（拖回下面＝下崗位）。船員不佔容量。')}</p>
     <div class="cabin"><canvas id="cabinCv" width="320" height="180"></canvas>${slotHtml}</div>
+    <div class="fxlist">${slots.map(([r, i]) => { const c = r === 'crg' ? crg[i] : sim.crewByRole(S, r); return c ? `<div><b>${t(D.ROLE_N[r])}</b> ${esc(cname(c))}<span class="sl-fx">${roleFx(c) || `<i class="muted">${t('沒有加成')}</i>`}</span></div>` : ''; }).join('')}</div>
+    <p class="muted small">${t('崗位下方是這個人上崗後，飛船增加的數值：⚡速度 💨閃避 📦容量 ◎命中 🔥射速 🎯火力 🔧航行維修')}</p>
     <div class="benchT">▸ ${t('待命船員')} <span class="muted">${t('船員上限')} ${S.crew.length}/${sim.crewMax(S)}</span></div>
     <div class="bench" data-bench>${bench.map(c => `<div class="bch" data-drag="${c.id}">${pt(c, 64)}<span>${esc(cname(c))}</span><em>${t('待命')}</em></div>`).join('') || `<span class="muted small">${t('（沒有待命的人）')}</span>`}</div>
     <p class="muted small rolehelp">${['cap', 'nav', 'eng', 'wpn', 'crg'].map(r => `<b>${t(D.ROLE_N[r])}</b>：${t(D.ROLE_D[r])}`).join('　')}　<b>${t('貨運座位')}</b>：${crg.length}/${seats}</p>
@@ -932,6 +942,7 @@ function init() {
   if (!S.name) askName(prologue);
   else if (!S.created) creator('new', () => toast(t('角色建立完成！點左上的名字可以看個人檔案'), 'good'));
   else if (off.pet) toast(t('寵物們打工賺了 {n} 星幣', { n: fmt(off.pet) }), 'good');
+  if (S.astRefund) { toast(t('殖民地改成只有一顆星球：其他小行星的建築已搬到 Eden-3，多的小行星和放不下的建築退費 {n} 星幣', { n: fmt(S.astRefund) }), 'good'); delete S.astRefund; save(); }
   if (S.fleetRefund) { toast(t('運輸艦隊改版成「星球殖民」：艦隊已經照原價折現 {n} 星幣', { n: fmt(S.fleetRefund) }), 'good'); delete S.fleetRefund; save(); }
   if (S.decorRefund) { toast(t('艦長室改版：佈置品已經折現 {n} 星幣，寵物可以帶 5 隻上船了', { n: fmt(S.decorRefund) }), 'good'); delete S.decorRefund; save(); }
   requestAnimationFrame(frame);

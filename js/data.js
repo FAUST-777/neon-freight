@@ -195,7 +195,7 @@ D.PERKS = [
   { id: 'stack', row: 1, tier: 1, n: '越打越順手', d: '任務每過一個階段，攻擊傷害 +2%（階段越多，最後傷害越高）', fx: { stageAtk: 2 } },
   { id: 'rate1', row: 1, tier: 2, n: '冷卻迴路', d: '射速 +6%', fx: { rate: 6 } },
   { id: 'dmg1', row: 1, tier: 3, n: '穿甲彈頭', d: '攻擊傷害 +7%', fx: { dmgP: 7 } },
-  { id: 'dmg2', row: 1, tier: 4, n: '海盜女王的教誨', d: '攻擊傷害 +10%、每階段傷害再 +1%', fx: { dmgP: 10, stageAtk: 1 } },
+  { id: 'dmg2', row: 1, tier: 4, n: '海賊女王的教誨', d: '攻擊傷害 +10%、每階段傷害再 +1%', fx: { dmgP: 10, stageAtk: 1 } },
   { id: 'spd1', row: 2, tier: 0, n: '引擎調校', d: '速度 +4%', fx: { spdP: 4 } },
   { id: 'eva1', row: 2, tier: 1, n: '閃避程序', d: '閃避 +1%', fx: { eva: 1 } },
   { id: 'rock1', row: 2, tier: 2, n: '隕石雷達', d: '隕石傷害 -12%', fx: { rock: 12 } },
@@ -326,7 +326,7 @@ D.STOCK0 = { boss: 180, cat: 64, rift: 92, bio: 120, tsmc: 150, eco: 48, heavy: 
 D.PROLOGUE = [
   '西元 3077 年。人類早就不再仰望星空——星空是拿來運貨的。',
   '你，{name}，很小的時候父母就死在一場貨船事故裡。把你養大的，是祖母。',
-  '祖母年輕時是全銀河最有名的海盜——「星海女王」。七大集團的金庫，她幾乎每一間都闖過。',
+  '祖母年輕時是全銀河最有名的海盜——「海賊女王」。七大集團的金庫，她幾乎每一間都闖過。',
   '退休後，她開了一間小小的運輸公司，說要「改走正道」。上個月，她走了。',
   '她留給你「{name}星際運輸」：一艘破鐵號、一筆還不完的債、一張自由港 K-77 的停泊證，和一句話：「別讓任何人告訴你箱子裡裝什麼。自己打開來看。」',
   '七大集團瓜分了銀河：荒闆財團、吸貓嚕狗集團、天空洞開採實業、兩隻雨傘生醫科技、TSMC台雞店餐飲集團、馬爾地夫環保集團、2B9S生化重工。',
@@ -337,7 +337,7 @@ D.PROLOGUE = [
 // 劇情任務：need＝完成幾趟任務後出現
 D.STORY = [
   { need: 2, fac: 'boss', title: '把「請勿打開」的保險箱送到礦坑', to: 'belt', cargo: '保險箱（請勿打開）', wt: 12, diff: 4, reward: 6000, stages: ['cruise', 'pirate', 'aster', 'cruise'], who: '金牙陳',
-    intro: ['我是荒闆財團的金牙陳。聽說你的船便宜又不問問題。', '把這個保險箱送到天空洞礦帶第 3 礦坑。不要打開，不要問，不要遲到。', '報酬六千星幣。星海女王當年從我們金庫拿走的東西……就當作你在還債吧。'],
+    intro: ['我是荒闆財團的金牙陳。聽說你的船便宜又不問問題。', '把這個保險箱送到天空洞礦帶第 3 礦坑。不要打開，不要問，不要遲到。', '報酬六千星幣。海賊女王當年從我們金庫拿走的東西……就當作你在還債吧。'],
     news: ['【銀河快訊】天空洞礦帶第 3 礦坑發生「重力崩塌」，兩千名礦工失聯。', '調查人員在崩塌中心找到一顆「重力種子」的殘骸——一種能讓裂縫瞬間擴大的違禁裝置。', '當天下午，荒闆財團以五折價格收購了天空洞開採實業 30% 的股份。', '……你想起那個「請勿打開」的保險箱。'],
     fx: { stock: { rift: -0.4, boss: 0.3 }, rep: { rift: -8 } } },
   { need: 5, fac: 'bio', title: '捐贈兩千箱疫苗給喵汪星', to: 'meow', cargo: '冷凍疫苗 ×2000 箱', wt: 18, diff: 5, reward: 9000, cold: 1, stages: ['cruise', 'storm', 'chase', 'cruise', 'alien'], who: '雨傘公關 白小姐',
@@ -489,7 +489,7 @@ D.FBOSS = {
 // ---------------- 主線獎勵武器（第 11 輪新增 6 種，不在商店販售）：主線任務依序給 飛彈→飛彈→主炮→主炮→副炮→副炮 ----------------
 // as＝外觀沿用哪一款的造型
 Object.assign(D.PARTS, {
-  s_nova:  { slot: 'wpn', type: 'missile', n: '星海女王・新星飛彈', w: 12, range: 1050, cd: 3.8, dmg: 105, acc: 0.98, cost: 0, gift: 1, as: 's_drill', d: '祖母當年闖金庫用的飛彈藍圖。一發就能炸開一扇金庫門。' },
+  s_nova:  { slot: 'wpn', type: 'missile', n: '海賊女王・新星飛彈', w: 12, range: 1050, cd: 3.8, dmg: 105, acc: 0.98, cost: 0, gift: 1, as: 's_drill', d: '祖母當年闖金庫用的飛彈藍圖。一發就能炸開一扇金庫門。' },
   s_hive:  { slot: 'wpn', type: 'missile', n: '蜂后集束飛彈', w: 10, range: 1000, cd: 2.8, dmg: 72, acc: 0.98, cost: 0, gift: 1, as: 's_swarm', d: '一次放出整群追蹤小飛彈，遮住對方的整片天空。' },
   m_rail2: { slot: 'wpn', type: 'main', fxc: '#2fe6ff', n: '藍海超導磁軌炮', w: 15, range: 660, cd: 1.25, dmg: 58, acc: 0.88, cost: 0, gift: 1, as: 'm_rail', d: '用淨化塔的超導線圈改造的磁軌炮。又快又準。' },
   m_v:     { slot: 'wpn', type: 'main', fxc: '#ff4fd8', n: '不夜城光矛主炮', w: 18, range: 720, cd: 1.4, dmg: 82, acc: 0.86, cost: 0, gift: 1, as: 'm_beam', d: 'V 留下的軍火。她說：「在不夜城，你要嘛成為傳奇，要嘛成為廢鐵。」' },
@@ -517,11 +517,11 @@ D.PET_BOSS_INC = 35;   // 自選寵物的離線打工（每分鐘）
 Object.values(D.PARTS).forEach(p => { if (p.rep) p.rep = Math.ceil(p.rep / 2); });
 // ================= 第 19 輪：星球殖民（取代運輸艦隊）=================
 D.EASY_WINS = 10;   // 成功送達 10 次之前，一般任務都是「簡單」
+// 第 20 輪：先只賣一顆（最大的 Eden-3）；第 19 輪買過 a1／a2 的存檔由 sim.migrate 併進 Eden-3
 D.ASTEROIDS = [
-  { id: 'a1', n: '碎石小行星 K-12', cost: 10000, lots: 6, ground: 'sand', far: 'purple', wx: 'clear', d: '便宜的小石頭，6 塊地基。紫色的天空很適合發呆。' },
-  { id: 'a2', n: '冰晶小行星 Frost-9', cost: 32000, lots: 8, ground: 'snow', far: 'aurora', wx: 'snow', d: '一年到頭都在下雪，8 塊地基。晚上有極光。' },
   { id: 'a3', n: '翡翠小行星 Eden-3', cost: 75000, lots: 10, ground: 'grass', far: 'neon', wx: 'rain', d: '有草地有雨水，10 塊地基。遠方是霓虹城市。' },
 ];
+D.AST_OLD = { a1: 10000, a2: 32000 };   // 第 19 輪舊小行星的價格（合併時退款用）
 D.COL_GROUND = [{ id: 'grass', n: '草地' }, { id: 'snow', n: '雪原' }, { id: 'sand', n: '紅砂荒漠' }, { id: 'metal', n: '金屬地坪' }, { id: 'crystal', n: '紫晶岩地' }];
 D.COL_FAR = [{ id: 'purple', n: '紫色天空' }, { id: 'neon', n: '霓虹城市' }, { id: 'moons', n: '雙月星空' }, { id: 'aurora', n: '極光冰山' }, { id: 'volcano', n: '赤色火山' }];
 D.COL_WX = [{ id: 'clear', n: '晴朗' }, { id: 'rain', n: '下雨' }, { id: 'snow', n: '下雪' }, { id: 'acid', n: '酸雨' }, { id: 'meteor', n: '流星雨' }, { id: 'dust', n: '沙塵' }];
