@@ -166,14 +166,15 @@ sim.stats = function (S) {
   const speed = Math.round((40 + (eng.thrust || 0)) * (hull.spd || 1) * (1 + v(nav, 'pil') * 0.015 + v(cap, 'pil') * 0.004 + bv('spdP') / 100));
   const accB = (br.acc || 0) / 100 + v(wp, 'gun') * 0.012 + v(cap, 'gun') * 0.003 + bv('acc') / 100 + (job.acc || 0) / 100, rateB = v(wp, 'gun') * 0.01 + v(cap, 'gun') * 0.002 + bv('rate') / 100;
   const wpns = S.ship.wpn.map(id => Object.assign({ id }, D.PARTS[id]));
+  wpns.forEach(w => { if (w.type === 'main') w.range += bv('mainRange'); w.rate = w.type === 'missile' ? bv('misRate') / 100 : 0; });   // 第 25 輪：天使海馬（主炮射程）、星辰貓頭鷹（飛彈射速）
   wpns.forEach(w => { w.jobDmg = (wd[w.type] || 0) / 100; });
-  const fire = wpns.reduce((a, w) => a + w.dmg * (1 + w.jobDmg) / (w.cd / (1 + rateB)) * Math.min(0.98, w.acc + accB), 0);
+  const fire = wpns.reduce((a, w) => a + w.dmg * (1 + w.jobDmg) / (w.cd / (1 + rateB + w.rate)) * Math.min(0.98, w.acc + accB), 0);
   return {
     hp: Math.round((hull.hp || 1) * (1 + bv('hpP') / 100)), armor: sum('armor') + bv('armor'), total, used, free: total - used, speed,
     eva: Math.min(25, 2 + sum('eva') + v(nav, 'pil') * 0.3 + v(cap, 'pil') * 0.06 + bv('eva')),   // 第 12 輪：閃避再降（基礎 3→2、領航長 ×0.45→×0.3、上限 40→25）
     accB, rateB, repair: v(en, 'eng') * 0.06 + v(cap, 'eng') * 0.015 + bv('repair'), cold: !!cg.cold,
     rock: Math.min(80, sum('rock') + bv('rock')), fire: Math.round(fire * (1 + bv('dmgP') / 100) * 10) / 10, wpns,
-    dmgP: bv('dmgP'), stageAtk: bv('stageAtk'), cruiseDef: bv('cruiseDef'), loot: bv('loot'), reward: bv('reward') + (job.reward || 0),
+    dmgP: bv('dmgP'), lowDef: bv('lowDef'), stageAtk: bv('stageAtk'), cruiseDef: bv('cruiseDef'), loot: bv('loot'), reward: bv('reward') + (job.reward || 0),
     seats: D.CRG_SEATS, range: wpns.reduce((a, w) => Math.max(a, w.range), 0),
   };
 };
@@ -313,6 +314,7 @@ const dmgAfterArmor = (d, armor) => Math.max(d * 0.25, d - armor);
 // cont＝持續傷害（黑洞、離子風暴）：不閃紅、不每一格跳數字，累積到 3 點才跳一次
 function hurt(R, d, why, cont, whyN) {
   if (R.defBuff) d *= 1 - R.st.cruiseDef / 100;
+  if (R.st.lowDef && R.hp <= R.st.hp * 0.2) d *= 1 - R.st.lowDef / 100;   // 第 25 輪：太空傑克羅素犬
   R.hp -= d; R.dmgTaken += d;
   if (cont) { R.contAcc = (R.contAcc || 0) + d; if (R.contAcc >= 3) { R.fx.push({ k: 'num', x: 0, y: -40, v: '-' + Math.round(R.contAcc), t: 0, c: '#ff9db0' }); R.contAcc = 0; } }
   else { R.flash = 0.25; R.fx.push({ k: 'num', x: 0, y: -40, v: '-' + Math.round(d), t: 0, c: '#ff4d6d' }); }
@@ -403,7 +405,7 @@ sim.step = function (R, dt) {
     if (inR.length) tg = inR.find(e => e.boss) || inR.reduce((a, e) => (Math.abs(e.d) < Math.abs(a.d) ? e : a));
     else if (type === 'aster' && w.type === 'gun') rock = R.rocks.find(r => r.d <= w.range && r.d > 60 && !r.aimed);   // 第 15 輪：只有副炮能打隕石
     if (!tg && !rock) return;
-    R.cds[i] = w.cd / (1 + st.rateB) * rnd(0.92, 1.08);
+    R.cds[i] = w.cd / (1 + st.rateB + (w.rate || 0)) * rnd(0.92, 1.08);
     const acc = Math.min(0.98, w.acc + st.accB);
     if (tg) {
       const hit = Math.random() < acc * (1 - tg.eva / 100);

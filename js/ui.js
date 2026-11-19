@@ -363,11 +363,11 @@ function pRoom() {
     <div class="row small roomsum"><span>🐾 ${t('船上的寵物')} <b>${on.length}/${D.PET_ON}</b></span><span>🌙 ${t('離線收入')} <b class="money">+${fmt(sim.petRate(S))}</b> ${t('星幣／分鐘')}</span><span class="muted">${t('已收集 {a}/{b}', { a: own.length, b: Object.keys(D.PETS).length })}</span></div>
     <div class="card"><h3>🎨 ${t('房間風格')}<span class="muted small">${t('免費切換')}</span></h3><div class="rooms">${D.ROOMS.map(r => `<button data-rskin="${r.id}" class="${RM.skin === r.id ? 'on' : ''}"><img src="assets/room/${r.id}_s.webp" alt=""><span>${t(r.n)}</span></button>`).join('')}</div></div>
     <p class="muted small">${t('帶上船的寵物（最多 {n} 隻）會發揮特殊能力（同樣的能力不會疊加），而且在你離線的時候自己去打工賺星幣（最多算 {h} 小時）。完成任務有機會遇到新寵物，打倒異形一定會遇到。', { n: D.PET_ON, h: D.OFFLINE_MAX_H })}</p>
-    <div class="pets">${own.map(id => { const p = sim.pet(S, id), ob = on.includes(id); return `<div class="petc ${ob ? 'onb' : ''} ${ob && !fxOn(id) ? 'dup' : ''} ${p.star ? 'star' : ''}"><canvas width="32" height="24" data-petic="${sim.petSp(S, id)}"></canvas><div><b>${p.star ? '★' : ''}${t(p.n)}</b><span class="sxs">${chip('c-acc', t(p.d))}${chip('c-cap', '🌙 +' + p.inc + '/' + t('分'))}</span>${ob ? (fxOn(id) ? `<span class="tag small rolet">${t('在船上')}</span>` : `<span class="tag small">${t('能力重複（無效）')}</span>`) : ''}</div>
+    <div class="pets">${own.map(id => { const p = sim.pet(S, id), ob = on.includes(id); return `<div class="petc ${ob ? 'onb' : ''} ${ob && !fxOn(id) ? 'dup' : ''} ${p.star ? 'star' : ''}"><canvas width="128" height="96" data-petic="${sim.petSp(S, id)}"></canvas><div><b>${p.star ? '★' : ''}${t(p.n)}</b><span class="sxs">${chip('c-acc', t(p.d))}${chip('c-cap', '🌙 +' + p.inc + '/' + t('分'))}</span>${ob ? (fxOn(id) ? `<span class="tag small rolet">${t('在船上')}</span>` : `<span class="tag small">${t('能力重複（無效）')}</span>`) : ''}</div>
       ${ob ? `<button data-petoff="${id}">${t('放下船')}</button>` : `<button class="primary" data-peton="${id}" ${on.length >= D.PET_ON ? 'disabled' : ''}>${t('帶上船')}</button>`}</div>`; }).join('') || `<span class="muted small">${t('還沒有寵物，完成任務就會遇到。')}</span>`}</div>`;
 }
 function drawRoomIcons(root) {
-  root.querySelectorAll('canvas[data-petic]').forEach(cv => { const c = cv.getContext('2d'); c.clearRect(0, 0, 32, 24); Dr.pet(c, cv.dataset.petic, 16, 21, 0, 1, 0); });
+  root.querySelectorAll('canvas[data-petic]').forEach(cv => { const c = cv.getContext('2d'); c.clearRect(0, 0, cv.width, cv.height); Dr.pet(c, cv.dataset.petic, cv.width / 2, cv.height - 6, 0, 1, 0, cv.width / 32); });
 }
 // 房間裡的寵物會自己走來走去（只在畫面上，不存檔）；背景是使用者提供的房間圖（4:3）
 const ROOM_W = 240, ROOM_H = 180, ROOM_K = 1.6, petPos = {};
@@ -381,13 +381,13 @@ function roomFrame(ctx, time, dt) {
     if (q.w <= 0) { q.tx = 20 + Math.random() * (ROOM_W - 40); q.ty = fly ? 50 + Math.random() * 50 : 138 + Math.random() * 34; q.w = 3 + Math.random() * 4; }
     const dx = q.tx - q.x, dy = q.ty - q.y, d = Math.hypot(dx, dy), sp = fly ? 14 : 18;
     if (d > 1) { q.x += dx / d * Math.min(d, sp * dt); q.y += dy / d * Math.min(d, sp * dt); q.dir = dx >= 0 ? 1 : -1; q.mv = 1; } else q.mv = 0;
-    items.push({ y: fly ? 999 : q.y, draw: () => { if (!fly) { ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(Math.round(q.x - 8), Math.round(q.y - 1), 16, 2); } Dr.pet(ctx, spr, q.x, q.y + (fly ? Math.sin(time * 3 + k) * 2 : 0), time, q.dir, q.mv && Math.floor(time * 6) % 2, ROOM_K); } });
+    items.push({ y: fly ? 999 : q.y, draw: () => { if (!fly) { ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(Math.round(q.x - 14), Math.round(q.y - 1), 28, 3); } Dr.pet(ctx, spr, q.x, q.y + (fly ? Math.sin(time * 3 + k) * 2 : 0), time + k * 0.37, q.dir, q.mv, ROOM_K); } });
   });
   items.sort((a, b) => a.y - b.y).forEach(o => o.draw());
 }
 function roomTap(e) {
   const cv = e.target, rc = cv.getBoundingClientRect(), x = (e.clientX - rc.left) / rc.width * ROOM_W, y = (e.clientY - rc.top) / rc.height * ROOM_H;
-  const pid = S.room.on.find(id => petPos[id] && Math.abs(petPos[id].x - x) < 16 && Math.abs(petPos[id].y - 12 - y) < 16);
+  const pid = S.room.on.find(id => petPos[id] && Math.abs(petPos[id].x - x) < 22 && Math.abs(petPos[id].y - 16 - y) < 18);
   if (pid) { const p = sim.pet(S, pid); toast(`🐾 ${p.star ? '★' : ''}${t(p.n)}：${t(p.d)}`, 'good'); }
 }
 
@@ -585,7 +585,7 @@ function afterRun() {
 function petPick() {
   const P = UI.pp;
   modal(`<div class="story"><h2>🐾 ${t('Boss 獎勵：自選寵物')}</h2><p class="muted small">${t('選一個外型，再選一個技能。技能跟一般寵物一樣（同樣的能力不會疊加），但離線打工比較會賺：每分鐘 {n} 星幣。', { n: D.PET_BOSS_INC })}</p>
-    <div class="seat">▸ ${t('外型')}</div><div class="ppick">${Object.keys(D.PETS).map(id => `<button data-ppsp="${id}" class="${P.sp === id ? 'on' : ''}"><canvas width="32" height="24" data-petic="${id}"></canvas><span>${t(D.PETS[id].n)}</span></button>`).join('')}</div>
+    <div class="seat">▸ ${t('外型')}</div><div class="ppick">${Object.keys(D.PETS).map(id => `<button data-ppsp="${id}" class="${P.sp === id ? 'on' : ''}"><canvas width="128" height="96" data-petic="${id}"></canvas><span>${t(D.PETS[id].n)}</span></button>`).join('')}</div>
     <div class="seat">▸ ${t('技能')}</div><div class="ppick sk">${D.PET_SKILLS.map(k => `<button data-ppsk="${k.id}" class="${P.sk === k.id ? 'on' : ''}">${t(k.d)}</button>`).join('')}</div>
     <div class="brow"><button class="primary" data-ppok>✔ ${t('就決定是你了')}</button></div></div>`, true);
   drawRoomIcons($('#modalBody'));

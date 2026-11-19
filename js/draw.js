@@ -576,7 +576,10 @@ const SPR = {
   b_nautilus: 1, b_angler: 1, b_leviathan: -1, b_isopod: -1, b_squid2: -1, b_lavacrab: 0, b_mantis: -1, e_blockade: 1,
 };
 const SPR_IMG = {};
+const PET_IMG = {}, ARM_IMG = [];
 Dr.loadSprites = function () {
+  Object.keys(D.PETS).forEach(id => { if (!PET_IMG[id]) PET_IMG[id] = [1, 2, 3].map(n => { const im = new Image(); im.src = 'assets/pet/' + id + '_' + n + '.webp'; return im; }); });   // 第 25 輪：寵物美術圖
+  if (!ARM_IMG.length) for (let n = 1; n <= 6; n++) { const im = new Image(); im.src = 'assets/col/arm_' + n + '.webp'; ARM_IMG.push(im); }      // 第 25 輪：殖民地維修吊臂
   Object.keys(SPR).forEach(k => { if (SPR_IMG[k]) return; SPR_IMG[k] = [1, 2, 3].map(n => { const im = new Image(); im.src = 'assets/enemy/' + k + '_' + n + '.webp'; return im; }); });
 };
 // 畫一隻敵人的動畫格；want＝想要面向哪邊（1 右、-1 左）；w＝寬度。圖還沒載好就回傳 false（改畫程式造型）
@@ -838,7 +841,14 @@ Dr.cabin = function (ctx, t, look) {
 
 // ---------------- 艦長室寵物（第 9 輪：房間背景改用使用者提供的圖，佈置品拿掉）----------------
 // 寵物（底部中心；f＝走路影格、dir＝朝向 1 右／-1 左）
+// 第 25 輪：有美術圖就畫圖（底部中心、塞進 26×20×k 的框；走路或會飛的才播動畫），圖還沒載好才畫下面的舊像素造型
 Dr.pet = function (ctx, id, x, y, t, dir, f, k) {
+  const fr = PET_IMG[id], p = D.PETS[id] || {}, im = fr && fr[f || p.fly ? Math.floor(t * (p.fly ? 5 : 8)) % 3 : 0];
+  if (im && im.complete && im.naturalWidth) {
+    const s = Math.min(26 * (k || 1) / im.naturalWidth, 20 * (k || 1) / im.naturalHeight), w = im.naturalWidth * s, h = im.naturalHeight * s;
+    ctx.save(); ctx.translate(x, y); if (dir < 0) ctx.scale(-1, 1); const sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(im, -w / 2, -h, w, h); ctx.imageSmoothingEnabled = sm; ctx.restore(); return;
+  }
   ctx.save(); ctx.translate(Math.round(x), Math.round(y)); if (k) ctx.scale(k, k); if (dir < 0) ctx.scale(-1, 1);
   const r = (dx, dy, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(dx, dy, w, h); }, leg = f ? 1 : 0;
   switch (id) {
@@ -1340,7 +1350,13 @@ function colPad(ctx, S, t) {
     ctx.fillStyle = '#ccc'; ctx.fillRect(j1[0] - 2, j1[1] - 2, 4, 4); ctx.fillRect(j2[0] - 2, j2[1] - 1, 4, 3);
     if (Math.sin(t * 9 + ph * 5) > 0.2) for (let i = 0; i < 5; i++) { ctx.fillStyle = i % 2 ? '#fff6a0' : '#ffb020'; ctx.fillRect(Math.round(j2[0] + Math.sin(t * 40 + i * 2) * 4), Math.round(j2[1] + 2 + Math.abs(Math.cos(t * 33 + i)) * 5), 1, 1); }
   };
-  arm(cx - 66, 1, 0); arm(cx + 66, -1, 2.1);
+  // 第 25 輪：使用者的吊臂動畫（6 格），左邊原圖、右邊鏡像，同步動作＝左右對稱一起焊船
+  const af = ARM_IMG[Math.floor(t * 5) % 6];
+  if (af && af.complete && af.naturalWidth) {
+    const h = 72, w = af.naturalWidth * h / af.naturalHeight, sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = true;   // 底座放在平台兩個角，不擋到旁邊的地基
+    [[cx - 60, 1], [cx + 60, -1]].forEach(([bx, d]) => { ctx.save(); ctx.translate(bx, cy + 12); ctx.scale(d, 1); ctx.drawImage(af, -w * 0.28, -h, w, h); ctx.restore(); });
+    ctx.imageSmoothingEnabled = sm;
+  } else { arm(cx - 66, 1, 0); arm(cx + 66, -1, 2.1); }
   const k = 0.36;
   ctx.save(); ctx.translate(cx, cy - 24 + Math.sin(t * 1.4) * 1); ctx.scale(k, k); Dr.ship(ctx, G.sim.lookShip(S), S.look, t, { flame: 0.25 }); ctx.restore();
 }

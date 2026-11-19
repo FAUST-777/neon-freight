@@ -211,19 +211,24 @@ D.PERKS = [
 // 帶上船的寵物：特殊能力生效（重複的能力無效）＋離線時打工賺星幣（inc＝每分鐘）
 // 每完成一趟任務給一隻還沒有的寵物；全部收集完改給星幣
 D.ROOM_DONE_CR = 800;
+// 第 25 輪：寵物全部換成使用者美術圖（assets/pet/{id}_1~3.webp，三格動畫），離線打工統一 5／分；
+//   id 沿用舊的（能力一樣，舊存檔不用轉換），只換名字和造型；新增 jrt／starowl／seahorse 三隻
 D.PETS = {
-  cat:      { n: '太空橘貓', fx: { reward: 5 }, d: '任務報酬 +5%', inc: 12, fly: 0 },
-  robodog:  { n: '機械柯基', fx: { repair: 0.3 }, d: '航行中維修 +0.3/秒', inc: 15, fly: 0 },
-  parrot:   { n: '雷射鸚鵡', fx: { dmgP: 5 }, d: '攻擊傷害 +5%', inc: 12, fly: 1 },
-  hamster:  { n: '倉鼠搬運工', fx: { loot: 15 }, d: '戰利品 +15%', inc: 10, fly: 0 },
-  turtle:   { n: '太空烏龜', fx: { hpP: 5 }, d: '船體 +5%', inc: 14, fly: 0 },
-  jelly:    { n: '發光水母', fx: { acc: 2, capP: 3 }, d: '命中 +2%、容量 +3%', inc: 18, fly: 1 },
-  fox:      { n: '星狐', fx: { spdP: 5 }, d: '速度 +5%', inc: 16, fly: 0 },
-  owl:      { n: '夜視貓頭鷹', fx: { acc: 5 }, d: '命中 +5%', inc: 14, fly: 1 },
-  hedgehog: { n: '鋼刺蝟', fx: { armor: 1 }, d: '裝甲 +1', inc: 10, fly: 0 },
-  chick:    { n: '晶圓小雞', fx: { capP: 5 }, d: '容量 +5%', inc: 12, fly: 0 },
-  octo:     { n: '小章魚', fx: { rate: 5 }, d: '射速 +5%', inc: 20, fly: 0 },
-  bunny:    { n: '月兔', fx: { rock: 10 }, d: '隕石傷害 -10%', inc: 20, fly: 0 },
+  cat:      { n: '天堂菊石', fx: { reward: 5 }, d: '任務報酬 +5%', inc: 5, fly: 1 },
+  robodog:  { n: '太空柴犬', fx: { repair: 0.3 }, d: '航行中維修 +0.3/秒', inc: 5, fly: 0 },
+  parrot:   { n: '鑽石菊石', fx: { dmgP: 5 }, d: '攻擊傷害 +5%', inc: 5, fly: 1 },
+  hamster:  { n: '天堂鳥水母', fx: { loot: 15 }, d: '戰利品 +15%', inc: 5, fly: 1 },
+  turtle:   { n: '島嶼烏龜', fx: { hpP: 5 }, d: '船體 +5%', inc: 5, fly: 0 },
+  jelly:    { n: '島嶼熱帶夜', fx: { acc: 2, capP: 3 }, d: '命中 +2%、容量 +3%', inc: 5, fly: 1 },
+  fox:      { n: '星光狐', fx: { spdP: 5 }, d: '速度 +5%', inc: 5, fly: 0 },
+  owl:      { n: '宇宙二哈', fx: { acc: 5 }, d: '命中 +5%', inc: 5, fly: 0 },
+  hedgehog: { n: '太空橘貓', fx: { armor: 1 }, d: '裝甲 +1', inc: 5, fly: 0 },
+  chick:    { n: '星空小章魚', fx: { capP: 5 }, d: '容量 +5%', inc: 5, fly: 1 },
+  octo:     { n: '花神水母', fx: { rate: 5 }, d: '射速 +5%', inc: 5, fly: 1 },
+  bunny:    { n: '粉色月兔', fx: { rock: 10 }, d: '隕石傷害 -10%', inc: 5, fly: 0 },
+  jrt:      { n: '太空傑克羅素犬', fx: { lowDef: 20 }, d: 'HP 降到 20% 以下，受到的傷害 -20%', inc: 5, fly: 0 },
+  starowl:  { n: '星辰貓頭鷹', fx: { misRate: 5 }, d: '飛彈射速 +5%', inc: 5, fly: 1 },
+  seahorse: { n: '天使海馬', fx: { mainRange: 70 }, d: '全部主炮射程 +70', inc: 5, fly: 1 },
 };
 D.PET_ST = 3;   // 寵物給全體船員的能力加值
 D.PET_ON = 8;          // 最多帶幾隻寵物上船（第 11 輪：5→8）
@@ -509,7 +514,7 @@ Object.assign(D.PARTS, {
 });
 // ---------------- 自選寵物（陣營 Boss 獎勵）：外型從現有寵物挑，技能從下面挑（比一般寵物強）----------------
 // 第 19 輪：Boss 自選寵物的技能改成跟一般寵物一樣（直接沿用一般寵物的 fx，所以同樣的能力不會疊加）
-D.PET_SKILLS = [['hp', 'turtle'], ['arm', 'hedgehog'], ['spd', 'fox'], ['eva', 'jelly'], ['acc', 'owl'], ['cap', 'chick'], ['dmg', 'parrot'], ['rep', 'robodog'], ['rew', 'cat'], ['loot', 'hamster'], ['rate', 'octo'], ['rock', 'bunny']]
+D.PET_SKILLS = [['hp', 'turtle'], ['arm', 'hedgehog'], ['spd', 'fox'], ['eva', 'jelly'], ['acc', 'owl'], ['cap', 'chick'], ['dmg', 'parrot'], ['rep', 'robodog'], ['rew', 'cat'], ['loot', 'hamster'], ['rate', 'octo'], ['rock', 'bunny'], ['low', 'jrt'], ['mis', 'starowl'], ['mrange', 'seahorse']]
   .map(([id, p]) => ({ id, fx: D.PETS[p].fx, d: D.PETS[p].d }));
 D.PET_SK_OLD = { pil: 'rew', eng: 'rep', gun: 'dmg', lab: 'loot' };   // 舊存檔的「全體船員 +6」技能換掉
 D.PET_BOSS_INC = 35;   // 自選寵物的離線打工（每分鐘）
