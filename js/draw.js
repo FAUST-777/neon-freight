@@ -624,7 +624,9 @@ Dr.tank = function (ctx, t, s) {
 
 // 商店／改造用的零件縮圖：只畫該部位，自動裁切置中（低解析度＋放大＝像素風）
 const THUMB = {};
-Dr.partURL = function (id, look) {
+// 第 19 輪：用 file:// 開的時候圖片會讓畫布「被汙染」不能輸出 → 直接用零件原圖當縮圖
+Dr.partURL = function (id, look) { try { return partURL0(id, look); } catch (e) { const p = P(id); return 'assets/ship/' + (p.craft && p.as || id) + '.webp'; } };
+function partURL0(id, look) {
   const key = id + JSON.stringify(look || {}); if (THUMB[key]) return THUMB[key];
   const su = Dr.partSprURL && Dr.partSprURL(id, look); if (su) return (THUMB[key] = su);
   const p = P(id), sl = p.slot;
@@ -636,7 +638,7 @@ Dr.partURL = function (id, look) {
   const cv = document.createElement('canvas'); cv.width = 56; cv.height = 32;
   if (r > l) { const c = cv.getContext('2d'), sc = Math.min(52 / (r - l + 1), 28 / (bt - tp + 1), 1.2); c.translate(28, 16); c.scale(sc, sc); c.translate(-(l + r) / 2 + W0 / 2, -(tp + bt) / 2 + H0 / 2); Dr.ship(c, ship, look, 0.4, { only: sl, flame: 0.45 }); }
   return (THUMB[key] = cv.toDataURL());
-};
+}
 // ---------------- 飛彈造型（朝 +x）----------------
 Dr.missile = function (ctx, id, s) {
   ctx.save(); ctx.scale(s, s);
@@ -1096,7 +1098,7 @@ const PART_IMG = {};
 Dr.loadShipParts = function (onload) {
   Object.keys(D.PARTS).forEach(id => {
     if (PART_IMG[id]) return;
-    const im = new Image(); im.onload = () => { for (const k in THUMB) delete THUMB[k]; if (onload) onload(); }; im.src = 'assets/ship/' + id + '.webp'; PART_IMG[id] = im;
+    const im = new Image(); im.onload = () => { for (const k in THUMB) delete THUMB[k]; if (onload) onload(); }; im.src = 'assets/ship/' + (D.PARTS[id].craft && D.PARTS[id].as || id) + '.webp'; PART_IMG[id] = im;
   });
 };
 const imgOk = id => { const im = PART_IMG[id]; return im && im.complete && im.naturalWidth > 0; };
@@ -1220,5 +1222,178 @@ Dr.partSprURL = function (id, look) {
   const out = document.createElement('canvas'); out.width = 112; out.height = 64; const c = out.getContext('2d'), s = Math.min(104 / cv.width, 58 / cv.height);
   c.imageSmoothingEnabled = true; c.drawImage(cv, (112 - cv.width * s) / 2, (64 - cv.height * s) / 2, cv.width * s, cv.height * s);
   return out.toDataURL();
+};
+// ---------------- 第 19 輪：星球殖民基地（320×210 像素畫布）----------------
+Dr.COL_W = 320; Dr.COL_H = 210; Dr.COL_HZ = 86;   // 地平線
+// 地基位置（底部中心）：小行星的地基數量照順序取前 N 個
+Dr.LOTS = [[22, 116], [298, 116], [64, 116], [256, 116], [30, 194], [290, 194], [82, 200], [238, 200], [134, 206], [186, 206]];
+const FARS = {
+  purple: { sky: ['#1a0630', '#5a1a8a', '#d060c0'], hill: '#2a0e44', hill2: '#3d1660' },
+  neon: { sky: ['#05040f', '#1a0c38', '#4a1458'], hill: '#0a0818', hill2: '#140c2a' },
+  moons: { sky: ['#000006', '#060a1e', '#141c3a'], hill: '#0c1020', hill2: '#151a30' },
+  aurora: { sky: ['#020b16', '#08263a', '#0e4a5a'], hill: '#cfe6f2', hill2: '#9cc4dc' },
+  volcano: { sky: ['#140202', '#4a0c06', '#b8401a'], hill: '#1a0806', hill2: '#2e0e08' },
+};
+const GROUNDS = {
+  grass: ['#2e6e34', '#3f8a40', '#25582a', '#7cff4f'],
+  snow: ['#d6e4ee', '#f2f8fc', '#a8c0d4', '#ffffff'],
+  sand: ['#a4482a', '#c25e34', '#7e3420', '#ff9a3c'],
+  metal: ['#2c3240', '#3a4254', '#1e2430', '#2fe6ff'],
+  crystal: ['#2e1c46', '#46286a', '#1e1230', '#d07bff'],
+};
+function seeded(n) { const r = mulberry(n); return r; }
+function colSky(ctx, W, HZ, far, t) {
+  const F = FARS[far] || FARS.purple, g = ctx.createLinearGradient(0, 0, 0, HZ);
+  g.addColorStop(0, F.sky[0]); g.addColorStop(0.6, F.sky[1]); g.addColorStop(1, F.sky[2]);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, HZ);
+  const r = seeded(7);
+  if (far !== 'volcano') for (let i = 0; i < 60; i++) { const x = r() * W, y = r() * HZ * 0.7, a = 0.3 + 0.7 * Math.abs(Math.sin(t * (0.5 + r()) + i)); ctx.fillStyle = `rgba(255,255,255,${a * (far === 'purple' ? 0.5 : 0.9)})`; ctx.fillRect(Math.round(x), Math.round(y), 1, 1); }
+  if (far === 'purple') {   // 帶環的大行星
+    ctx.fillStyle = '#ff9ad8'; ctx.beginPath(); ctx.arc(250, 30, 16, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#c45aa8'; ctx.beginPath(); ctx.arc(254, 33, 13, 0, TAU); ctx.fill();
+    ctx.strokeStyle = '#ffd6f0'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(250, 30, 28, 6, -0.3, 0, TAU); ctx.stroke();
+  } else if (far === 'moons') {
+    ctx.fillStyle = '#e8ecff'; ctx.beginPath(); ctx.arc(70, 26, 11, 0, TAU); ctx.fill(); ctx.fillStyle = '#b8c0e0'; ctx.fillRect(66, 22, 3, 3); ctx.fillRect(73, 29, 2, 2);
+    ctx.fillStyle = '#ffb38a'; ctx.beginPath(); ctx.arc(110, 40, 6, 0, TAU); ctx.fill();
+  } else if (far === 'aurora') {   // 極光：會飄動的光帶
+    for (let b = 0; b < 3; b++) { ctx.fillStyle = ['rgba(80,255,170,.22)', 'rgba(60,220,255,.18)', 'rgba(180,120,255,.14)'][b];
+      for (let x = 0; x < W; x += 2) { const y = 14 + b * 10 + Math.sin(x * 0.03 + t * 0.6 + b) * 7 + Math.sin(x * 0.011 - t * 0.3) * 5; ctx.fillRect(x, y, 2, 14 + Math.sin(x * 0.05 + t + b) * 5); } }
+  } else if (far === 'volcano') {
+    ctx.fillStyle = 'rgba(255,120,40,.25)'; ctx.beginPath(); ctx.arc(230, HZ - 20, 40, 0, TAU); ctx.fill();
+  } else if (far === 'neon') {
+    ctx.fillStyle = 'rgba(255,79,216,.18)'; ctx.fillRect(0, HZ - 30, W, 30);
+  }
+}
+function colFar(ctx, W, HZ, far, t) {
+  const F = FARS[far] || FARS.purple, r = seeded(11);
+  if (far === 'neon') {   // 遠方的霓虹城市天際線
+    let x = 0; while (x < W) { const w = 8 + Math.floor(r() * 14), h = 14 + Math.floor(r() * 40); ctx.fillStyle = r() < 0.5 ? F.hill : F.hill2; ctx.fillRect(x, HZ - h, w, h);
+      for (let yy = HZ - h + 3; yy < HZ - 2; yy += 4) for (let xx = x + 2; xx < x + w - 2; xx += 3) if (r() < 0.35) { const on = Math.sin(t * 0.7 + xx * 3 + yy) > -0.6; ctx.fillStyle = on ? (r() < 0.5 ? '#ff4fd8' : '#2fe6ff') : '#1a1630'; ctx.fillRect(xx, yy, 1, 1); }
+      if (r() < 0.3) { ctx.fillStyle = r() < 0.5 ? '#ff4fd8' : '#ffd23f'; ctx.fillRect(x + 2, HZ - h - 2, Math.max(3, w - 4), 2); }
+      x += w + Math.floor(r() * 3); }
+    return;
+  }
+  if (far === 'volcano') {
+    ctx.fillStyle = F.hill2; poly(ctx, [[150, HZ], [205, HZ - 50], [222, HZ - 50], [290, HZ]]); ctx.fill();
+    ctx.fillStyle = '#ff6a20'; ctx.fillRect(205, HZ - 51, 17, 2);
+    for (let i = 0; i < 6; i++) { const ph = (t * 0.25 + i / 6) % 1; ctx.fillStyle = `rgba(70,50,50,${0.6 * (1 - ph)})`; ctx.beginPath(); ctx.arc(213 + Math.sin(i * 2 + t) * 6 * ph, HZ - 54 - ph * 40, 4 + ph * 9, 0, TAU); ctx.fill(); }
+    ctx.strokeStyle = '#ff6a20'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(214, HZ - 48); ctx.lineTo(208, HZ - 30); ctx.lineTo(212, HZ - 16); ctx.stroke();
+  }
+  // 兩層山
+  [[F.hill2, 34, 0.035, 3], [F.hill, 20, 0.06, 9]].forEach(([c, amp, f, sd]) => {
+    ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(0, HZ);
+    for (let x = 0; x <= W; x += 4) ctx.lineTo(x, HZ - amp * 0.5 - Math.abs(Math.sin(x * f + sd)) * amp * 0.6 - Math.sin(x * f * 2.7 + sd) * amp * 0.15);
+    ctx.lineTo(W, HZ); ctx.closePath(); ctx.fill();
+  });
+  if (far === 'aurora') { ctx.fillStyle = '#ffffff'; for (let x = 0; x < W; x += 4) { const y = HZ - 10 - Math.abs(Math.sin(x * 0.06 + 9)) * 12 - Math.sin(x * 0.162 + 9) * 3; ctx.fillRect(x, y, 4, 2); } }
+}
+function colGround(ctx, W, H, HZ, gd, t) {
+  const C = GROUNDS[gd] || GROUNDS.grass, g = ctx.createLinearGradient(0, HZ, 0, H);
+  g.addColorStop(0, C[2]); g.addColorStop(0.25, C[0]); g.addColorStop(1, C[1]);
+  ctx.fillStyle = g; ctx.fillRect(0, HZ, W, H - HZ);
+  const r = seeded(23);
+  if (gd === 'metal') {
+    ctx.fillStyle = C[2];
+    for (let y = HZ + 6, k = 6; y < H; y += k, k += 2) ctx.fillRect(0, y, W, 1);
+    for (let i = -12; i <= 12; i++) { ctx.beginPath(); ctx.moveTo(160 + i * 14, HZ); ctx.lineTo(160 + i * 50, H); ctx.strokeStyle = C[2]; ctx.lineWidth = 1; ctx.stroke(); }
+    ctx.fillStyle = `rgba(47,230,255,${0.4 + 0.3 * Math.sin(t * 2)})`; ctx.fillRect(0, HZ + 40, W, 1); ctx.fillRect(0, HZ + 90, W, 1);
+    return;
+  }
+  for (let i = 0; i < 260; i++) {
+    const y = HZ + 2 + Math.pow(r(), 0.8) * (H - HZ - 2), x = r() * W, k = (y - HZ) / (H - HZ);
+    if (gd === 'grass') { ctx.fillStyle = r() < 0.5 ? C[1] : C[2]; ctx.fillRect(Math.round(x), Math.round(y), 1, 1 + Math.round(k * 2)); if (r() < 0.04) { ctx.fillStyle = r() < 0.5 ? '#ff7ad8' : '#ffe14d'; ctx.fillRect(Math.round(x), Math.round(y) - 1, 1, 1); } }
+    else if (gd === 'snow') { ctx.fillStyle = r() < 0.6 ? C[2] : C[3]; ctx.fillRect(Math.round(x), Math.round(y), 1 + Math.round(k * 3), 1); }
+    else if (gd === 'sand') { ctx.fillStyle = r() < 0.6 ? C[2] : C[1]; ctx.fillRect(Math.round(x), Math.round(y), 2 + Math.round(k * 5), 1); }
+    else if (gd === 'crystal') { if (r() < 0.12) { const h = 2 + Math.round(k * 6); ctx.fillStyle = C[3]; poly(ctx, [[x, y], [x + 1.5, y - h], [x + 3, y]]); ctx.fill(); } else { ctx.fillStyle = C[2]; ctx.fillRect(Math.round(x), Math.round(y), 2, 1); } }
+  }
+}
+function colWeather(ctx, W, H, wx, t) {
+  if (wx === 'clear') return;
+  if (wx === 'dust') { ctx.fillStyle = 'rgba(200,120,60,.18)'; ctx.fillRect(0, 0, W, H); }
+  const N = wx === 'meteor' ? 4 : wx === 'dust' ? 70 : 90;
+  for (let i = 0; i < N; i++) {
+    const a = (i * 97.13) % 1, b = (i * 57.71) % 1;
+    if (wx === 'rain' || wx === 'acid') { const sp = 220, y = ((b * H + t * sp) % (H + 20)) - 10, x = ((a * W + t * sp * 0.25 - y * 0.25) % W + W) % W;
+      ctx.fillStyle = wx === 'acid' ? 'rgba(140,255,80,.6)' : 'rgba(160,200,255,.55)'; ctx.fillRect(Math.round(x), Math.round(y), 1, 4); }
+    else if (wx === 'snow') { const y = ((b * H + t * 18 * (0.6 + a)) % (H + 4)) - 2, x = ((a * W + Math.sin(t + i) * 6) % W + W) % W; ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.fillRect(Math.round(x), Math.round(y), a < 0.3 ? 2 : 1, a < 0.3 ? 2 : 1); }
+    else if (wx === 'dust') { const x = ((a * W + t * 60 * (0.5 + b)) % W), y = b * H; ctx.fillStyle = 'rgba(230,160,90,.5)'; ctx.fillRect(Math.round(x), Math.round(y), 2, 1); }
+    else if (wx === 'meteor') { const ph = (t * 0.35 + a) % 1; if (ph < 0.25) { const k = ph / 0.25, x0 = 40 + a * 260, x = x0 - k * 80, y = 4 + b * 30 + k * 40;
+      const g = ctx.createLinearGradient(x, y, x + 18, y - 9); g.addColorStop(0, 'rgba(255,240,200,1)'); g.addColorStop(1, 'rgba(255,140,60,0)'); ctx.strokeStyle = g; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 18, y - 9); ctx.stroke(); } }
+  }
+}
+// 中間的改造區：平台＋兩支機器吊臂＋飛船
+function colPad(ctx, S, t) {
+  const cx = 160, cy = 132;
+  ctx.fillStyle = '#14181f'; poly(ctx, [[cx - 78, cy + 12], [cx - 62, cy - 16], [cx + 62, cy - 16], [cx + 78, cy + 12]]); ctx.fill();
+  ctx.fillStyle = '#232a36'; poly(ctx, [[cx - 70, cy + 8], [cx - 57, cy - 13], [cx + 57, cy - 13], [cx + 70, cy + 8]]); ctx.fill();
+  for (let i = 0; i < 16; i++) { ctx.fillStyle = i % 2 ? '#ffd23f' : '#111'; ctx.fillRect(cx - 78 + i * 9.75, cy + 12, 9.75, 3); }
+  ctx.strokeStyle = `rgba(47,230,255,${0.5 + 0.4 * Math.sin(t * 3)})`; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(cx, cy - 2, 40, 7, 0, 0, TAU); ctx.stroke();
+  // 吊臂塔
+  const arm = (bx, dir, ph) => {
+    ctx.fillStyle = '#2b2f3a'; ctx.fillRect(bx - 4, 62, 8, cy - 50); ctx.fillStyle = '#ffd23f'; for (let y = 66; y < cy + 8; y += 8) ctx.fillRect(bx - 4, y, 8, 2);
+    ctx.fillStyle = '#ff3b5c'; if (Math.floor(t * 2 + ph) % 2) ctx.fillRect(bx - 1, 58, 2, 2);
+    const a1 = -0.15 + Math.sin(t * 0.8 + ph) * 0.18, a2 = 0.9 + Math.sin(t * 1.3 + ph) * 0.25;
+    const j1 = [bx + dir * Math.cos(a1) * 30, 68 + Math.sin(a1) * 30], j2 = [j1[0] + dir * Math.cos(a2) * 22, j1[1] + Math.sin(a2) * 22];
+    ctx.strokeStyle = '#ff9a3c'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(bx, 68); ctx.lineTo(j1[0], j1[1]); ctx.lineTo(j2[0], j2[1]); ctx.stroke();
+    ctx.strokeStyle = '#3a2a1a'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(bx, 68); ctx.lineTo(j1[0], j1[1]); ctx.stroke();
+    ctx.fillStyle = '#ccc'; ctx.fillRect(j1[0] - 2, j1[1] - 2, 4, 4); ctx.fillRect(j2[0] - 2, j2[1] - 1, 4, 3);
+    if (Math.sin(t * 9 + ph * 5) > 0.2) for (let i = 0; i < 5; i++) { ctx.fillStyle = i % 2 ? '#fff6a0' : '#ffb020'; ctx.fillRect(Math.round(j2[0] + Math.sin(t * 40 + i * 2) * 4), Math.round(j2[1] + 2 + Math.abs(Math.cos(t * 33 + i)) * 5), 1, 1); }
+  };
+  arm(cx - 66, 1, 0); arm(cx + 66, -1, 2.1);
+  const k = 0.36;
+  ctx.save(); ctx.translate(cx, cy - 24 + Math.sin(t * 1.4) * 1); ctx.scale(k, k); Dr.ship(ctx, G.sim.lookShip(S), S.look, t, { flame: 0.25 }); ctx.restore();
+}
+// 建築（底部中心 x,y）
+function bldDraw(ctx, b, x, y, lv, t, sel) {
+  ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(x, y, 20, 4, 0, 0, TAU); ctx.fill();
+  if (!b) {   // 空地基
+    ctx.fillStyle = '#1a2030'; poly(ctx, [[x - 18, y], [x - 13, y - 7], [x + 13, y - 7], [x + 18, y]]); ctx.fill();
+    ctx.strokeStyle = `rgba(47,230,255,${0.35 + 0.25 * Math.sin(t * 2 + x)})`; ctx.lineWidth = 1; ctx.stroke();
+    ctx.fillStyle = '#2fe6ff'; ctx.fillRect(x - 3, y - 4, 7, 1); ctx.fillRect(x, y - 7, 1, 7);
+  } else if (b === 'farm') {
+    ctx.fillStyle = '#20262e'; ctx.fillRect(x - 18, y - 6, 36, 6);
+    ctx.fillStyle = 'rgba(120,255,180,.22)'; ctx.beginPath(); ctx.arc(x - 3, y - 6, 14, Math.PI, 0); ctx.fill();
+    ctx.strokeStyle = '#7cff9d'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x - 3, y - 6, 14, Math.PI, 0); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x - 3, y - 20); ctx.lineTo(x - 3, y - 6); ctx.moveTo(x - 13, y - 16); ctx.lineTo(x - 13, y - 6); ctx.moveTo(x + 7, y - 16); ctx.lineTo(x + 7, y - 6); ctx.stroke();
+    for (let i = 0; i < 8; i++) { ctx.fillStyle = i % 2 ? '#4fd04f' : '#7cff4f'; ctx.fillRect(x - 15 + i * 3.4, y - 9 - (i % 3), 2, 3 + (i % 3)); }
+    ctx.fillStyle = `rgba(255,79,216,${0.6 + 0.4 * Math.sin(t * 3 + x)})`; ctx.fillRect(x - 12, y - 19, 18, 1);
+    ctx.fillStyle = '#3a4250'; ctx.fillRect(x + 11, y - 24, 7, 24); ctx.fillStyle = '#2fe6ff'; ctx.fillRect(x + 11, y - 18, 7, 1); ctx.fillRect(x + 11, y - 10, 7, 1);
+    ctx.fillStyle = '#c8d0dc'; ctx.save(); ctx.translate(x + 14.5, y - 26); ctx.rotate(t * 2); ctx.fillRect(-6, -0.5, 12, 1); ctx.fillRect(-0.5, -6, 1, 12); ctx.restore();
+  } else if (b === 'lab') {
+    ctx.fillStyle = '#262c3a'; ctx.fillRect(x - 18, y - 14, 10, 14); ctx.fillStyle = '#1c2230'; ctx.fillRect(x - 8, y - 38, 18, 38);
+    ctx.fillStyle = '#2fe6ff'; for (let r = 0; r < 6; r++) for (let c = 0; c < 3; c++) if (Math.sin(t * 0.9 + r * 3 + c * 7 + x) > -0.5) ctx.fillRect(x - 5 + c * 5, y - 34 + r * 5, 3, 2);
+    ctx.fillStyle = '#b57bff'; ctx.fillRect(x - 16, y - 10, 6, 2);
+    ctx.strokeStyle = '#9aa4b8'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x + 1, y - 38); ctx.lineTo(x + 1, y - 48); ctx.stroke();
+    if (Math.floor(t * 2) % 2) { ctx.fillStyle = '#ff3b5c'; ctx.fillRect(x, y - 50, 2, 2); }
+    const dw = Math.abs(Math.cos(t * 1.5)) * 7 + 1; ctx.fillStyle = '#d6dce8'; ctx.beginPath(); ctx.ellipse(x + 13, y - 32, dw, 5, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#9aa4b8'; ctx.fillRect(x + 10, y - 32, 3, 2);
+  } else if (b === 'vault') {
+    ctx.fillStyle = '#2a2f38'; poly(ctx, [[x - 19, y], [x - 15, y - 20], [x + 15, y - 20], [x + 19, y]]); ctx.fill();
+    for (let i = 0; i < 8; i++) { ctx.fillStyle = i % 2 ? '#ffd23f' : '#111'; ctx.fillRect(x - 19 + i * 4.75, y - 3, 4.75, 3); }
+    ctx.fillStyle = '#4a5260'; ctx.beginPath(); ctx.arc(x, y - 10, 7, 0, TAU); ctx.fill();
+    ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x, y - 10, 7, 0, TAU); ctx.stroke();
+    ctx.save(); ctx.translate(x, y - 10); ctx.rotate(t * 0.5); ctx.fillStyle = '#ffd23f'; ctx.fillRect(-5, -0.5, 10, 1); ctx.fillRect(-0.5, -5, 1, 10); ctx.restore();
+    ctx.fillStyle = `rgba(255,210,63,${0.7 + 0.3 * Math.sin(t * 4)})`; ctx.fillRect(x - 12, y - 24, 24, 3);
+  } else if (b === 'factory') {
+    ctx.fillStyle = '#2b2a33'; ctx.fillRect(x - 19, y - 20, 30, 20);
+    ctx.fillStyle = '#3a3846'; for (let i = 0; i < 3; i++) poly(ctx, [[x - 19 + i * 10, y - 20], [x - 19 + i * 10, y - 26], [x - 9 + i * 10, y - 20]]), ctx.fill();
+    ctx.fillStyle = '#4a4656'; ctx.fillRect(x + 11, y - 34, 6, 34);
+    for (let i = 0; i < 4; i++) { const ph = (t * 0.5 + i / 4) % 1; ctx.fillStyle = `rgba(160,160,170,${0.55 * (1 - ph)})`; ctx.beginPath(); ctx.arc(x + 14 + ph * 6, y - 36 - ph * 16, 2 + ph * 4, 0, TAU); ctx.fill(); }
+    ctx.fillStyle = `rgba(255,140,40,${0.7 + 0.3 * Math.sin(t * 6 + x)})`; ctx.fillRect(x - 16, y - 14, 24, 4);
+    ctx.fillStyle = '#111'; ctx.fillRect(x - 19, y - 3, 38, 3); ctx.fillStyle = '#ff9a3c'; for (let i = 0; i < 6; i++) ctx.fillRect(x - 19 + ((i * 7 + t * 12) % 38), y - 2, 3, 1);
+  }
+  if (b === 'farm' && lv) for (let i = 0; i < lv; i++) { ctx.fillStyle = '#ffd23f'; ctx.fillRect(x - 10 + i * 4, y + 3, 3, 2); }
+  if (sel) { ctx.strokeStyle = Math.floor(t * 4) % 2 ? '#ffffff' : '#2fe6ff'; ctx.lineWidth = 1; ctx.strokeRect(x - 22, y - 46, 44, 52); }
+}
+Dr.lotHit = (x, y, n) => { for (let i = 0; i < n; i++) { const [lx, ly] = Dr.LOTS[i]; if (Math.abs(x - lx) < 23 && y > ly - 46 && y < ly + 6) return i; } return -1; };
+Dr.colony = function (ctx, A, S, t, sel) {
+  const W = Dr.COL_W, H = Dr.COL_H, HZ = Dr.COL_HZ;
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false; ctx.clearRect(0, 0, W, H);
+  colSky(ctx, W, HZ, A.far, t); colFar(ctx, W, HZ, A.far, t); colGround(ctx, W, H, HZ, A.ground, t);
+  const items = A.lots.map((L, i) => ({ y: Dr.LOTS[i][1], i, L }));
+  items.filter(o => o.y < 132).forEach(o => bldDraw(ctx, o.L && o.L.b, Dr.LOTS[o.i][0], o.y, o.L && o.L.lv, t, sel === o.i));
+  colPad(ctx, S, t);
+  items.filter(o => o.y >= 132).forEach(o => bldDraw(ctx, o.L && o.L.b, Dr.LOTS[o.i][0], o.y, o.L && o.L.lv, t, sel === o.i));
+  colWeather(ctx, W, H, A.wx, t);
 };
 })();

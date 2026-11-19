@@ -27,8 +27,8 @@ const pt = c => `<canvas width="64" height="64" data-pt="${c.id}"></canvas>`;   
 const repTxt = (f, n) => `<span style="color:${D.FAC[f].c}">${fn(f)} ${n > 0 ? '+' : ''}${n}</span>`;
 
 // ---------------- 上方列、按鈕 ----------------
-const NAV_TOP = [['missions', '📦', '任務'], ['yard', '🛠️', '改造飛船'], ['perk', '✨', '飛船優化'], ['crew', '👥', '查看船內'], ['map', '🌌', '星際地圖']];
-const NAV_BOT = [['room', '🐾', '艦長室'], ['market', '🏪', '星球碼頭'], ['bar', '🍸', '星際酒吧'], ['stock', '📈', '星際交易所'], ['fleet', '🚀', '運輸艦隊']];
+const NAV_TOP = [['missions', '📦', '任務'], ['yard', '🛠️', '改造飛船'], ['perk', '✨', '強化星盤'], ['crew', '👥', '查看船內'], ['map', '🌌', '星際地圖']];
+const NAV_BOT = [['room', '🐾', '艦長室'], ['market', '🏪', '星球碼頭'], ['bar', '🍸', '星際酒吧'], ['stock', '📈', '星際交易所'], ['colony', '🪐', '星球殖民']];
 function topbar() {
   const st = sim.stats(S), here = D.ST[S.station], need = D.LV_NEED(S.lv);
   // 第 9 輪：左上主角頭像＋等級＋經驗條＋名字，旁邊列任務會用到的船數值
@@ -73,7 +73,7 @@ function renderPanel() {
   if (!UI.panel) return;
   const title = [...NAV_TOP, ...NAV_BOT].find(n => n[0] === UI.panel);
   $('#ptitle').textContent = title ? title[1] + ' ' + t(title[2]) : '';
-  const body = { missions: pMissions, yard: pYard, perk: pPerk, crew: pCrew, map: pMap, room: pRoom, market: pMarket, bar: pBar, stock: pStock, fleet: pFleet }[UI.panel]();
+  const body = { missions: pMissions, yard: pYard, perk: pPerk, crew: pCrew, map: pMap, room: pRoom, market: pMarket, bar: pBar, stock: pStock, colony: pColony }[UI.panel]();
   const sc = $('#pbody').scrollTop;
   $('#pbody').innerHTML = body; $('#pbody').scrollTop = sc;
   drawPortraits($('#pbody'));
@@ -328,10 +328,10 @@ function doSpot() {
   storyPage();
 }
 
-// ---------------- 飛船優化（技能樹）----------------
+// ---------------- 強化星盤（技能樹，原「飛船優化」）----------------
 function pPerk() {
   const n = Object.keys(S.perks).filter(k => S.perks[k]).length;
-  return `<p class="muted small">${t('花星幣開啟飛船的優化能力。每一排由左到右，要先開左邊那一格才能開下一格。已開啟 {a}/{b}。', { a: n, b: D.PERKS.length })}</p>
+  return `<p class="muted small">${t('花星幣點亮強化星盤。每一排由左到右，要先開左邊那一格才能開下一格。已開啟 {a}/{b}。', { a: n, b: D.PERKS.length })}</p>
     <div class="ptree">${D.PERK_ROWS.map((r, ri) => `<div class="prow"><div class="prh">${r.i}<b>${t(r.n)}</b></div>${D.PERKS.filter(p => p.row === ri).sort((a, b) => a.tier - b.tier).map(p => {
       const has = S.perks[p.id], open = sim.perkOpen(S, p), cost = D.PERK_COST[p.tier];
       return `<div class="pnode ${has ? 'own' : open ? 'open' : 'lock'} ${p.tier ? 'linked' : ''}"><b>${t(p.n)}</b><small>${t(p.d)}</small>${has ? `<span class="good small">✔ ${t('已開啟')}</span>` : open ? `<button class="primary" data-perk="${p.id}" ${S.cr < cost ? 'disabled' : ''}>💰 ${fmt(cost)}</button>` : `<span class="muted small">🔒 ${fmt(cost)}</span>`}</div>`;
@@ -351,7 +351,7 @@ function pRoom() {
   return `<div class="room"><img src="assets/room/${skin.id}.webp" alt=""><canvas id="roomCv" width="${ROOM_W}" height="${ROOM_H}"></canvas></div>
     <div class="row small roomsum"><span>🐾 ${t('船上的寵物')} <b>${on.length}/${D.PET_ON}</b></span><span>🌙 ${t('離線收入')} <b class="money">+${fmt(sim.petRate(S))}</b> ${t('星幣／分鐘')}</span><span class="muted">${t('已收集 {a}/{b}', { a: own.length, b: Object.keys(D.PETS).length })}</span></div>
     <div class="card"><h3>🎨 ${t('房間風格')}<span class="muted small">${t('免費切換')}</span></h3><div class="rooms">${D.ROOMS.map(r => `<button data-rskin="${r.id}" class="${RM.skin === r.id ? 'on' : ''}"><img src="assets/room/${r.id}_s.webp" alt=""><span>${t(r.n)}</span></button>`).join('')}</div></div>
-    <p class="muted small">${t('帶上船的寵物（最多 {n} 隻）會發揮特殊能力（同樣的能力不會疊加），而且在你離線的時候自己去打工賺星幣（最多算 {h} 小時）。每完成一趟任務會遇到一隻新寵物。', { n: D.PET_ON, h: D.OFFLINE_MAX_H })}</p>
+    <p class="muted small">${t('帶上船的寵物（最多 {n} 隻）會發揮特殊能力（同樣的能力不會疊加），而且在你離線的時候自己去打工賺星幣（最多算 {h} 小時）。完成任務有機會遇到新寵物，打倒異形一定會遇到。', { n: D.PET_ON, h: D.OFFLINE_MAX_H })}</p>
     <div class="pets">${own.map(id => { const p = sim.pet(S, id), ob = on.includes(id); return `<div class="petc ${ob ? 'onb' : ''} ${ob && !fxOn(id) ? 'dup' : ''} ${p.star ? 'star' : ''}"><canvas width="32" height="24" data-petic="${sim.petSp(S, id)}"></canvas><div><b>${p.star ? '★' : ''}${t(p.n)}</b><span class="sxs">${chip('c-acc', t(p.d))}${chip('c-cap', '🌙 +' + p.inc + '/' + t('分'))}</span>${ob ? (fxOn(id) ? `<span class="tag small rolet">${t('在船上')}</span>` : `<span class="tag small">${t('能力重複（無效）')}</span>`) : ''}</div>
       ${ob ? `<button data-petoff="${id}">${t('放下船')}</button>` : `<button class="primary" data-peton="${id}" ${on.length >= D.PET_ON ? 'disabled' : ''}>${t('帶上船')}</button>`}</div>`; }).join('') || `<span class="muted small">${t('還沒有寵物，完成任務就會遇到。')}</span>`}</div>`;
 }
@@ -414,11 +414,54 @@ function drawSparks() {
 }
 
 // ---------------- 艦隊 ----------------
-function pFleet() {
-  const rate = sim.fleetRate(S) * 60;
-  return `<div class="card"><div class="row"><span>${t('艦隊收入')} <span class="money">${fmt(rate)}</span> ${t('星幣／分鐘')}</span><span class="sp"></span><span class="muted small">${t('離線也會賺（最多 {n} 小時）', { n: D.OFFLINE_MAX_H })}</span></div></div>
-    ${D.FLEET.map(f => { const c = sim.fleetCost(S, f); return `<div class="card"><h3>🚀 ${t(f.n)} <span class="tag">${t('擁有')} ${S.fleet[f.id] || 0}</span><span class="sp"></span><span class="money">+${fmt(f.inc)}/${t('分')}</span></h3><div class="row"><span class="muted small">${t(f.d)}</span><span class="sp"></span><button class="primary" data-fleet="${f.id}" ${S.cr < c ? 'disabled' : ''}>💰 ${fmt(c)}</button></div></div>`; }).join('')}
-    <p class="muted small">${t('艦隊會自動跑固定航線賺錢；你的旗艦還是要親自出任務。')}</p>`;
+// ---------------- 第 19 輪：星球殖民（取代運輸艦隊）----------------
+const envBtns = (k, list, cur) => `<div class="cenv"><span class="muted small">${t({ ground: '地表', far: '遠景', wx: '天氣' }[k])}</span>${list.map(o => `<button class="small ${cur === o.id ? 'on' : ''}" data-cenv="${k}:${o.id}">${t(o.n)}</button>`).join('')}</div>`;
+const matTxt = m => Object.entries(m).map(([k, n]) => { const have = S.col.bag[k] || 0; return `<span class="mat ${have >= n ? 'good' : 'bad'}">${D.MATS[k].i}${t(D.MATS[k].n)} ${have}/${n}</span>`; }).join('');
+const lotName = L => (L ? `${D.BLD[L.b].i} ${t(D.BLD[L.b].n)}${L.b === 'farm' ? ' Lv' + L.lv : ''}` : '🏗 ' + t('空地基'));
+function astShop() {
+  return `<p class="muted small">${t('買一顆小行星當家園，在上面蓋農莊、研究所、倉庫和工廠。地表、遠景、天氣買了之後都可以免費換。')}</p>` + D.ASTEROIDS.map(A => { const own = sim.astOwned(S, A.id);
+    return `<div class="card"><h3>🪐 ${t(A.n)}<span class="tag">${t('{n} 塊地基', { n: A.lots })}</span><span class="sp"></span>${own ? `<span class="good small">✔ ${t('已擁有')}</span>` : `<button class="primary" data-buyast="${A.id}" ${S.cr < A.cost ? 'disabled' : ''}>💰 ${fmt(A.cost)}</button>`}</h3><p class="muted small">${t(A.d)}</p></div>`; }).join('');
+}
+function lotPanel(A, li) {
+  const L = A.lots[li];
+  if (!L) return `<div class="card"><h3>🏗 ${t('空地基')} #${li + 1}</h3><div class="blds">${Object.entries(D.BLD).map(([id, B]) => { const at = B.one && sim.findBld(S, id);
+    return `<div class="bld"><b>${B.i} ${t(B.n)}</b><small class="muted">${t(B.d, { h: D.FARM_CAP_H })}</small>${at ? `<span class="muted small">${t('已經蓋過了（只能蓋一座）')}</span>` : `<button class="primary" data-build="${id}" ${S.cr < B.cost ? 'disabled' : ''}>💰 ${fmt(B.cost)}</button>`}</div>`; }).join('')}</div></div>`;
+  const B = D.BLD[L.b], head = `<h3>${lotName(L)}<span class="sp"></span><span class="muted small">#${li + 1}</span></h3><p class="muted small">${t(B.d, { h: D.FARM_CAP_H })}</p>`;
+  if (L.b === 'farm') { const up = L.lv < B.max ? D.FARM_UP(L.lv) : 0;
+    return `<div class="card">${head}<div class="row"><span>${t('產量')} <b class="money">+${fmt(sim.farmRate(L))}</b> ${t('星幣／分鐘')}</span><span>${t('已存')} <b class="money" data-farmamt="${li}">${fmt(sim.farmAmt(L))}</b></span><span class="sp"></span><button class="primary" data-harvest="${li}">🌾 ${t('收成')}</button>${up ? `<button data-farmup="${li}" ${S.cr < up ? 'disabled' : ''}>⬆ Lv${L.lv + 1} 💰${fmt(up)}</button>` : `<span class="muted small">${t('已滿級')}</span>`}</div></div>`; }
+  if (L.b === 'vault') return `<div class="card">${head}<button class="primary" data-bag>🎒 ${t('打開倉庫')}</button></div>`;
+  if (L.b === 'lab') { const rs = S.col.rs;
+    return `<div class="card">${head}${rs ? `<p>🔬 ${t('研發中：{n}', { n: pn(rs.id) })}　⏳ <b data-rsleft>${sim.resLeft(S)}</b> ${t('秒')}</p>` : ''}<div class="parts">${D.CRAFT.filter(r => r.rs).map(r => { const p = D.PARTS[r.id], done = S.col.bp[r.id];
+      return `<div class="part"><img class="pthumb" src="${Dr.partURL(r.id, S.look)}" alt=""><div class="pi"><b>${pn(r.id)}</b><span class="sxs">${STAT_LINE(p)}</span><small class="muted">${t('研發時間 {n} 分鐘', { n: r.rs[1] / 60 })}</small></div>${done ? `<span class="good small">✔ ${t('已研發')}</span>` : rs && rs.id === r.id ? `<span class="muted small">⏳</span>` : `<button class="primary" data-research="${r.id}" ${sim.canRes(S, r) ? '' : 'disabled'}>💰 ${fmt(r.rs[0])}</button>`}</div>`; }).join('')}</div></div>`; }
+  // 製作工廠
+  return `<div class="card">${head}<div class="parts">${D.CRAFT.map(r => { const p = D.PARTS[r.id], know = sim.knowBp(S, r);
+    return `<div class="part ${know ? '' : 'lockp'}"><img class="pthumb" src="${Dr.partURL(r.id, S.look)}" alt=""><div class="pi"><b>${pn(r.id)}</b><span class="sxs">${STAT_LINE(p)}</span><span class="mats">${matTxt(r.mat)}</span></div>${S.own[r.id] ? `<span class="good small">✔ ${t('已擁有')}</span>` : !know ? `<span class="muted small">🔒 ${t('先到武器研究所研發')}</span>` : `<button class="primary" data-craft="${r.id}" ${sim.craftOk(S, r) ? '' : 'disabled'}>🔨 ${fmt(r.cr)}</button>`}</div>`; }).join('')}</div></div>`;
+}
+function pColony() {
+  if (S.nw.colony) { S.nw.colony = 0; navs(); }
+  const C = S.col;
+  if (!C.ast.length || UI.astBuy) return (C.ast.length ? `<div class="brow"><button data-ast="${C.cur}">⬅ ${t('回到基地')}</button></div>` : '') + astShop();
+  const A = sim.ast(S) || C.ast[0], AD = D.ASTEROIDS.find(x => x.id === A.id), sel = UI.colSel != null && UI.colSel < A.lots.length ? UI.colSel : null, tot = sim.farmTotal(S);
+  const rate = sim.farms(S).reduce((a, L) => a + sim.farmRate(L), 0);
+  return `<div class="tabs asts">${C.ast.map((a, i) => `<button data-ast="${i}" class="${i === C.cur ? 'on' : ''}">🪐 ${t(D.ASTEROIDS.find(x => x.id === a.id).n)}</button>`).join('')}${C.ast.length < D.ASTEROIDS.length ? `<button data-astbuy>🛒 ${t('買小行星')}</button>` : ''}</div>
+    <div class="colony"><canvas id="colCv" width="${Dr.COL_W}" height="${Dr.COL_H}"></canvas></div>
+    <div class="row small roomsum"><span>🌾 ${t('農莊產量')} <b class="money">+${fmt(rate)}</b> ${t('星幣／分鐘')}</span><span>${t('可收成')} <b class="money" data-farmtot>${fmt(tot)}</b></span><span class="sp"></span><button class="primary" data-harvest="all" ${tot ? '' : 'disabled'}>🌾 ${t('全部收成')}</button>${sim.hasBld(S, 'vault') ? `<button data-bag>🎒 ${t('倉庫')}</button>` : ''}</div>
+    <div class="lots">${A.lots.map((L, i) => `<button data-lot="${i}" class="${sel === i ? 'on' : ''}">${lotName(L)}</button>`).join('')}</div>
+    ${sel != null ? lotPanel(A, sel) : `<p class="muted small">👆 ${t('點畫面上的地基（或上面的按鈕）蓋建築、管理建築。')}</p>`}
+    <div class="card"><h3>🎨 ${t('星球外觀')}<span class="muted small">${t('免費切換')}</span></h3>${envBtns('ground', D.COL_GROUND, A.ground)}${envBtns('far', D.COL_FAR, A.far)}${envBtns('wx', D.COL_WX, A.wx)}</div>
+    <p class="muted small">${t(AD.d)}</p>`;
+}
+function bagModal() {
+  const B = S.col.bag, ks = Object.keys(D.MATS);
+  modal(`<h2>🎒 ${t('戰利品倉庫')}</h2><p class="muted small">${t('出任務打倒敵人掉落的素材（要成功送達才帶得回來）。到製作工廠可以拿來做武器和零件。')}</p>
+    <div class="bag">${ks.map(k => `<div class="slotb ${B[k] ? '' : 'empty'}"><span class="bi">${D.MATS[k].i}</span><b>${t(D.MATS[k].n)}</b><span class="bn">×${B[k] || 0}</span><small class="muted">${t(D.MATS[k].d)}</small></div>`).join('')}</div>
+    <div class="brow"><button data-close>${t('關閉')}</button></div>`);
+}
+function colTap(e) {
+  const A = sim.ast(S); if (!A) return;
+  const cv = e.target, rc = cv.getBoundingClientRect(), x = (e.clientX - rc.left) / rc.width * Dr.COL_W, y = (e.clientY - rc.top) / rc.height * Dr.COL_H;
+  const i = Dr.lotHit(x, y, A.lots.length);
+  if (i >= 0) { UI.colSel = i; renderPanel(); }
 }
 
 // ---------------- 跑船 ----------------
@@ -461,8 +504,9 @@ function endRun() {
   const g = out.gift, giftTxt = !g ? '' : g.k === 'pet' ? `<p class="gift">🐾 ${t('獲得寵物：{n}（{d}）', { n: t(D.PETS[g.id].n), d: t(D.PETS[g.id].d) })}</p>` : g.k === 'decor' ? `<p class="gift">🛋 ${t('獲得佈置品：{n}（到艦長室擺放）', { n: t(D.DECOR[g.id].n) })}</p>` : `<p class="gift">🎁 ${t('艦長室已經收集完了，改給 {n} 星幣', { n: fmt(g.n) })}</p>`;
   const ag = (out.alienGifts || []).map(x => x.k === 'pet' ? `<p class="gift">👾 ${t('打倒異形的獎勵：{n}（{d}）', { n: t(D.PETS[x.id].n), d: t(D.PETS[x.id].d) })}</p>` : x.k === 'decor' ? `<p class="gift">👾 ${t('打倒異形的獎勵：{n}', { n: t(D.DECOR[x.id].n) })}</p>` : `<p class="gift">👾 ${t('打倒異形的獎勵：{n} 星幣', { n: fmt(x.n) })}</p>`).join('');
   const bonus = (out.wpn ? `<p class="gift big">🎯 ${t('獲得主線獎勵武器：{n}！到「改造飛船 → 武器」裝上', { n: t(pn(out.wpn)) })}</p>` : '') + (out.part ? `<p class="gift big">🔩 ${t('獲得 Boss 進階零件：{n}！到「改造飛船」裝上', { n: t(pn(out.part)) })}</p>` : '') + (out.hero ? `<p class="gift big">👤 ${t('{n} 加入了你的船員！', { n: t(D.HEROES[out.hero].n) })}</p>` : '');
+  const matTxt2 = out.win && out.mats && Object.keys(out.mats).length ? `<p class="gift">🎒 ${t('素材存進戰利品倉庫：')}${Object.entries(out.mats).map(([k, n]) => D.MATS[k].i + t(D.MATS[k].n) + '×' + n).join('、')}</p>` : '';
   const lvTxt = out.lvUp ? `<p class="lvup">⭐ ${t('升級！Lv.{n}，獲得 {p} 點能力點（點左上名字分配）', { n: S.lv, p: out.lvUp * D.LV_PTS })}</p>` : '';
-  modal(`${body}${bonus}${giftTxt}${ag}${lvTxt}${reps ? `<p class="small">${t('聲望變化')}<br>${reps}</p>` : ''}<div class="brow"><button class="primary" data-afterrun>${t('繼續')}</button></div>`, true);
+  modal(`${body}${bonus}${giftTxt}${ag}${matTxt2}${lvTxt}${reps ? `<p class="small">${t('聲望變化')}<br>${reps}</p>` : ''}<div class="brow"><button class="primary" data-afterrun>${t('繼續')}</button></div>`, true);
   UI.after = out;
 }
 function afterRun() {
@@ -484,7 +528,7 @@ function afterRun() {
 // ---------------- 第 11 輪：自選寵物（陣營 Boss 獎勵）----------------
 function petPick() {
   const P = UI.pp;
-  modal(`<div class="story"><h2>🐾 ${t('Boss 獎勵：自選寵物')}</h2><p class="muted small">${t('選一個外型，再選一個技能。這隻寵物的技能比一般寵物強，離線打工每分鐘 {n} 星幣。', { n: D.PET_BOSS_INC })}</p>
+  modal(`<div class="story"><h2>🐾 ${t('Boss 獎勵：自選寵物')}</h2><p class="muted small">${t('選一個外型，再選一個技能。技能跟一般寵物一樣（同樣的能力不會疊加），但離線打工比較會賺：每分鐘 {n} 星幣。', { n: D.PET_BOSS_INC })}</p>
     <div class="seat">▸ ${t('外型')}</div><div class="ppick">${Object.keys(D.PETS).map(id => `<button data-ppsp="${id}" class="${P.sp === id ? 'on' : ''}"><canvas width="32" height="24" data-petic="${id}"></canvas><span>${t(D.PETS[id].n)}</span></button>`).join('')}</div>
     <div class="seat">▸ ${t('技能')}</div><div class="ppick sk">${D.PET_SKILLS.map(k => `<button data-ppsk="${k.id}" class="${P.sk === k.id ? 'on' : ''}">${t(k.d)}</button>`).join('')}</div>
     <div class="brow"><button class="primary" data-ppok>✔ ${t('就決定是你了')}</button></div></div>`, true);
@@ -659,6 +703,7 @@ let hardArm = 0;
 function onClick(e) {
   if (Date.now() - (UI.dragEnd || 0) < 250) return;
   if (e.target.id === 'roomCv') { roomTap(e); return; }
+  if (e.target.id === 'colCv') { colTap(e); return; }
   const sl = e.target.closest('[data-slot]'); if (sl && !e.target.closest('button')) { slotModal(sl.dataset.slot, +sl.dataset.si); return; }
   const bc = e.target.closest('.bch[data-drag]'); if (bc) { crewInfo(bc.dataset.drag); return; }
   if (e.target.closest('[data-donatebox]')) { modal(`<h2>${t('支持作者')}</h2><p>${t('喜歡這款遊戲的話，歡迎抖內請作者喝杯咖啡，讓星際貨運繼續開下去！')}</p><div class="brow"><a class="donate" href="${D.DONATE_URL}" target="_blank" rel="noopener noreferrer">💖 ${t('抖內作者')}</a><button data-close>${t('關閉')}</button></div>${otherGames()}`); return; }
@@ -764,7 +809,17 @@ function onClick(e) {
   if (d.sbuy) { if (sim.buyStock(S, d.sbuy, +d.n)) { save(); topbar(); renderPanel(); } return; }
   if (d.ssell) { const g = sim.sellStock(S, d.ssell, d.n === 'all' ? S.stk[d.ssell] : +d.n); if (g) { toast(t('賣出得到 {n} 星幣', { n: fmt(g) }), 'good'); save(); topbar(); renderPanel(); } return; }
   // 艦隊
-  if (d.fleet) { const f = D.FLEET.find(x => x.id === d.fleet), c = sim.fleetCost(S, f); if (S.cr < c) return; S.cr -= c; S.fleet[f.id] = (S.fleet[f.id] || 0) + 1; save(); topbar(); renderPanel(); toast(t('{n} 加入艦隊！', { n: t(f.n) }), 'good'); return; }
+  if (d.buyast) { if (sim.buyAst(S, d.buyast)) { UI.astBuy = 0; UI.colSel = null; save(); topbar(); renderPanel(); toast(t('買下了小行星！點地基開始蓋建築'), 'good'); } return; }
+  if (d.ast) { S.col.cur = +d.ast; UI.astBuy = 0; UI.colSel = null; save(); renderPanel(); return; }
+  if ('astbuy' in d) { UI.astBuy = 1; renderPanel(); return; }
+  if (d.lot) { UI.colSel = UI.colSel === +d.lot ? null : +d.lot; renderPanel(); return; }
+  if (d.cenv) { const [k, v] = d.cenv.split(':'), A = sim.ast(S); if (A) { A[k] = v; save(); renderPanel(); } return; }
+  if (d.build) { if (sim.build(S, S.col.cur, UI.colSel, d.build)) { save(); topbar(); renderPanel(); toast(t('{n} 蓋好了！', { n: t(D.BLD[d.build].n) }), 'good'); } return; }
+  if (d.harvest) { const n = d.harvest === 'all' ? sim.harvestAll(S) : sim.harvest(S, sim.ast(S).lots[+d.harvest]); save(); topbar(); renderPanel(); toast(n ? t('收成了 {n} 星幣', { n: fmt(n) }) : t('還沒有東西可以收成'), n ? 'good' : ''); return; }
+  if (d.farmup) { if (sim.farmUp(S, sim.ast(S).lots[+d.farmup])) { save(); topbar(); renderPanel(); toast(t('農莊升級了！'), 'good'); } return; }
+  if (d.research) { if (sim.research(S, d.research)) { save(); topbar(); renderPanel(); toast(t('開始研發：{n}', { n: pn(d.research) }), 'good'); } return; }
+  if (d.craft) { if (sim.craft(S, d.craft)) { save(); topbar(); navs(); renderPanel(); toast(t('做好了：{n}！到「改造飛船」裝上', { n: pn(d.craft) }), 'good'); } return; }
+  if ('bag' in d) { bagModal(); return; }
 }
 function onChange(e) {
   const el = e.target, d = el.dataset;
@@ -842,12 +897,14 @@ function frame(now) {
     const dm = $('#dockme'); if (dm && dm.hidden !== !!w) dm.hidden = !!w;
     if (UI.panel === 'crew') { const cc = $('#cabinCv'); if (cc) Dr.cabin(cc.getContext('2d'), time, S.look); }
     if (UI.panel === 'room') { const rc = $('#roomCv'); if (rc) roomFrame(rc.getContext('2d'), time, dt); }
+    if (UI.panel === 'colony') { const cc = $('#colCv'), A = sim.ast(S); if (cc && A) Dr.colony(cc.getContext('2d'), A, S, time, UI.colSel); }
   }
   // 每秒：艦隊收入、刷新計時
   secT += dt;
   if (secT >= 1) {
     secT -= 1;
-    if (sim.idle(S, 1) && !R) topbar();
+    const rsd = sim.resTick(S); if (rsd) { toast(t('研發完成：{n}！到製作工廠製作', { n: pn(rsd) }), 'good'); navs(); if (UI.panel === 'colony') renderPanel(); }
+    if (UI.panel === 'colony') { const A = sim.ast(S); document.querySelectorAll('[data-farmamt]').forEach(x => { const L = A && A.lots[+x.dataset.farmamt]; if (L) x.textContent = fmt(sim.farmAmt(L)); }); const ft2 = $('[data-farmtot]'); if (ft2) ft2.textContent = fmt(sim.farmTotal(S)); const rl = $('[data-rsleft]'); if (rl) rl.textContent = sim.resLeft(S); }
     S.missionsT += 1; S.barT += 1;
     if (S.missionsT >= D.MISSION_REFRESH && !R) { sim.refreshMissions(S, true); if (UI.panel === 'missions') renderPanel(); }
     if (S.barT >= D.BAR_REFRESH) { S.bar = []; S.barT = 0; if (UI.panel === 'bar') renderPanel(); }
@@ -874,7 +931,8 @@ function init() {
   if (G.BGM) G.BGM.init();
   if (!S.name) askName(prologue);
   else if (!S.created) creator('new', () => toast(t('角色建立完成！點左上的名字可以看個人檔案'), 'good'));
-  else if (off.fleet || off.pet) toast([off.fleet ? t('離線期間艦隊賺了 {n} 星幣', { n: fmt(off.fleet) }) : '', off.pet ? t('寵物們打工賺了 {n} 星幣', { n: fmt(off.pet) }) : ''].filter(Boolean).join('　'), 'good');
+  else if (off.pet) toast(t('寵物們打工賺了 {n} 星幣', { n: fmt(off.pet) }), 'good');
+  if (S.fleetRefund) { toast(t('運輸艦隊改版成「星球殖民」：艦隊已經照原價折現 {n} 星幣', { n: fmt(S.fleetRefund) }), 'good'); delete S.fleetRefund; save(); }
   if (S.decorRefund) { toast(t('艦長室改版：佈置品已經折現 {n} 星幣，寵物可以帶 5 隻上船了', { n: fmt(S.decorRefund) }), 'good'); delete S.decorRefund; save(); }
   requestAnimationFrame(frame);
 }

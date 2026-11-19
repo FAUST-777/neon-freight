@@ -20,7 +20,7 @@ sim.newGame = function () {
     missions: [], missionsAt: '', missionsT: 0, bar: [], barAt: '', barT: 0,
     stats: { runs: 0, wins: 0, fails: 0, earned: 0, kills: 0 }, last: Date.now(),
     lv: 1, xp: 0, pts: 0, created: 0, skins: {}, lookPart: {}, hwOwn: {}, hairV: 7,
-    perks: {}, room: { pets: {}, on: [], skin: 'cyber', cp: {} }, facDone: {}, fbDone: {}, nw: {}, nwp: {}, freeRepAt: 0,   // nw：紅點提示（crew 新船員／yard 新裝備／room 新寵物）
+    perks: {}, room: { pets: {}, on: [], skin: 'cyber', cp: {} }, col: { ast: [], cur: 0, bag: {}, bp: {}, rs: null }, facDone: {}, fbDone: {}, nw: {}, nwp: {}, freeRepAt: 0,   // nw：紅點提示（crew 新船員／yard 新裝備／room 新寵物）
   };
   D.START_PARTS.forEach(id => { S.own[id] = 1; });
   D.FACTIONS.forEach(f => { S.rep[f.id] = 0; S.stk[f.id] = 0; S.stkCost[f.id] = 0; S.price[f.id] = D.STOCK0[f.id]; S.hist[f.id] = [D.STOCK0[f.id]]; });
@@ -63,6 +63,10 @@ sim.migrate = function (S, oldHair, pre11) {
   // 第 9 輪：艦長室拿掉佈置品（擁有的佈置品每件折 1,500 星幣），只留寵物；寵物最多帶 5 隻上船
   if (S.room.decor) { const n = Object.keys(S.room.decor).length; if (n) { S.cr += n * D.DECOR_REFUND; S.decorRefund = n * D.DECOR_REFUND; } delete S.room.decor; delete S.room.placed; }
   if (!S.room.cp) S.room.cp = {};
+  Object.values(S.room.cp).forEach(c => { if (D.PET_SK_OLD[c.sk]) c.sk = D.PET_SK_OLD[c.sk]; });   // 第 19 輪：寵物不再加船員能力
+  // 第 19 輪：運輸艦隊改成星球殖民，買過的艦隊照原價折現
+  if (S.fleet && Object.keys(S.fleet).length) { let n = 0; D.FLEET.forEach(f => { for (let i = 0; i < (S.fleet[f.id] || 0); i++) n += Math.round(f.cost * Math.pow(1.35, i)); }); if (n) { S.cr += n; S.fleetRefund = n; } S.fleet = {}; S.fleetAcc = 0; }
+  if (!S.col || !S.col.ast) S.col = { ast: [], cur: 0, bag: {}, bp: {}, rs: null };
   if (!S.room.on) S.room.on = Object.keys(S.room.pets).slice(0, D.PET_ON);
   S.room.on = S.room.on.filter(id => S.room.pets[id] && sim.pet(S, id)).slice(0, D.PET_ON);
   // 第 11 輪：陣營運送次數（舊存檔用聲望估算）、主線獎勵武器補發、劇情船員
@@ -189,12 +193,12 @@ sim.repTier = r => (r >= 60 ? '盟友' : r >= 30 ? '信任' : r >= 10 ? '友好'
 // ---------------- 任務 ----------------
 const HAZ_EASY = ['pirate', 'aster', 'chase', 'pirate', 'aster', 'alien'];
 const HAZ_HARD = ['hole', 'alien', 'alien', 'storm', 'blockade', 'chase', 'pirate', 'aster', 'ghost', 'ghost', 'siege', 'siege'];   // 第 11 輪：加包圍戰
-sim.genMission = function (S, fac, easy) {
+sim.genMission = function (S, fac, easy, beg) {
   const here = S.station;
   const dests = D.STATIONS.filter(s => s.id !== here);
   const to = pick(dests).id, dist = D.dist(here, to);
   const maxD = Math.min(7, 4 + Math.floor(S.done / 3));
-  const diff = ri(3, maxD);
+  const diff = beg ? 3 : ri(3, maxD);   // 第 19 輪：新手期（成功 10 次前）一律「簡單」
   const stages = [];
   for (let i = 0; i < diff; i++) {
     const r = Math.random();
@@ -221,7 +225,8 @@ sim.refreshMissions = function (S, force) {
   const list = [];
   for (let i = 0; i < 5; i++) {
     const fac = st.fac && ok.includes(st.fac) && Math.random() < 0.45 ? st.fac : ok.length ? pick(ok) : null;
-    if (fac) list.push(sim.genMission(S, fac, i < 2));
+    const beg = S.stats.wins < D.EASY_WINS;
+    if (fac) list.push(sim.genMission(S, fac, beg || i < 2, beg));
   }
   S.missions = list; S.missionsAt = S.station; S.missionsT = 0;
 };
@@ -247,7 +252,7 @@ sim.isBossy = m => !!(m.fboss || m.stages.some(s => s.startsWith('b_')));
 sim.startRun = function (S, m) {
   const st = sim.stats(S);
   const en = sim.crewByRole(S, 'eng');
-  return { engSkill: en ? en.st.eng : 0, story: S.story, m, st, si: -1, pos: 0, len: D.STAGE_LEN, hp: Math.min(S.hp, st.hp), t: 0, st_t: 0, ens: [], en: null, rocks: [], shots: [], fx: [], cds: st.wpns.map(() => rnd(0, 0.4)), rockT: 1, log: [], result: null, dmgTaken: 0, kills: 0, loot: 0, evt: null, flash: 0 };
+  return { engSkill: en ? en.st.eng : 0, story: S.story, m, st, si: -1, pos: 0, len: D.STAGE_LEN, hp: Math.min(S.hp, st.hp), t: 0, st_t: 0, ens: [], en: null, rocks: [], shots: [], fx: [], cds: st.wpns.map(() => rnd(0, 0.4)), rockT: 1, log: [], result: null, dmgTaken: 0, kills: 0, loot: 0, evt: null, flash: 0, vault: sim.hasBld(S, 'vault'), mats: {} };
 };
 // 一般敵人：front＝出現在前方（攔截）還是後方（追兵）；mul＝強度倍率（包圍戰兩隻各弱一點）
 function mkEnemy(R, type, front, mul) {
@@ -307,10 +312,16 @@ function bossMove(R, en, dt) {
   else en.d = Math.max(en.hold, en.d - 160 * dt);
 }
 const WHY = { alien: '被異形撕裂了', blockade: '被封鎖衛星擊沉了', ghost: '被鬼盜船擊沉了', boss: '被 {n} 擊沉了' };
+function dropMats(R, en) {
+  const tb = D.DROPS[en.boss ? 'boss' : en.type] || D.DROPS.other, got = [];
+  tb.forEach(([k, p, a, b]) => { if (Math.random() < p) { const n = ri(a, b); R.mats[k] = (R.mats[k] || 0) + n; got.push(D.MATS[k].i + '+' + n); } });
+  if (got.length) R.fx.push({ k: 'txt', v: got.join(' '), t: 0, life: 2.2, c: '#9dffcf' });
+}
 function killEnemy(R, en) {
   en.alive = false; R.kills++;
   if (en.type === 'alien') { R.alienKills = (R.alienKills || 0) + 1; R.fx.push({ k: 'txt', v: G.t('打倒異形！艦長室會多一隻動物'), t: 0, life: 2.5, c: '#7cff4f' }); }
   if (en.boss) R.fx.push({ k: 'txt', v: G.t('擊倒 {n}！', { n: G.t(en.n) }), t: 0, life: 2.5, c: '#ffd23f' });
+  if (R.vault) dropMats(R, en);   // 第 19 輪：有戰利品倉庫才會掉素材
   const loot = Math.round((40 + R.m.diff * 30 * rnd(0.6, 1.4)) * (en.loot || 1) * (1 + (R.st.loot || 0) / 100));
   R.loot += loot; R.fx.push({ k: 'boom', d: en.d, y: 0, t: 0, s: en.boss ? 3 : 1.6 }); R.fx.push({ k: 'txt', v: G.t('擊破！戰利品 +{n}', { n: loot }), t: 0, c: '#f5e663' });
 }
@@ -442,6 +453,7 @@ sim.finish = function (S, R) {
     out.reward = Math.round(m.reward * (1 + (R.st.reward || 0) / 100));
     out.cr = out.reward + R.loot - out.wage;
     out.gift = sim.roomGift(S);
+    out.mats = R.mats; Object.entries(R.mats).forEach(([k, n]) => { S.col.bag[k] = (S.col.bag[k] || 0) + n; });
     out.alienGifts = []; for (let i = 0; i < (R.alienKills || 0); i++) out.alienGifts.push(sim.roomGift(S, 1));   // 打死異形：追加動物
     S.cr += out.cr; S.stats.wins++; S.stats.earned += out.cr;
     S.hp = Math.max(1, Math.round(R.hp));
@@ -488,7 +500,7 @@ sim.finish = function (S, R) {
 sim.roomGift = function (S, petFirst) {
   const pets = Object.keys(D.PETS).filter(id => !S.room.pets[id]);
   if (!pets.length) { S.cr += D.ROOM_DONE_CR; return { k: 'cr', n: D.ROOM_DONE_CR }; }
-  if (!petFirst && Math.random() > D.PET_CHANCE) return null;
+  if (!petFirst && Math.random() > D.PET_CHANCE + (sim.bonus(S).petP || 0) / 100) return null;
   const id = pick(pets); S.room.pets[id] = 1; S.nw.room = 1;
   if (S.room.on.length < D.PET_ON) S.room.on.push(id);   // 船上還有空位就直接帶上船
   return { k: 'pet', id };
@@ -528,6 +540,44 @@ sim.offline = function (S) {
   S.last = Date.now();
   if (sec <= 60) return { fleet: 0, pet: 0 };
   const pet = Math.floor(sim.petRate(S) * sec / 60); S.cr += pet; S.stats.earned += pet;   // 寵物的特殊技能：離線打工
-  return { fleet: sim.idle(S, sec), pet };
+  return { fleet: 0, pet };
+};
+// ---------------- 第 19 輪：星球殖民 ----------------
+sim.ast = S => S.col.ast[S.col.cur] || null;
+sim.astOwned = (S, id) => S.col.ast.some(a => a.id === id);
+sim.buyAst = function (S, id) {
+  const A = D.ASTEROIDS.find(x => x.id === id); if (!A || sim.astOwned(S, id) || S.cr < A.cost) return false;
+  S.cr -= A.cost; S.col.ast.push({ id, ground: A.ground, far: A.far, wx: A.wx, lots: Array(A.lots).fill(null) }); S.col.cur = S.col.ast.length - 1; return true;
+};
+sim.findBld = (S, b) => { for (let i = 0; i < S.col.ast.length; i++) { const j = S.col.ast[i].lots.findIndex(l => l && l.b === b); if (j >= 0) return [i, j]; } return null; };
+sim.hasBld = (S, b) => !!(S.col && S.col.ast && sim.findBld(S, b));
+sim.build = function (S, ai, li, b) {
+  const A = S.col.ast[ai], B = D.BLD[b]; if (!A || !B || A.lots[li] || S.cr < B.cost || (B.one && sim.hasBld(S, b))) return false;
+  S.cr -= B.cost; A.lots[li] = { b, lv: 1, t: Date.now() }; return true;
+};
+sim.farmRate = L => D.BLD.farm.inc * L.lv;   // 每分鐘
+sim.farmAmt = L => Math.floor(Math.min(D.FARM_CAP_H * 60, Math.max(0, Date.now() - L.t) / 60000) * sim.farmRate(L));
+sim.farms = S => S.col.ast.reduce((a, A) => a.concat(A.lots.filter(l => l && l.b === 'farm')), []);
+sim.farmTotal = S => sim.farms(S).reduce((a, L) => a + sim.farmAmt(L), 0);
+sim.harvest = function (S, L) { const n = sim.farmAmt(L); L.t = Date.now(); S.cr += n; S.stats.earned += n; return n; };
+sim.harvestAll = S => sim.farms(S).reduce((a, L) => a + sim.harvest(S, L), 0);
+sim.farmUp = function (S, L) {
+  if (!L || L.b !== 'farm' || L.lv >= D.BLD.farm.max) return false;
+  const c = D.FARM_UP(L.lv); if (S.cr < c) return false;
+  sim.harvest(S, L); S.cr -= c; L.lv++; return true;
+};
+// 研發：一次一項，照真實時間算（離線也會繼續）
+sim.canRes = (S, r) => r.rs && !S.col.bp[r.id] && !S.col.rs && sim.hasBld(S, 'lab') && S.cr >= r.rs[0];
+sim.research = function (S, id) {
+  const r = D.CRAFT.find(x => x.id === id); if (!r || !sim.canRes(S, r)) return false;
+  S.cr -= r.rs[0]; S.col.rs = { id, end: Date.now() + r.rs[1] * 1000 }; return true;
+};
+sim.resLeft = S => (S.col.rs ? Math.max(0, Math.ceil((S.col.rs.end - Date.now()) / 1000)) : 0);
+sim.resTick = function (S) { const r = S.col.rs; if (!r || Date.now() < r.end) return null; S.col.bp[r.id] = 1; S.col.rs = null; S.nw.colony = 1; return r.id; };
+sim.knowBp = (S, r) => !r.rs || !!S.col.bp[r.id];
+sim.craftOk = (S, r) => sim.hasBld(S, 'factory') && sim.knowBp(S, r) && !S.own[r.id] && S.cr >= r.cr && Object.entries(r.mat).every(([k, n]) => (S.col.bag[k] || 0) >= n);
+sim.craft = function (S, id) {
+  const r = D.CRAFT.find(x => x.id === id); if (!r || !sim.craftOk(S, r)) return false;
+  S.cr -= r.cr; Object.entries(r.mat).forEach(([k, n]) => { S.col.bag[k] -= n; }); S.own[id] = 1; sim.newPart(S, id); return true;
 };
 })();

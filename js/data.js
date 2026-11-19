@@ -187,11 +187,11 @@ D.PERK_ROWS = [{ n: '船體', i: '🛡' }, { n: '火力', i: '🎯' }, { n: '機
 D.PERK_COST = [2000, 6000, 15000, 35000, 80000];
 D.PERKS = [
   { id: 'hp1', row: 0, tier: 0, n: '強化龍骨', d: '船體 +4%', fx: { hpP: 4 } },
-  { id: 'cruise', row: 0, tier: 1, n: '巡航整備', d: '平穩航行之後的下一個階段，受到的傷害 -4%', fx: { cruiseDef: 4 } },
+  { id: 'cruise', row: 0, tier: 1, n: '巡航整備', d: '航行中維修 +1/秒', fx: { repair: 1 } },
   { id: 'arm1', row: 0, tier: 2, n: '複合裝甲層', d: '裝甲 +1', fx: { armor: 1 } },
   { id: 'hp2', row: 0, tier: 3, n: '加厚艙壁', d: '船體 +7%', fx: { hpP: 7 } },
-  { id: 'hp3', row: 0, tier: 4, n: '星海女王的船骨', d: '船體 +10%、裝甲 +1', fx: { hpP: 10, armor: 1 } },
-  { id: 'acc1', row: 1, tier: 0, n: '校準準星', d: '命中 +4%', fx: { acc: 4 } },
+  { id: 'hp3', row: 0, tier: 4, n: '女王龍骨', d: '船體HP +9%、裝甲 +1、航行中維修 +0.5/秒', fx: { hpP: 9, armor: 1, repair: 0.5 } },
+  { id: 'acc1', row: 1, tier: 0, n: '校準準星', d: '命中 +5%', fx: { acc: 5 } },
   { id: 'stack', row: 1, tier: 1, n: '越打越順手', d: '任務每過一個階段，攻擊傷害 +2%（階段越多，最後傷害越高）', fx: { stageAtk: 2 } },
   { id: 'rate1', row: 1, tier: 2, n: '冷卻迴路', d: '射速 +6%', fx: { rate: 6 } },
   { id: 'dmg1', row: 1, tier: 3, n: '穿甲彈頭', d: '攻擊傷害 +7%', fx: { dmgP: 7 } },
@@ -201,33 +201,33 @@ D.PERKS = [
   { id: 'rock1', row: 2, tier: 2, n: '隕石雷達', d: '隕石傷害 -12%', fx: { rock: 12 } },
   { id: 'spd2', row: 2, tier: 3, n: '超載推進', d: '速度 +7%', fx: { spdP: 7 } },
   { id: 'eva2', row: 2, tier: 4, n: '幽靈航跡', d: '閃避 +1%、速度 +4%', fx: { eva: 1, spdP: 4 } },
-  { id: 'cap1', row: 3, tier: 0, n: '貨艙重整', d: '容量 +4%', fx: { capP: 4 } },
+  { id: 'cap1', row: 3, tier: 0, n: '貨艙重整', d: '容量 +7%', fx: { capP: 7 } },
   { id: 'rep1', row: 3, tier: 1, n: '自動維修無人機', d: '航行中維修 +0.2/秒', fx: { repair: 0.2 } },
-  { id: 'loot1', row: 3, tier: 2, n: '戰利品掃描', d: '戰利品 +20%', fx: { loot: 20 } },
+  { id: 'loot1', row: 3, tier: 2, n: '戰利品掃描', d: '遇到寵物的機率 +15%', fx: { petP: 15 } },
   { id: 'rew1', row: 3, tier: 3, n: '老字號招牌', d: '任務報酬 +6%', fx: { reward: 6 } },
-  { id: 'rew2', row: 3, tier: 4, n: '星海女王的人脈', d: '任務報酬 +8%、容量 +4%', fx: { reward: 8, capP: 4 } },
+  { id: 'rew2', row: 3, tier: 4, n: '女王的人脈', d: '任務報酬 +8%、容量 +4%', fx: { reward: 8, capP: 4 } },
 ];
 // ---------------- 艦長室（第 9 輪改版）：只養寵物，最多帶 5 隻上船 ----------------
 // 帶上船的寵物：特殊能力生效（重複的能力無效）＋離線時打工賺星幣（inc＝每分鐘）
 // 每完成一趟任務給一隻還沒有的寵物；全部收集完改給星幣
 D.ROOM_DONE_CR = 800;
 D.PETS = {
-  cat:      { n: '太空橘貓', fx: { st: 'pil' }, d: '全體船員 駕駛 +3', inc: 12, fly: 0 },
-  robodog:  { n: '機械柯基', fx: { st: 'eng' }, d: '全體船員 工程 +3', inc: 15, fly: 0 },
-  parrot:   { n: '雷射鸚鵡', fx: { st: 'gun' }, d: '全體船員 射擊 +3', inc: 12, fly: 1 },
-  hamster:  { n: '倉鼠搬運工', fx: { st: 'lab' }, d: '全體船員 搬運 +3', inc: 10, fly: 0 },
+  cat:      { n: '太空橘貓', fx: { reward: 5 }, d: '任務報酬 +5%', inc: 12, fly: 0 },
+  robodog:  { n: '機械柯基', fx: { repair: 0.3 }, d: '航行中維修 +0.3/秒', inc: 15, fly: 0 },
+  parrot:   { n: '雷射鸚鵡', fx: { dmgP: 5 }, d: '攻擊傷害 +5%', inc: 12, fly: 1 },
+  hamster:  { n: '倉鼠搬運工', fx: { loot: 15 }, d: '戰利品 +15%', inc: 10, fly: 0 },
   turtle:   { n: '太空烏龜', fx: { hpP: 5 }, d: '船體 +5%', inc: 14, fly: 0 },
   jelly:    { n: '發光水母', fx: { acc: 2, capP: 3 }, d: '命中 +2%、容量 +3%', inc: 18, fly: 1 },
   fox:      { n: '星狐', fx: { spdP: 5 }, d: '速度 +5%', inc: 16, fly: 0 },
   owl:      { n: '夜視貓頭鷹', fx: { acc: 5 }, d: '命中 +5%', inc: 14, fly: 1 },
   hedgehog: { n: '鋼刺蝟', fx: { armor: 1 }, d: '裝甲 +1', inc: 10, fly: 0 },
   chick:    { n: '晶圓小雞', fx: { capP: 5 }, d: '容量 +5%', inc: 12, fly: 0 },
-  octo:     { n: '小章魚', fx: { st: 'lab' }, d: '全體船員 搬運 +3', inc: 20, fly: 0 },
-  bunny:    { n: '月兔', fx: { st: 'pil' }, d: '全體船員 駕駛 +3', inc: 20, fly: 0 },
+  octo:     { n: '小章魚', fx: { rate: 5 }, d: '射速 +5%', inc: 20, fly: 0 },
+  bunny:    { n: '月兔', fx: { rock: 10 }, d: '隕石傷害 -10%', inc: 20, fly: 0 },
 };
 D.PET_ST = 3;   // 寵物給全體船員的能力加值
 D.PET_ON = 8;          // 最多帶幾隻寵物上船（第 11 輪：5→8）
-D.PET_CHANCE = 1;      // 每趟任務給寵物的機率
+D.PET_CHANCE = 0.6;    // 每趟任務給寵物的機率（第 19 輪：1→0.6，強化星盤「戰利品掃描」+15%）
 D.DECOR_REFUND = 1500; // 舊存檔的佈置品折現
 D.ROOMS = [{ id: 'cyber', n: '霓虹賽博' }, { id: 'steam', n: '蒸氣龐克' }, { id: 'tropic', n: '熱帶雨林' }, { id: 'pet', n: '貓狗療癒' }];   // 房間風格（免費切換，圖在 assets/room）
 D.SURNAME = ['林', '陳', '黃', '張', '李', '王', '吳', '劉', '蔡', '楊', '許', '鄭', '謝', '郭', '洪', '曾', '邱', '廖', '賴', '周'];
@@ -508,23 +508,69 @@ Object.assign(D.PARTS, {
   c_worm:    { slot: 'cargo', n: '★晶噬巨蠕蟲礦艙', v: 3, w: 18, cap: 145, cold: 1, cost: 0, gift: 1, d: '用巨蠕蟲的晶殼做的礦艙，自帶冷凍，超級能裝。' },
 });
 // ---------------- 自選寵物（陣營 Boss 獎勵）：外型從現有寵物挑，技能從下面挑（比一般寵物強）----------------
-D.PET_SKILLS = [
-  { id: 'pil', fx: { st: 'pil', stN: 6 }, d: '全體船員 駕駛 +6' },
-  { id: 'eng', fx: { st: 'eng', stN: 6 }, d: '全體船員 工程 +6' },
-  { id: 'gun', fx: { st: 'gun', stN: 6 }, d: '全體船員 射擊 +6' },
-  { id: 'lab', fx: { st: 'lab', stN: 6 }, d: '全體船員 搬運 +6' },
-  { id: 'hp', fx: { hpP: 12 }, d: '船體HP +12%' },
-  { id: 'arm', fx: { armor: 3 }, d: '裝甲 +3' },
-  { id: 'spd', fx: { spdP: 10 }, d: '速度 +10%' },
-  { id: 'eva', fx: { acc: 2, capP: 3 }, d: '命中 +2%、容量 +3%' },   // 第 14 輪：寵物不再加閃避（id 沿用）
-  { id: 'acc', fx: { acc: 10 }, d: '命中 +10%' },
-  { id: 'dmg', fx: { dmgP: 10 }, d: '攻擊傷害 +10%' },
-  { id: 'cap', fx: { capP: 10 }, d: '容量 +10%' },
-  { id: 'rep', fx: { repair: 0.5 }, d: '航行中維修 +0.5/秒' },
-  { id: 'rew', fx: { reward: 10 }, d: '任務報酬 +10%' },
-  { id: 'loot', fx: { loot: 30 }, d: '戰利品 +30%' },
-];
+// 第 19 輪：Boss 自選寵物的技能改成跟一般寵物一樣（直接沿用一般寵物的 fx，所以同樣的能力不會疊加）
+D.PET_SKILLS = [['hp', 'turtle'], ['arm', 'hedgehog'], ['spd', 'fox'], ['eva', 'jelly'], ['acc', 'owl'], ['cap', 'chick'], ['dmg', 'parrot'], ['rep', 'robodog'], ['rew', 'cat'], ['loot', 'hamster'], ['rate', 'octo'], ['rock', 'bunny']]
+  .map(([id, p]) => ({ id, fx: D.PETS[p].fx, d: D.PETS[p].d }));
+D.PET_SK_OLD = { pil: 'rew', eng: 'rep', gun: 'dmg', lab: 'loot' };   // 舊存檔的「全體船員 +6」技能換掉
 D.PET_BOSS_INC = 35;   // 自選寵物的離線打工（每分鐘）
 // 第 17 輪：零件的聲望需求 -50%
 Object.values(D.PARTS).forEach(p => { if (p.rep) p.rep = Math.ceil(p.rep / 2); });
+// ================= 第 19 輪：星球殖民（取代運輸艦隊）=================
+D.EASY_WINS = 10;   // 成功送達 10 次之前，一般任務都是「簡單」
+D.ASTEROIDS = [
+  { id: 'a1', n: '碎石小行星 K-12', cost: 10000, lots: 6, ground: 'sand', far: 'purple', wx: 'clear', d: '便宜的小石頭，6 塊地基。紫色的天空很適合發呆。' },
+  { id: 'a2', n: '冰晶小行星 Frost-9', cost: 32000, lots: 8, ground: 'snow', far: 'aurora', wx: 'snow', d: '一年到頭都在下雪，8 塊地基。晚上有極光。' },
+  { id: 'a3', n: '翡翠小行星 Eden-3', cost: 75000, lots: 10, ground: 'grass', far: 'neon', wx: 'rain', d: '有草地有雨水，10 塊地基。遠方是霓虹城市。' },
+];
+D.COL_GROUND = [{ id: 'grass', n: '草地' }, { id: 'snow', n: '雪原' }, { id: 'sand', n: '紅砂荒漠' }, { id: 'metal', n: '金屬地坪' }, { id: 'crystal', n: '紫晶岩地' }];
+D.COL_FAR = [{ id: 'purple', n: '紫色天空' }, { id: 'neon', n: '霓虹城市' }, { id: 'moons', n: '雙月星空' }, { id: 'aurora', n: '極光冰山' }, { id: 'volcano', n: '赤色火山' }];
+D.COL_WX = [{ id: 'clear', n: '晴朗' }, { id: 'rain', n: '下雨' }, { id: 'snow', n: '下雪' }, { id: 'acid', n: '酸雨' }, { id: 'meteor', n: '流星雨' }, { id: 'dust', n: '沙塵' }];
+// 建築：farm 可以蓋很多座、可升級；其他每種只能蓋一座（全部小行星合計）
+D.BLD = {
+  farm:    { n: '自動農莊', i: '🌾', cost: 6000, inc: 25, max: 5, d: '機器人自動種菜賣錢，每分鐘產出星幣、存在農莊裡，記得回來收成（最多存 {h} 小時）。可以蓋很多座。' },
+  lab:     { n: '武器研究所', i: '🔬', cost: 15000, one: 1, d: '花星幣和時間研發新武器、新零件的設計圖，研發好的設計圖到製作工廠做出來。' },
+  vault:   { n: '戰利品倉庫', i: '📦', cost: 8000, one: 1, d: '蓋好之後，出任務打倒敵人會掉落素材（成功送達才帶得回來），存在這裡。' },
+  factory: { n: '製作工廠', i: '🏭', cost: 12000, one: 1, d: '用戰利品素材＋星幣製作武器和零件。' },
+};
+D.FARM_UP = lv => Math.round(D.BLD.farm.cost * Math.pow(1.8, lv));   // Lv → Lv+1 的升級費
+D.FARM_CAP_H = 8;
+D.MATS = {
+  scrap:  { n: '廢金屬', i: '🔩', d: '海盜船和各種船隻的殘骸。什麼都能拿來做。' },
+  chip:   { n: '電路晶片', i: '💾', d: '從敵艦的控制台拆下來的晶片。' },
+  plasma: { n: '電漿核心', i: '🔋', d: '敵艦引擎裡還在發光的電漿核心。' },
+  xeno:   { n: '異形晶體', i: '💎', d: '虛空異形體內結晶出來的寶石，會微微脈動。' },
+  ecto:   { n: '幽靈靈質', i: '👻', d: '鬼盜船留下的半透明黏液。摸起來冰冰的。' },
+  core:   { n: 'Boss 核心', i: '⭐', d: 'Boss 的心臟。非常稀有。' },
+};
+// 掉落表：[素材, 機率, 最少, 最多]
+D.DROPS = {
+  pirate:   [['scrap', 1, 1, 3], ['chip', 0.4, 1, 1], ['plasma', 0.2, 1, 1]],
+  chase:    [['scrap', 1, 1, 2], ['chip', 0.3, 1, 1]],
+  blockade: [['scrap', 1, 2, 4], ['chip', 0.6, 1, 2], ['plasma', 0.5, 1, 1]],
+  alien:    [['xeno', 1, 1, 2], ['plasma', 0.2, 1, 1]],
+  ghost:    [['ecto', 1, 1, 2], ['chip', 0.5, 1, 2], ['scrap', 0.6, 1, 2]],
+  boss:     [['core', 1, 1, 1], ['plasma', 1, 2, 3], ['chip', 1, 2, 3], ['scrap', 1, 4, 6]],
+  other:    [['scrap', 1, 1, 2], ['plasma', 0.3, 1, 1]],
+};
+// 製作零件（不在商店販售；外觀沿用 as 那一款）：rs＝要先研發（研發費、秒數）；mat＝素材；cr＝製作費
+Object.assign(D.PARTS, {
+  g_scrap:  { slot: 'wpn', type: 'gun', fxc: '#ff9a3c', n: '◆廢鐵連射砲', w: 4, range: 340, cd: 0.32, dmg: 6, acc: 0.64, cost: 0, gift: 1, craft: 1, as: 'g_laser', d: '用廢金屬敲出來的連射砲。醜，但很能打。' },
+  h_scrap:  { slot: 'hull', n: '◆拼裝裝甲船殼', v: 1, hp: 320, armor: 4, cap: 66, spd: 1, cost: 0, gift: 1, craft: 1, as: 'h_std', d: '把撿來的裝甲板一塊一塊焊上去的船殼。' },
+  c_xeno:   { slot: 'cargo', n: '◆異形晶體冷凍艙', v: 2, w: 12, cap: 72, cold: 1, cost: 0, gift: 1, craft: 1, as: 'c_cold', d: '異形晶體會自己降溫，拿來做冷凍艙剛好。' },
+  m_plasma: { slot: 'wpn', type: 'main', fxc: '#2fe6ff', n: '◆電漿重砲', w: 18, range: 640, cd: 1.5, dmg: 64, acc: 0.84, cost: 0, gift: 1, craft: 1, as: 'm_beam', d: '把敵艦的電漿核心直接塞進砲管。' },
+  s_xeno:   { slot: 'wpn', type: 'missile', n: '◆異形酸液飛彈', w: 12, range: 1000, cd: 4, dmg: 88, acc: 0.97, cost: 0, gift: 1, craft: 1, as: 's_bio', d: '彈頭裝滿異形的酸液，連裝甲都會融化。' },
+  g_ghost:  { slot: 'wpn', type: 'gun', fxc: '#9dffcf', n: '◆幽靈相位機砲', w: 4, range: 420, cd: 0.13, dmg: 12, acc: 0.8, cost: 0, gift: 1, craft: 1, as: 'g_storm', d: '子彈會短暫穿過另一個維度，很難閃。' },
+  e_plasma: { slot: 'engine', n: '◆電漿躍遷引擎', v: 3, w: 16, thrust: 250, cost: 0, gift: 1, craft: 1, as: 'e_super', d: '用 Boss 核心點火的引擎。' },
+  w_core:   { slot: 'bow', n: '◆核心衝角艏', v: 1, w: 6, armor: 6, eva: 2, rock: 40, cost: 0, gift: 1, craft: 1, as: 'w_spike', d: '把 Boss 核心的外殼磨成衝角。' },
+});
+D.CRAFT = [
+  { id: 'g_scrap', mat: { scrap: 6, chip: 2 }, cr: 1500 },
+  { id: 'h_scrap', mat: { scrap: 12, plasma: 2 }, cr: 5000 },
+  { id: 'c_xeno', mat: { xeno: 6, scrap: 6 }, cr: 8000 },
+  { id: 'm_plasma', rs: [20000, 300], mat: { plasma: 6, chip: 4, scrap: 8 }, cr: 12000 },
+  { id: 's_xeno', rs: [25000, 480], mat: { xeno: 8, chip: 4 }, cr: 14000 },
+  { id: 'g_ghost', rs: [30000, 600], mat: { ecto: 6, chip: 6 }, cr: 16000 },
+  { id: 'e_plasma', rs: [40000, 720], mat: { plasma: 10, core: 1 }, cr: 22000 },
+  { id: 'w_core', rs: [50000, 900], mat: { core: 2, scrap: 10 }, cr: 25000 },
+];
 })();
