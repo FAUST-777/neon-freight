@@ -47,8 +47,9 @@ function placeDockMe() {
   const kk = Math.min(LW / 900, LH / 600) * 1.25 * PX, cx = LW * 0.45 * PX, cy = LH * 0.47 * PX;
   const nav = $('#topnav'), minTop = nav ? nav.getBoundingClientRect().bottom + 6 : 120;
   const w = el.offsetWidth || 260, h = el.offsetHeight || 80;
-  let x = cx - 150 * kk, y = cy - 112 * kk - h;   // 第 28 輪：卡片再往上，不擋無人機
-  if (innerHeight > innerWidth) {   // 第 13 輪：手機直式放在飛船正下方（不擋飛船和右上的星球）
+  let x = cx - 150 * kk, y = cy - 128 * kk - h;   // 第 28 輪：卡片再往上，不擋無人機（第 29 輪無人機放大，再往上）
+  const dr = S.drones && (sim.droneOn(S, 'atk') || sim.droneOn(S, 'def')), drTop = cy - 128 * kk;   // 第 29 輪：無人機的上緣
+  if (innerHeight > innerWidth || (dr && Math.max(minTop, y) + h > drTop)) {   // 第 13 輪：手機直式放在飛船正下方（不擋飛船和右上的星球）；第 29 輪：桌機畫面太矮、卡片會蓋到無人機時也放到飛船下方
     const bot = $('#botnav'), maxB = bot ? bot.getBoundingClientRect().top - 6 : innerHeight - 90;
     x = cx - w / 2; y = Math.min(cy + 140 * kk, maxB - h);   // 第 18 輪：再往下移，不擋開場飛船
   }
@@ -176,7 +177,7 @@ function pYard() {
   if (UI.tab === 'drone') {
     list = Object.entries(D.DRONES).map(([id, dd]) => { const own = (S.drones || {})[id], on = sim.droneOn(S, id);
       return `<div class="part ${on ? 'eq' : ''} ${own ? '' : 'lockp'}"><canvas class="pthumb" width="96" height="64" data-dronei="${id}"></canvas><div class="pi"><b>${t(dd.n)}${on ? ` <span class="tag small">${t('裝備中')}</span>` : ''}</b><span class="sxs">${chip('c-fire', t(dd.d))}</span><small class="muted">${t(id === 'atk' ? '飄在飛船左上方' : '飄在飛船右上方')}</small></div>${!own ? `<span class="muted small">🔒 ${t('到「星球殖民」的無人機建造場製作')}</span>` : `<button class="${on ? '' : 'primary'}" data-dronetg="${id}">${on ? t('卸下') : t('裝上')}</button>`}</div>`; }).join('')
-      + `<p class="muted small">${t('無人機不佔武器格和容量，主色跟著「船身塗裝」一起變。')}</p>`;
+      + `<p class="muted small">${t('無人機不佔武器格和容量。機身和噴火的顏色在「外觀 → 無人機顏色」調整。')}</p>`;
   } else if (UI.tab === 'look') {
     const L = S.look, sw = (k, arr) => `<button class="${!L[k] ? 'on' : ''}" data-look="${k}" data-v="">${t('原色')}</button>` + arr.map(c => `<button class="swatch ${L[k] === c ? 'on' : ''}" style="background:${c}" data-look="${k}" data-v="${c}"></button>`).join('');   // 第 14 輪：原色＝美術圖不染
     const lp = S.lookPart || {};
@@ -184,6 +185,8 @@ function pYard() {
     list = `<div class="card"><h3>🧩 ${t('零件外觀')}</h3><p class="muted small">${t('買到的零件可以在「改造飛船」付錢擷取外觀，之後不管裝什麼零件，都能在這裡選喜歡的外觀。只改樣子，不影響數值。')}</p>${skins}</div>
       <div class="card"><h3>${t('船身塗裝')}</h3><div class="row">${sw('hull', D.PAINT)}<input type="color" data-lookc="hull" value="${L.hull || '#3f5f5c'}"></div></div>
       <div class="card"><h3>🖌 ${t('各部位顏色')}</h3><p class="muted small">${t('每個部位都可以自己選顏色；選「跟船身」就用上面的船身塗裝。')}</p>${PC_SLOTS.map(k => { const pc = (L.pc || {})[k]; return `<div class="row skrow"><span class="skl">${t(k === 'wpn' ? '武器' : D.SLOT_N[k])}</span><button data-pc="${k}" data-v="" class="${!pc ? 'on' : ''}">${t('跟船身')}</button>${D.PAINT.map(c => `<button class="swatch ${pc === c ? 'on' : ''}" style="background:${c}" data-pc="${k}" data-v="${c}"></button>`).join('')}<input type="color" data-pcc="${k}" value="${pc || L.hull || '#3f5f5c'}"></div>`; }).join('')}</div>
+      <div class="card"><h3>🛸 ${t('無人機顏色')}</h3><div class="row skrow"><span class="skl">${t('機身')}</span><button class="${!L.dbody ? 'on' : ''}" data-look="dbody" data-v="">${t('原色')}</button>${D.PAINT.map(c => `<button class="swatch ${L.dbody === c ? 'on' : ''}" style="background:${c}" data-look="dbody" data-v="${c}"></button>`).join('')}<input type="color" data-lookc="dbody" value="${L.dbody || '#4a5160'}"></div>
+        <div class="row skrow"><span class="skl">${t('噴火')}</span><button class="${!L.dflame ? 'on' : ''}" data-look="dflame" data-v="">${t('原色')}</button>${D.NEON.map(c => `<button class="swatch ${L.dflame === c ? 'on' : ''}" style="background:${c}" data-look="dflame" data-v="${c}"></button>`).join('')}<input type="color" data-lookc="dflame" value="${L.dflame || '#2fe6ff'}"></div>${S.drones && (S.drones.atk || S.drones.def) ? '' : `<p class="muted small">${t('還沒有無人機：到「星球殖民」的無人機建造場製作。')}</p>`}</div>
       <div class="card"><h3>${t('霓虹邊線')}</h3><div class="row">${sw('trim', D.NEON)}<input type="color" data-lookc="trim" value="${L.trim || '#ff4d5a'}"></div></div>
       <div class="card"><h3>${t('引擎光')}</h3><div class="row">${sw('glow', D.NEON)}<input type="color" data-lookc="glow" value="${L.glow || '#2fe6ff'}"></div></div>
       <div class="card"><h3>${t('條紋')}</h3><div class="row">${[0, 1, 2].map(n => `<button data-look="stripe" data-v="${n}" class="${L.stripe === n ? 'on' : ''}">${[t('無'), t('單線'), t('雙線')][n]}</button>`).join('')}</div></div>
@@ -371,7 +374,7 @@ function pRoom() {
     <div class="pets">${own.map(id => { const p = sim.pet(S, id), ob = on.includes(id); return `<div class="petc ${ob ? 'onb' : ''} ${ob && !fxOn(id) ? 'dup' : ''} ${p.star ? 'star' : ''}"><canvas width="128" height="96" data-petic="${sim.petSp(S, id)}"></canvas><div><b>${p.star ? '★' : ''}${t(p.n)}</b><span class="sxs">${chip('c-acc', t(p.d))}${chip('c-cap', '🌙 +' + p.inc + '/' + t('分'))}</span>${ob ? (fxOn(id) ? `<span class="tag small rolet">${t('在船上')}</span>` : `<span class="tag small">${t('能力重複（無效）')}</span>`) : ''}</div>
       ${ob ? `<button data-petoff="${id}">${t('放下船')}</button>` : `<button class="primary" data-peton="${id}" ${on.length >= D.PET_ON ? 'disabled' : ''}>${t('帶上船')}</button>`}</div>`; }).join('') || `<span class="muted small">${t('還沒有寵物，完成任務就會遇到。')}</span>`}</div>`;
 }
-function drawDroneIcons(root) { root.querySelectorAll('canvas[data-dronei]').forEach(cv => { const c = cv.getContext('2d'); c.clearRect(0, 0, cv.width, cv.height); c.save(); c.translate(cv.width / 2 - Dr.DRONE_POS[cv.dataset.dronei][0] * 1.8, cv.height / 2 - Dr.DRONE_POS[cv.dataset.dronei][1] * 1.8); c.scale(1.8, 1.8); Dr.drones(c, { [cv.dataset.dronei]: 1 }, S.look, 0.1); c.restore(); }); }
+function drawDroneIcons(root) { root.querySelectorAll('canvas[data-dronei]').forEach(cv => { const c = cv.getContext('2d'); c.clearRect(0, 0, cv.width, cv.height); c.save(); c.translate(cv.width / 2 - Dr.DRONE_POS[cv.dataset.dronei][0] * 0.95, cv.height / 2 - Dr.DRONE_POS[cv.dataset.dronei][1] * 0.95); c.scale(0.95, 0.95); Dr.drones(c, { [cv.dataset.dronei]: 1 }, S.look, 0.1); c.restore(); }); }
 function drawRoomIcons(root) {
   root.querySelectorAll('canvas[data-petic]').forEach(cv => { const c = cv.getContext('2d'); c.clearRect(0, 0, cv.width, cv.height); Dr.pet(c, cv.dataset.petic, cv.width / 2, cv.height - 6, 0, 1, 0, cv.width / 32); });
 }
@@ -447,7 +450,7 @@ function lotPanel(A, li) {
   const B = D.BLD[L.b], head = `<h3>${lotName(L)}<span class="sp"></span><span class="muted small">#${li + 1}</span></h3><p class="muted small">${t(B.d, { h: D.FARM_CAP_H })}</p>`;
   if (L.b === 'farm') { const up = L.lv < B.max ? D.FARM_UP(L.lv) : 0;
     return `<div class="card">${head}<div class="row"><span>${t('產量')} <b class="money">+${fmt(sim.farmRate(L))}</b> ${t('星幣／分鐘')}</span><span>${t('已存')} <b class="money" data-farmamt="${li}">${fmt(sim.farmAmt(L))}</b></span><span class="sp"></span><button class="primary" data-harvest="${li}">🌾 ${t('收成')}</button>${up ? `<button data-farmup="${li}" ${S.cr < up ? 'disabled' : ''}>⬆ Lv${L.lv + 1} 💰${fmt(up)}</button>` : `<span class="muted small">${t('已滿級')}</span>`}</div></div>`; }
-  if (L.b === 'drone') return `<div class="card">${head}<div class="parts">${Object.entries(D.DRONES).map(([id, dd]) => `<div class="part"><canvas class="pthumb" width="96" height="64" data-dronei="${id}"></canvas><div class="pi"><b>${t(dd.n)}</b><span class="sxs">${chip('c-fire', t(dd.d))}</span><span class="mats">${matTxt(dd.mat)}</span></div>${S.drones[id] ? `<span class="good small">✔ ${t('已擁有')}</span>` : `<button class="primary" data-mkdrone="${id}" ${sim.droneOk(S, id) ? '' : 'disabled'}>🔨 ${fmt(dd.cr)}</button>`}</div>`).join('')}</div><p class="muted small">${t('做好的無人機會一直跟著飛船：攻擊型飄在左上、防禦型飄在右上。主色跟著「船身塗裝」一起變。')}</p></div>`;
+  if (L.b === 'drone') return `<div class="card">${head}<div class="parts">${Object.entries(D.DRONES).map(([id, dd]) => `<div class="part"><canvas class="pthumb" width="96" height="64" data-dronei="${id}"></canvas><div class="pi"><b>${t(dd.n)}</b><span class="sxs">${chip('c-fire', t(dd.d))}</span><span class="mats">${matTxt(dd.mat)}</span></div>${S.drones[id] ? `<span class="good small">✔ ${t('已擁有')}</span>` : `<button class="primary" data-mkdrone="${id}" ${sim.droneOk(S, id) ? '' : 'disabled'}>🔨 ${fmt(dd.cr)}</button>`}</div>`).join('')}</div><p class="muted small">${t('做好的無人機會一直跟著飛船：攻擊型飄在左上、防禦型飄在右上。可以在「改造飛船」裝上／卸下、在「外觀」調整顏色。')}</p></div>`;
   if (L.b === 'exch') return `<div class="card">${head}<button class="primary" data-nav="stock">📈 ${t('進入交易所')}</button></div>`;
   if (L.b === 'vault') return `<div class="card">${head}<button class="primary" data-bag>🎒 ${t('打開倉庫')}</button></div>`;
   if (L.b === 'lab') { const rs = S.col.rs;

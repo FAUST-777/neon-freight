@@ -1341,34 +1341,38 @@ function colWeather(ctx, W, H, wx, t) {
   }
 }
 // ---------------- 第 27 輪：無人機（攻擊型在左上、防禦型在右上，寬度約飛船的 15%）----------------
-// 主色（灰色鋼板）跟著船身塗裝；燈、火焰（高彩度）和骷髏（很亮的部分）保持原色
+// 第 29 輪：顏色獨立（外觀 → 無人機顏色）：機身（灰色鋼板）＝look.dbody、噴火（藍色火焰）＝look.dflame；紅燈和骷髏保持原色；空字串＝原色
 const DTINT = {};
-function droneTint(im, paint, key) {
+function droneTint(im, paint, flame, key) {
   if (DTINT[key]) return DTINT[key];
   const w = im.naturalWidth, h = im.naturalHeight, cv = document.createElement('canvas'); cv.width = w; cv.height = h;
-  const c = cv.getContext('2d'); c.drawImage(im, 0, 0); const P = rgbOf(paint);
-  if (P) { let d; try { d = c.getImageData(0, 0, w, h); } catch (e) { return (DTINT[key] = cv); }
+  const c = cv.getContext('2d'); c.drawImage(im, 0, 0); const P = rgbOf(paint), Fl = rgbOf(flame);
+  if (P || Fl) { let d; try { d = c.getImageData(0, 0, w, h); } catch (e) { return (DTINT[key] = cv); }
     const px = d.data;
     for (let i = 0; i < px.length; i += 4) {
       if (px[i + 3] < 8) continue;
       const r = px[i], g = px[i + 1], b = px[i + 2], mx = Math.max(r, g, b), mn = Math.min(r, g, b), sat = mx ? (mx - mn) / mx : 0, lum = 0.299 * r + 0.587 * g + 0.114 * b;
-      if ((sat > 0.42 && mx > 70) || lum > 185) continue;
+      if (sat > 0.42 && mx > 70) {   // 高彩度：藍色噴火換成噴火色，紅燈不動
+        if (Fl && b > r + 30 && g > r) { const k = lum / 150; for (let j = 0; j < 3; j++) px[i + j] = Math.min(255, k <= 1 ? Fl[j] * k : Fl[j] + (255 - Fl[j]) * (k - 1) * 0.8); }
+        continue;
+      }
+      if (!P || lum > 185) continue;
       const k = lum / 88; for (let j = 0; j < 3; j++) px[i + j] = Math.min(255, k <= 1 ? P[j] * k : P[j] + (255 - P[j]) * (k - 1) * 0.55);
     }
     c.putImageData(d, 0, 0); }
   return (DTINT[key] = cv);
 }
-Dr.DRONE_POS = { atk: [-84, -72], def: [84, -72] };   // 相對飛船中心（飛船圖約 280 寬）；第 28 輪：再靠近飛船一點
+Dr.DRONE_POS = { atk: [-100, -94], def: [100, -94] };   // 相對飛船中心（飛船圖約 280 寬）；第 29 輪：放大 2 倍，往外上方挪一點才不壓到船
 Dr.drones = function (ctx, dr, look, t) {
   ['atk', 'def'].forEach((id, n) => {
     if (!dr[id]) return;
     const fr = DRONE_IMG[id], fi = Math.floor(t * 8 + n) % 3, im = fr && fr[fi], [x, y] = Dr.DRONE_POS[id], bob = Math.sin(t * 2.2 + n * 1.7) * 4;
     if (im && im.complete && im.naturalWidth) {
-      const paint = (look || {}).hull || '', cv = droneTint(im, paint, id + fi + '|' + paint), w = 42, h = w * cv.height / cv.width, sm = ctx.imageSmoothingEnabled;
+      const L = look || {}, paint = L.dbody || '', fc = L.dflame || '', cv = droneTint(im, paint, fc, id + fi + '|' + paint + '|' + fc), w = 84, h = w * cv.height / cv.width, sm = ctx.imageSmoothingEnabled;
       ctx.imageSmoothingEnabled = true; ctx.drawImage(cv, x - w / 2, y + bob - h / 2, w, h); ctx.imageSmoothingEnabled = sm;
     } else {   // 圖還沒載好：簡單的方塊無人機
-      ctx.fillStyle = (look || {}).hull || '#4a5160'; ctx.fillRect(x - 14, y + bob - 6, 28, 12); ctx.fillStyle = '#2fe6ff'; ctx.fillRect(x - 18, y + bob - 2, 4, 4);
-      ctx.fillStyle = id === 'atk' ? '#ff3b5c' : '#f4f0e8'; ctx.fillRect(x + 8, y + bob - 3, 5, 6);
+      ctx.fillStyle = (look || {}).dbody || '#4a5160'; ctx.fillRect(x - 28, y + bob - 12, 56, 24); ctx.fillStyle = (look || {}).dflame || '#2fe6ff'; ctx.fillRect(x - 36, y + bob - 4, 8, 8);
+      ctx.fillStyle = id === 'atk' ? '#ff3b5c' : '#f4f0e8'; ctx.fillRect(x + 16, y + bob - 6, 10, 12);
     }
   });
 };

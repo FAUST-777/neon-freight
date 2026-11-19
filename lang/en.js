@@ -1073,4 +1073,11 @@ G.I18N.en = {
 "裝備中": "Equipped",
 "飄在飛船右上方": "Flies at the ship's upper right",
 "飄在飛船左上方": "Flies at the ship's upper left",
+"做好的無人機會一直跟著飛船：攻擊型飄在左上、防禦型飄在右上。可以在「改造飛船」裝上／卸下、在「外觀」調整顏色。": "Finished drones always fly with your ship: attack drone top-left, defense drone top-right. Equip or remove them in the Shipyard and change their colors under Look.",
+"噴火": "Exhaust",
+"機身": "Body",
+"無人機不佔武器格和容量。機身和噴火的顏色在「外觀 → 無人機顏色」調整。": "Drones use no weapon slot or capacity. Change their body and exhaust colors under Look → Drone Colors.",
+"無人機顏色": "Drone Colors",
+"花星幣和素材製造無人機。無人機會飄在飛船旁邊一起戰鬥，顏色可以在「外觀」自己調。": "Build drones with credits and materials. Drones fly beside your ship and fight with you; you can set their colors under Look.",
+"還沒有無人機：到「星球殖民」的無人機建造場製作。": "No drones yet: build them at the Drone Factory in your Colony.",
 };
