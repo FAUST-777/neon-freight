@@ -389,3 +389,26 @@ button.repbtn { font-weight: 700; }
 .advt td { padding: 3px 2px; border-bottom: 1px dashed var(--line); }
 .advt .bossrow td { color: var(--yellow); }
 .sum b.big { font-size: 1.15em; }
+
+/* 第 30 輪：21 點 */
+.bjcard { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+.bj h2 { display: flex; align-items: center; gap: 8px; } .bj h2 small { font-size: 14px; }
+.bjdeal, .bjseat { display: flex; gap: 8px; align-items: center; }
+.bjdeal { border: 2px solid var(--yellow); background: #1f1a08; padding: 6px; margin-bottom: 8px; }
+.bjdeal canvas, .bjseat canvas { width: 48px; height: 48px; flex: none; image-rendering: pixelated; border: 2px solid var(--line2); background: #0b1218; }
+.bjdeal b, .bjseat b { font-weight: 400; color: #fff; font-size: 13px; }
+.bjnpcs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px; }
+.bjseat { border: 1px solid var(--line); padding: 4px; background: var(--panel2); }
+.bjseat canvas { width: 36px; height: 36px; }
+.bjh { display: flex; flex-wrap: wrap; gap: 3px; margin: 3px 0; min-height: 30px; }
+.bjc { width: 22px; height: 30px; background: #f4f0e8; color: #111; border: 1px solid #000; border-radius: 3px; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; box-shadow: 1px 1px 0 #000; }
+.bjh .bjc b { font-size: 12px; font-weight: 700; color: inherit; } .bjc i { font-style: normal; font-size: 11px; } .bjc.red { color: #d0203a; }
+.bjc.down { background: repeating-linear-gradient(45deg, #2a5a8a 0 3px, #1a3a5a 3px 6px); }
+.bjme { border: 2px solid var(--cyan); background: #0c2a2f; padding: 8px; text-align: center; }
+.bjh.big { justify-content: center; min-height: 54px; } .bjh.big .bjc { width: 38px; height: 54px; } .bjh.big .bjc b { font-size: 18px; } .bjh.big .bjc i { font-size: 16px; }
+.bjv { font-size: 14px; } .bjv b { color: var(--yellow); font-size: 18px; }
+.bjmsg { margin: 6px 0 0; font-size: 16px; }
+.bjbet { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; justify-content: center; margin: 10px 0 4px; }
+.bjbet button { padding: 6px 8px; font-size: 13px; } .bjbet b { min-width: 70px; text-align: center; font-size: 16px; }
+.bjact button { flex: 1; font-size: 16px; padding: 10px 6px; }
+@media (max-width: 420px) { .bjnpcs { grid-template-columns: 1fr; } }

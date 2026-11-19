@@ -400,10 +400,82 @@ function roomTap(e) {
   if (pid) { const p = sim.pet(S, pid); toast(`🐾 ${p.star ? '★' : ''}${t(p.n)}：${t(p.d)}`, 'good'); }
 }
 
+// ---------------- 第 30 輪：酒吧 21 點（跟在場 NPC 玩；隨機一位當莊家，另外兩位一起上桌）----------------
+// 規則簡化：沒有分牌／保險；可以「加倍」（下注 ×2、再拿一張就停）；21 點（兩張 21）賠 1.5 倍；莊家 17 點以上停牌
+const BJ_MIN = 200, BJ_MAXP = 0.7, SUITS = ['♠', '♥', '♦', '♣'], RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+const bjMax = () => Math.max(0, Math.floor(S.cr * BJ_MAXP));
+const bjVal = h => { let v = 0, a = 0; h.forEach(c => { if (c.r === 'A') { a++; v += 11; } else v += ['J', 'Q', 'K'].includes(c.r) ? 10 : +c.r; }); while (v > 21 && a) { v -= 10; a--; } return v; };
+const bjBJ = h => h.length === 2 && bjVal(h) === 21;
+function bjDeck() { const d = []; for (let n = 0; n < 4; n++) SUITS.forEach(s => RANKS.forEach(r => d.push({ r, s }))); for (let i = d.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [d[i], d[j]] = [d[j], d[i]]; } return d; }
+function bjDraw() { const B = UI.bj; if (B.deck.length < 20) B.deck = bjDeck(); return B.deck.pop(); }
+function bjOpen() {
+  if (!S.bar || S.bar.length < 3) { renderPanel(); }
+  const ppl = (S.bar || []).slice().sort(() => Math.random() - 0.5).slice(0, 3);
+  if (ppl.length < 3) { toast(t('酒吧裡人不夠，等一下再來'), 'bad'); return; }
+  const last = UI.bj && UI.bj.bet;
+  UI.bj = { deck: bjDeck(), dealer: { c: ppl[0], h: [] }, npcs: ppl.slice(1).map(c => ({ c, h: [] })), me: [], bet: Math.min(bjMax(), Math.max(BJ_MIN, last || 1000)), phase: 'bet', msg: '', busy: 0 };
+  bjRender();
+}
+const bjCard = (c, down) => (down ? '<span class="bjc down"></span>' : `<span class="bjc ${c.s === '♥' || c.s === '♦' ? 'red' : ''}"><b>${c.r}</b><i>${c.s}</i></span>`);
+function bjRender() {
+  const B = UI.bj, D2 = B.dealer, hide = B.phase === 'play', mx = bjMax();
+  const seat = (c, h, tag, res) => `<div class="bjseat">${pt(c)}<div><b>${esc(cname(c))}</b>${tag ? ` <span class="tag small warn">${tag}</span>` : ''}<div class="bjh">${h.map(x => bjCard(x)).join('') || '<span class="muted small">…</span>'}</div><small class="muted">${h.length ? bjVal(h) + t('點') : ''}${res ? '　' + res : ''}</small></div></div>`;
+  const dealerH = D2.h.map((x, i) => bjCard(x, hide && i === 1)).join('');
+  const myV = bjVal(B.me);
+  modal(`<div class="bj"><h2>🃏 ${t('21 點牌桌')}<span class="sp"></span><small class="money">💰 ${fmt(S.cr)}</small></h2>
+    <div class="bjdeal">${pt(D2.c)}<div><b>${esc(cname(D2.c))}</b> <span class="tag small">${t('莊家')}</span><div class="bjh">${dealerH || '<span class="muted small">…</span>'}</div><small class="muted">${D2.h.length && !hide ? bjVal(D2.h) + t('點') : hide ? '?' : ''}</small></div></div>
+    <div class="bjnpcs">${B.npcs.map(n => seat(n.c, n.h, '', n.res || '')).join('')}</div>
+    <div class="bjme"><div class="bjh big">${B.me.map(x => bjCard(x)).join('') || `<span class="muted small">${t('下注之後按「發牌」')}</span>`}</div>${B.me.length ? `<div class="bjv">${t('你的點數')} <b>${myV}</b></div>` : ''}${B.msg ? `<p class="bjmsg">${B.msg}</p>` : ''}</div>
+    ${B.phase === 'play' ? `<div class="brow bjact"><button class="primary" data-bjhit ${B.busy ? 'disabled' : ''}>➕ ${t('要牌')}</button><button data-bjstand ${B.busy ? 'disabled' : ''}>✋ ${t('停牌')}</button>${B.me.length === 2 && S.cr >= B.bet * 2 ? `<button data-bjdbl ${B.busy ? 'disabled' : ''}>✖2 ${t('加倍')}</button>` : ''}</div><p class="muted small">${t('本局下注')} <b class="money">${fmt(B.bet)}</b></p>`
+    : B.phase === 'dealer' ? `<p class="muted">${t('莊家開牌中…')}</p>`
+    : mx < BJ_MIN ? `<p class="bad">${t('星幣不夠（下注最少 {a}，最多只能押手上星幣的 70%）', { a: BJ_MIN })}</p><div class="brow"><button class="primary" data-bjleave>🚪 ${t('離開牌桌')}</button></div>`
+    : `<div class="bjbet"><span>${t('下注')}</span><button data-bjbet="-1000">-1000</button><button data-bjbet="-200">-200</button><b class="money">${fmt(B.bet)}</b><button data-bjbet="200">+200</button><button data-bjbet="1000">+1000</button><button data-bjbet="max">${t('最大')}</button></div><p class="muted small">${t('最少 {a}，最多是手上星幣的 70%（{b}）。21 點（兩張 21）賠 1.5 倍。', { a: BJ_MIN, b: fmt(mx) })}</p>
+      <div class="brow"><button data-bjleave>🚪 ${t('離開牌桌')}</button><button class="primary" data-bjgo>🃏 ${t(B.msg ? '再來一局' : '發牌')}</button></div>`}</div>`, true);
+}
+function bjBet(v) { const B = UI.bj, mx = bjMax(); B.bet = v === 'max' ? mx : Math.max(BJ_MIN, Math.min(mx, B.bet + +v)); bjRender(); }
+function bjGo() {
+  const B = UI.bj; B.bet = Math.max(BJ_MIN, Math.min(bjMax(), B.bet)); if (bjMax() < BJ_MIN) return bjRender();
+  B.me = [bjDraw(), bjDraw()]; B.dealer.h = [bjDraw(), bjDraw()]; B.npcs.forEach(n => { n.h = [bjDraw(), bjDraw()]; n.res = ''; }); B.msg = ''; B.phase = 'play'; B.dbl = 0;
+  if (bjBJ(B.me) || bjBJ(B.dealer.h)) return bjDealer();
+  bjRender();
+}
+function bjHit() { const B = UI.bj; if (B.phase !== 'play') return; B.me.push(bjDraw()); if (bjVal(B.me) >= 21) bjDealer(); else bjRender(); }
+function bjDbl() { const B = UI.bj; if (B.phase !== 'play' || B.me.length !== 2 || S.cr < B.bet * 2) return; B.bet *= 2; B.dbl = 1; B.me.push(bjDraw()); bjDealer(); }
+// 其他玩家（NPC）照莊家規則補牌；莊家一張一張開
+function bjDealer() {
+  const B = UI.bj; B.phase = 'dealer';
+  B.npcs.forEach(n => { while (bjVal(n.h) < (Math.random() < 0.5 ? 16 : 17)) n.h.push(bjDraw()); });
+  const step = () => {
+    if (!UI.bj || UI.bj !== B) return;
+    const mv = bjVal(B.me);
+    if (mv <= 21 && !bjBJ(B.me) && bjVal(B.dealer.h) < 17) { B.dealer.h.push(bjDraw()); bjRender(); setTimeout(step, 450); return; }
+    bjSettle();
+  };
+  bjRender(); setTimeout(step, 450);
+}
+function bjSettle() {
+  const B = UI.bj, mv = bjVal(B.me), dv = bjVal(B.dealer.h), bj = bjBJ(B.me), dbj = bjBJ(B.dealer.h);
+  let win = 0, txt;
+  if (mv > 21) { win = -B.bet; txt = t('爆牌了！'); }
+  else if (bj && !dbj) { win = Math.floor(B.bet * 1.5); txt = t('21 點！'); }
+  else if (dbj && !bj) { win = -B.bet; txt = t('莊家 21 點'); }
+  else if (dv > 21 || mv > dv) { win = B.bet; txt = dv > 21 ? t('莊家爆牌！') : t('你贏了！'); }
+  else if (mv < dv) { win = -B.bet; txt = t('莊家贏'); }
+  else txt = t('平手，退回下注');
+  B.npcs.forEach(n => { const v = bjVal(n.h); n.res = v > 21 ? t('爆牌') : dv > 21 || v > dv ? t('贏') : v < dv ? t('輸') : t('平手'); });
+  S.cr += win; S.bj = S.bj || { n: 0, net: 0 }; S.bj.n++; S.bj.net += win;
+  if (B.dbl) B.bet /= 2;
+  B.msg = `${txt}　<b class="${win > 0 ? 'good' : win < 0 ? 'bad' : ''}">${win > 0 ? '+' : ''}${fmt(win)}</b>`;
+  B.phase = 'done'; B.bet = Math.max(BJ_MIN, Math.min(bjMax(), B.bet));
+  save(); topbar(); bjRender();
+}
+function bjLeave() { const B = UI.bj; if (B && (B.phase === 'play' || B.phase === 'dealer')) return; UI.bj = null; closeModal(); renderPanel(); }
+
 // ---------------- 星際酒吧 ----------------
 function pBar() {
   if (S.barAt !== S.station || !S.bar.length) { const lvl = D.crewLvl(S.lv); /* 第 8 輪：應徵者跟著艦長等級變強 */ S.bar = [0, 1, 2, 3, 4, 5].map(() => sim.genCrew(S, lvl)); S.barAt = S.station; S.barT = 0; save(); }
   return `<p class="muted small">${t('酒吧裡的人每 {n} 分鐘會換一批，到別的星港也會遇到不同的人。船員上限 {a}/{b}。', { n: D.BAR_REFRESH / 60, a: S.crew.length, b: sim.crewMax(S) })}</p>
+    <div class="card bjcard"><b>🃏 ${t('21 點牌桌')}</b><span class="muted small">${t('跟酒吧裡的人玩 21 點：隨機一位當莊家，下注 {a}～手上星幣的 70%。', { a: BJ_MIN })}${S.bj && S.bj.n ? '　' + t('累計 {n} 局，輸贏 {w}', { n: S.bj.n, w: (S.bj.net > 0 ? '+' : '') + fmt(S.bj.net) }) : ''}</span><span class="sp"></span><button class="primary" data-bjopen ${S.cr < BJ_MIN / BJ_MAXP ? 'disabled' : ''}>${t('上桌')}</button></div>
     <div class="row" style="margin-bottom:8px"><span class="muted small">${t('不滿意這批應徵者？')}</span><button data-reroll ${S.cr < D.BAR_REROLL ? 'disabled' : ''}>🔄 ${t('花錢刷新應徵者')} 💰${fmt(D.BAR_REROLL)}</button></div>
     <div class="crew">${S.bar.map(c => crewCard(c, 'bar')).join('')}</div>
     <p class="muted small" style="margin-top:12px">${t('有些特別的人不會出現在酒吧——他們在各星港的「特殊地點」等你。')}</p>`;
@@ -811,6 +883,13 @@ function onClick(e) {
   if ('replay' in d) { UI.story = { lines: D.PROLOGUE.map(x => t(x, { name: esc(S.name) })), i: 0 }; storyPage(); return; }
   if ('afterrun' in d) { afterRun(); return; }
   if ('advgo' in d) { goAdv(); return; }
+  if ('bjopen' in d) { bjOpen(); return; }
+  if (d.bjbet) { bjBet(d.bjbet); return; }
+  if ('bjgo' in d) { bjGo(); return; }
+  if ('bjhit' in d) { bjHit(); return; }
+  if ('bjstand' in d) { bjDealer(); return; }
+  if ('bjdbl' in d) { bjDbl(); return; }
+  if ('bjleave' in d) { bjLeave(); return; }
   if (d.dronetg) { const on = sim.droneOn(S, d.dronetg); sim.droneToggle(S, d.dronetg); save(); topbar(); renderPanel(); toast(t(on ? '卸下了 {n}' : '裝上了 {n}', { n: t(D.DRONES[d.dronetg].n) }), on ? '' : 'good'); return; }
   if (d.mkdrone) { if (sim.buildDrone(S, d.mkdrone)) { save(); topbar(); navs(); renderPanel(); toast(t('{n} 完成！已經跟在飛船旁邊了', { n: t(D.DRONES[d.mkdrone].n) }), 'good'); } return; }
   if ('jobs' in d) { jobModal(); return; }
@@ -987,7 +1066,7 @@ function frame(now) {
     if (UI.panel === 'colony') { const A = sim.ast(S); document.querySelectorAll('[data-farmamt]').forEach(x => { const L = A && A.lots[+x.dataset.farmamt]; if (L) x.textContent = fmt(sim.farmAmt(L)); }); const ft2 = $('[data-farmtot]'); if (ft2) ft2.textContent = fmt(sim.farmTotal(S)); const rl = $('[data-rsleft]'); if (rl) rl.textContent = sim.resLeft(S); }
     S.missionsT += 1; S.barT += 1;
     if (S.missionsT >= D.MISSION_REFRESH && !R) { sim.refreshMissions(S, true); if (UI.panel === 'missions') renderPanel(); }
-    if (S.barT >= D.BAR_REFRESH) { S.bar = []; S.barT = 0; if (UI.panel === 'bar') renderPanel(); }
+    if (S.barT >= D.BAR_REFRESH && !UI.bj) { /* 第 30 輪：在牌桌上時不換人 */ S.bar = []; S.barT = 0; if (UI.panel === 'bar') renderPanel(); }
     const ft = $('[data-freet]'); if (ft) { const l = freeLeft(); if (l) ft.textContent = l; else renderPanel(); }   // 第 18 輪：免費維修倒數
     const mr = $('#mRef'); if (mr) mr.textContent = t('{n} 秒後刷新', { n: Math.max(0, Math.ceil(D.MISSION_REFRESH - S.missionsT)) });
   }
