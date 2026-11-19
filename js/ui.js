@@ -478,7 +478,7 @@ function colTap(e) {
 }
 
 // ---------------- 第 21 輪：星際冒險 ----------------
-const pct = p => Math.round(p * 100) + '%';
+const pct = p => Math.round(p * 1000) / 10 + '%';
 function pAdv() {
   const st = sim.stats(S), A = D.ADV, rows = [1, 2, 3, 5, 7, 9, 10, 11, 15].map(w => `<tr class="${w >= A.ALL_BOSS ? 'bossrow' : ''}"><td>${t('第 {n} 輪', { n: w })}</td><td>${t(D.DIFF_N[A.diff(w)])}</td><td class="money">×${A.mult(w)}</td><td>${pct(A.bossP(w))}</td><td>×${A.dropK(w).toFixed(1)}</td></tr>`).join('');
   return `<div class="row small" style="margin-bottom:8px"><span class="c-hp">🛡 ${t('船體HP')} ${Math.ceil(S.hp)}/${st.hp}</span><span class="c-fire">🎯 ${t('火力')} ${st.fire}</span><span class="c-spd">⚡ ${t('速度')} ${st.speed}</span><span class="sp"></span>${sim.repairCost(S) > 0 ? repairUI(true) : ''}</div>
