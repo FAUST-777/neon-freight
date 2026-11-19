@@ -484,7 +484,7 @@ function pAdv() {
   return `<div class="row small" style="margin-bottom:8px"><span class="c-hp">🛡 ${t('船體HP')} ${Math.ceil(S.hp)}/${st.hp}</span><span class="c-fire">🎯 ${t('火力')} ${st.fire}</span><span class="c-spd">⚡ ${t('速度')} ${st.speed}</span><span class="sp"></span>${sim.repairCost(S) > 0 ? repairUI(true) : ''}</div>
     <div class="card"><h3>⚔️ ${t('星際冒險')}<span class="sp"></span>${S.advBest ? `<span class="tag">🏆 ${t('最佳紀錄：撐過 {n} 輪', { n: S.advBest })}</span>` : ''}</h3>
       <p>${t('不載貨，自由出擊！每一輪隨機遇到 3 段敵人（海盜攔截、包圍戰、異形、鬼盜船……運氣不好會抽到 Boss）。打完一輪可以選擇回港領錢，或繼續往深處打。')}</p>
-      <ul class="small advrules"><li>${t('打越多輪：報酬倍率越高、掉寶率越高、寵物越容易拿到，但敵人也越強。')}</li><li>${t('前幾輪報酬很少，越後面越多；Boss 越來越常出現，第 {n} 輪起每一段都是 Boss。', { n: A.ALL_BOSS })}</li><li>${t('打倒 Boss 一定拿到寵物；寵物當場就給，不會因為失敗被收回。')}</li><li class="bad">${t('被打沉或 Boss 逃走＝冒險失敗：累積的星幣只拿回 {p}，素材全部掉光。', { p: pct(A.FAIL_KEEP) })}</li><li>${t('船體HP 會延續到下一輪；每打完一輪船員會緊急整備，回復 {p} 船體HP。', { p: pct(A.HEAL) })}</li></ul>
+      <ul class="small advrules"><li>${t('打越多輪：報酬倍率越高、掉寶率越高、寵物越容易拿到，但敵人也越強。')}</li><li>${t('前幾輪報酬很少，越後面越多；Boss 越來越常出現，第 {n} 輪起每一段都是 Boss。', { n: A.ALL_BOSS })}</li><li>${t('打倒 Boss 一定拿到寵物；寵物當場就給，不會因為失敗被收回。')}</li><li class="bad">${t('被打沉或 Boss 逃走＝冒險失敗：累積的星幣只拿回 {p}，素材全部掉光。', { p: pct(A.FAIL_KEEP) })}</li><li>${t('船體HP 會延續到下一輪，輪與輪之間不會回血（航行維修還是有效）。')}</li></ul>
       <div class="brow"><button class="primary" data-advgo ${S.hp <= 1 ? 'disabled' : ''}>🚀 ${t('出發冒險')}</button></div></div>
     <div class="card"><table class="advt"><tr><th>${t('輪數')}</th><th>${t('敵人強度')}</th><th>${t('報酬倍率')}</th><th>${t('每段 Boss 機率')}</th><th>${t('掉寶率')}</th></tr>${rows}</table></div>`;
 }
@@ -501,7 +501,7 @@ function advTop() { const A = UI.R.adv; $('#runtop').innerHTML = `⚔️ <b>${t(
 // 打完一輪：結算 → 問要不要繼續
 function advWave() {
   const R = UI.R, o = sim.advBank(S, R), A = R.adv, nx = A.w + 1, ml = matsLine(o.mats);
-  modal(`<h2>✅ ${t('第 {n} 輪完成！', { n: o.w })}</h2><div class="sum"><span>${t('本輪基本報酬')}</span><b class="money">+${fmt(o.base)}</b><span>${t('擊破戰利品')}</span><b class="money">+${fmt(o.loot)}</b><span>${t('報酬倍率')}</span><b>×${o.mult}</b><span>${t('本輪獲得')}</span><b class="money">+${fmt(o.earn)}</b><span>${t('累積獎金')}</span><b class="money big">${fmt(A.pot)}</b><span>${t('船體HP')}</span><b class="${R.hp < R.st.hp * 0.35 ? 'bad' : 'good'}">${Math.ceil(R.hp)} / ${R.st.hp}${o.heal > 0 ? ` <small>（${t('緊急整備 +{n}', { n: o.heal })}）</small>` : ''}</b></div>
+  modal(`<h2>✅ ${t('第 {n} 輪完成！', { n: o.w })}</h2><div class="sum"><span>${t('本輪基本報酬')}</span><b class="money">+${fmt(o.base)}</b><span>${t('擊破戰利品')}</span><b class="money">+${fmt(o.loot)}</b><span>${t('報酬倍率')}</span><b>×${o.mult}</b><span>${t('本輪獲得')}</span><b class="money">+${fmt(o.earn)}</b><span>${t('累積獎金')}</span><b class="money big">${fmt(A.pot)}</b><span>${t('船體HP')}</span><b class="${R.hp < R.st.hp * 0.35 ? 'bad' : 'good'}">${Math.ceil(R.hp)} / ${R.st.hp}</b></div>
     ${o.pets.map(giftLine).join('')}${ml ? `<p class="gift">🎒 ${t('撿到素材（回港才入庫）：')}${ml}</p>` : ''}
     <p class="muted small">${t('下一輪（第 {n} 輪）：敵人強度 {d}、報酬倍率 ×{m}、每段 Boss 機率 {b}。', { n: nx, d: t(D.DIFF_N[D.ADV.diff(nx)]), m: D.ADV.mult(nx), b: pct(D.ADV.bossP(nx)) })}</p>
     <p class="bad small">${t('被打沉的話，累積獎金只拿回 {p}，素材全部掉光。', { p: pct(D.ADV.FAIL_KEEP) })}</p>

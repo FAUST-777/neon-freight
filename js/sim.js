@@ -536,7 +536,6 @@ sim.advBank = function (S, R) {
   for (let i = 0; i < tries; i++) { const boss = i > (R.alienKills || 0); if (boss || Math.random() < D.ADV.petP(w)) { const g = sim.roomGift(S, 1); if (g) pets.push(g); } }   // 打倒 Boss 必給、異形和每輪結束看機率
   Object.entries(R.mats).forEach(([k, n]) => { A.mats[k] = (A.mats[k] || 0) + n; });
   const o = { w, mult, base: D.ADV.base(w), loot: R.loot, earn, kills: R.kills, bosses: R.bossKills || 0, mats: R.mats, pets };
-  o.heal = Math.min(R.st.hp - R.hp, Math.round(R.st.hp * D.ADV.HEAL)); R.hp += o.heal;   // 緊急整備
   A.pot += earn; A.kills += R.kills; A.bosses += o.bosses; A.pets = A.pets.concat(pets); A.xp += 20 + R.m.diff * 8 + R.kills * 6 + o.bosses * 60; A.hist.push(o);
   return o;
 };
