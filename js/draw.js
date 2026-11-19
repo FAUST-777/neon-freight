@@ -1268,7 +1268,8 @@ function colFar(ctx, W, HZ, far, t) {
   const F = FARS[far] || FARS.purple, r = seeded(11);
   if (far === 'neon') {   // 遠方的霓虹城市天際線
     let x = 0; while (x < W) { const w = 8 + Math.floor(r() * 14), h = 14 + Math.floor(r() * 40); ctx.fillStyle = r() < 0.5 ? F.hill : F.hill2; ctx.fillRect(x, HZ - h, w, h);
-      for (let yy = HZ - h + 3; yy < HZ - 2; yy += 4) for (let xx = x + 2; xx < x + w - 2; xx += 3) if (r() < 0.35) { const on = Math.sin(t * 0.7 + xx * 3 + yy) > -0.6; ctx.fillStyle = on ? (r() < 0.5 ? '#ff4fd8' : '#2fe6ff') : '#1a1630'; ctx.fillRect(xx, yy, 1, 1); }
+      for (let yy = HZ - h + 3; yy < HZ - 2; yy += 4) for (let xx = x + 2; xx < x + w - 2; xx += 3) if (r() < 0.35) { const on = Math.sin(t * 0.7 + xx * 3 + yy) > -0.6, pk = r() < 0.5; ctx.fillStyle = on ? (pk ? '#ff4fd8' : '#2fe6ff') : '#1a1630';   // 第 19 輪修正：亂數一定要先取，不然窗戶開關會讓整排大樓位置亂跳
+ ctx.fillRect(xx, yy, 1, 1); }
       if (r() < 0.3) { ctx.fillStyle = r() < 0.5 ? '#ff4fd8' : '#ffd23f'; ctx.fillRect(x + 2, HZ - h - 2, Math.max(3, w - 4), 2); }
       x += w + Math.floor(r() * 3); }
     return;
