@@ -381,3 +381,11 @@ button.repbtn { font-weight: 700; }
 .slotb.empty { opacity: .45; }
 .slotb .bi { font-size: 28px; line-height: 1.1; }
 .slotb .bn { color: var(--yellow); font-weight: bold; }
+
+/* 第 21 輪：星際冒險 */
+.advrules { margin: 6px 0 10px; padding-left: 18px; line-height: 1.6; }
+.advt { width: 100%; border-collapse: collapse; font-size: 13px; text-align: center; }
+.advt th { color: var(--muted); font-weight: 400; border-bottom: 1px solid var(--line); padding: 3px 2px; }
+.advt td { padding: 3px 2px; border-bottom: 1px dashed var(--line); }
+.advt .bossrow td { color: var(--yellow); }
+.sum b.big { font-size: 1.15em; }

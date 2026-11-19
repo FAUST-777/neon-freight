@@ -80,6 +80,8 @@ sim.migrate = function (S, oldHair, pre11) {
     keep.id = A0.id; keep.lots = lots; S.col.ast = [keep]; S.col.cur = 0;
     if (n) { S.cr += n; S.astRefund = n; }
   }
+  // 第 21 輪：星際交易所改成殖民地建築。還沒蓋交易所的舊存檔，手上的股票照現價賣掉換星幣
+  if (!S.r21) { if (!sim.hasBld(S, 'exch')) { let n = 0; D.FACTIONS.forEach(f => { if (S.stk[f.id] > 0) n += sim.sellStock(S, f.id, S.stk[f.id]); }); if (n) S.stkRefund = n; } S.r21 = 1; }
   if (!S.room.on) S.room.on = Object.keys(S.room.pets).slice(0, D.PET_ON);
   S.room.on = S.room.on.filter(id => S.room.pets[id] && sim.pet(S, id)).slice(0, D.PET_ON);
   // 第 11 輪：陣營運送次數（舊存檔用聲望估算）、主線獎勵武器補發、劇情船員
@@ -289,13 +291,14 @@ function mkEnemy(R, type, front, mul) {
 // Boss：數值固定（不吃任務難度）
 function mkBoss(R, id) {
   const B = D.BOSSES[id];
-  return { boss: id, kind: B.kind, type: 'boss', n: B.n, hp: B.hp, max: B.hp, dmg: B.dmg * D.BOSS_DMG_X, cd: B.cd, acc: B.acc, range: B.range, eva: B.eva, spd: B.spd || 0, hold: B.hold || 0, loot: 8, time: B.time, t: 1.5, alive: true,
+  const k = R.m.bossK || 1;   // 第 21 輪：星際冒險後期 Boss 變硬
+  return { boss: id, kind: B.kind, type: 'boss', n: B.n, hp: B.hp * k, max: B.hp * k, dmg: B.dmg * D.BOSS_DMG_X * k, cd: B.cd, acc: B.acc, range: B.range, eva: B.eva, spd: B.spd || 0, hold: B.hold || 0, loot: 8, time: B.time, t: 1.5, alive: true,
     d: B.kind === 'melee' ? -480 : B.kind === 'ranged' ? 760 : 1300 };
 }
 function enter(R) {
   R.si++; R.pos = 0; R.st_t = 0; R.ens = []; R.en = null; R.rocks = []; R.evt = null; R.bossDone = 0; R.retreat = 0;
   R.defBuff = R.si > 0 && R.m.stages[R.si - 1] === 'cruise' && R.st.cruiseDef > 0;   // 飛船優化「巡航整備」
-  if (R.si >= R.m.stages.length) { R.result = 'win'; return; }
+  if (R.si >= R.m.stages.length) { R.result = R.adv ? 'wave' : 'win'; return; }   // 第 21 輪：星際冒險打完一輪＝'wave'（問要不要繼續）
   const type = R.m.stages[R.si], sg = D.stage(type);
   R.len = D.stageLen(type);
   if (sg.boss) R.ens.push(mkBoss(R, sg.boss));
@@ -327,15 +330,16 @@ function bossMove(R, en, dt) {
 const WHY = { alien: '被異形撕裂了', blockade: '被封鎖衛星擊沉了', ghost: '被鬼盜船擊沉了', boss: '被 {n} 擊沉了' };
 function dropMats(R, en) {
   const tb = D.DROPS[en.boss ? 'boss' : en.type] || D.DROPS.other, got = [];
-  tb.forEach(([k, p, a, b]) => { if (Math.random() < p) { const n = ri(a, b); R.mats[k] = (R.mats[k] || 0) + n; got.push(D.MATS[k].i + '+' + n); } });
+  const dk = R.adv ? R.adv.dropK : 1;   // 第 21 輪：冒險越久掉寶率越高
+  tb.forEach(([k, p, a, b]) => { if (Math.random() < p * dk) { const n = ri(a, b); R.mats[k] = (R.mats[k] || 0) + n; got.push(D.MATS[k].i + '+' + n); } });
   if (got.length) R.fx.push({ k: 'txt', v: got.join(' '), t: 0, life: 2.2, c: '#9dffcf' });
 }
 function killEnemy(R, en) {
   en.alive = false; R.kills++;
-  if (en.type === 'alien') { R.alienKills = (R.alienKills || 0) + 1; R.fx.push({ k: 'txt', v: G.t('打倒異形！艦長室會多一隻動物'), t: 0, life: 2.5, c: '#7cff4f' }); }
-  if (en.boss) R.fx.push({ k: 'txt', v: G.t('擊倒 {n}！', { n: G.t(en.n) }), t: 0, life: 2.5, c: '#ffd23f' });
+  if (en.type === 'alien') { R.alienKills = (R.alienKills || 0) + 1; if (!R.adv) R.fx.push({ k: 'txt', v: G.t('打倒異形！艦長室會多一隻動物'), t: 0, life: 2.5, c: '#7cff4f' }); }
+  if (en.boss) { R.bossKills = (R.bossKills || 0) + 1; R.fx.push({ k: 'txt', v: G.t('擊倒 {n}！', { n: G.t(en.n) }), t: 0, life: 2.5, c: '#ffd23f' }); }
   if (R.vault) dropMats(R, en);   // 第 19 輪：有戰利品倉庫才會掉素材
-  const loot = Math.round((40 + R.m.diff * 30 * rnd(0.6, 1.4)) * (en.loot || 1) * (1 + (R.st.loot || 0) / 100));
+  const loot = Math.round((40 + R.m.diff * 30 * rnd(0.6, 1.4)) * (en.loot || 1) * (1 + (R.st.loot || 0) / 100) * (R.adv ? D.ADV.lootK : 1));
   R.loot += loot; R.fx.push({ k: 'boom', d: en.d, y: 0, t: 0, s: en.boss ? 3 : 1.6 }); R.fx.push({ k: 'txt', v: G.t('擊破！戰利品 +{n}', { n: loot }), t: 0, c: '#f5e663' });
 }
 sim.step = function (R, dt) {
@@ -504,6 +508,55 @@ sim.finish = function (S, R) {
     out.why = R.why; out.whyN = R.whyN;
   }
   out.xp = out.win ? 30 + m.diff * 15 + R.kills * 6 + (sim.isBossy(m) ? 120 : 0) : 10 + m.diff * 3;
+  out.lvUp = sim.gainXP(S, out.xp);
+  return out;
+};
+
+// ---------------- 第 21 輪：星際冒險 ----------------
+// 一輪＝3 段；第 w 輪每一段有 bossP(w) 機率是 Boss，其他從遭遇池抽（前 4 輪簡單池）
+sim.advStages = function (w) {
+  const A = D.ADV, out = [];
+  for (let i = 0; i < 3; i++) {
+    if (Math.random() < A.bossP(w)) { const pool = w < 7 ? A.BOSS_EARLY : Object.keys(D.BOSSES); let b; do { b = pick(pool); } while (out.includes('b_' + b) && pool.length > 3); out.push('b_' + b); }
+    else out.push(pick(w <= 4 ? A.EASY : A.HARD));
+  }
+  return out;
+};
+sim.advMission = w => ({ id: 'adv', adv: 1, title: '星際冒險', cargo: '', wt: 0, diff: D.ADV.diff(w), stages: sim.advStages(w), dist: 0, reward: 0, bossK: D.ADV.bossK(w) });
+sim.startAdv = function (S) {
+  const R = sim.startRun(S, sim.advMission(1));
+  R.adv = { w: 1, pot: 0, mats: {}, pets: [], kills: 0, bosses: 0, xp: 0, dropK: D.ADV.dropK(1), hist: [] };
+  return R;
+};
+// 打完一輪：結算這一輪（報酬存進「冒險獎金池」，寵物直接給），回傳這一輪的明細
+sim.advBank = function (S, R) {
+  const A = R.adv, w = A.w, mult = D.ADV.mult(w);
+  const earn = Math.round((D.ADV.base(w) + R.loot) * mult);
+  const pets = [], tries = 1 + (R.alienKills || 0) + (R.bossKills || 0);
+  for (let i = 0; i < tries; i++) { const boss = i > (R.alienKills || 0); if (boss || Math.random() < D.ADV.petP(w)) { const g = sim.roomGift(S, 1); if (g) pets.push(g); } }   // 打倒 Boss 必給、異形和每輪結束看機率
+  Object.entries(R.mats).forEach(([k, n]) => { A.mats[k] = (A.mats[k] || 0) + n; });
+  const o = { w, mult, base: D.ADV.base(w), loot: R.loot, earn, kills: R.kills, bosses: R.bossKills || 0, mats: R.mats, pets };
+  o.heal = Math.min(R.st.hp - R.hp, Math.round(R.st.hp * D.ADV.HEAL)); R.hp += o.heal;   // 緊急整備
+  A.pot += earn; A.kills += R.kills; A.bosses += o.bosses; A.pets = A.pets.concat(pets); A.xp += 20 + R.m.diff * 8 + R.kills * 6 + o.bosses * 60; A.hist.push(o);
+  return o;
+};
+// 繼續下一輪：船的 HP 延續，敵人、報酬倍率、掉寶率、Boss 機率都往上
+sim.advNext = function (R) {
+  const A = R.adv; A.w++; A.dropK = D.ADV.dropK(A.w);
+  R.m = Object.assign(sim.advMission(A.w), { title: R.m.title });
+  Object.assign(R, { si: -1, pos: 0, st_t: 0, ens: [], en: null, rocks: [], shots: [], result: null, ended: 0, kills: 0, loot: 0, mats: {}, alienKills: 0, bossKills: 0, evt: null });
+};
+// 冒險結束：ok＝自己回港（全拿），否則失敗（星幣只拿回 FAIL_KEEP、素材全掉）
+sim.advEnd = function (S, R, ok) {
+  const A = R.adv, wage = S.crew.filter(c => c.role !== 'none').reduce((a, c) => a + (c.wage || 0), 0);
+  const got = ok ? A.pot : Math.round(A.pot * D.ADV.FAIL_KEEP), pay = Math.min(wage, Math.floor(got / 2));   // 薪水最多扣到獎金的一半
+  const out = { adv: 1, win: ok, w: A.w, waves: ok ? A.w : A.w - 1, pot: A.pot, got, wage: pay, cr: got - pay, kills: A.kills + (ok ? 0 : R.kills), bosses: A.bosses, pets: A.pets, mats: ok ? A.mats : {}, why: R.why, whyN: R.whyN };
+  S.cr += out.cr; S.stats.earned += Math.max(0, out.cr); S.stats.runs++; S.stats.kills += out.kills;
+  if (ok) { Object.entries(A.mats).forEach(([k, n]) => { S.col.bag[k] = (S.col.bag[k] || 0) + n; }); S.hp = Math.max(1, Math.round(R.hp)); }
+  else { S.stats.fails++; S.hp = Math.max(1, Math.round(R.st.hp * 0.1)); }
+  S.advBest = Math.max(S.advBest || 0, out.waves);
+  out.best = S.advBest;
+  out.xp = ok ? A.xp : Math.round(A.xp * 0.5) + 10;
   out.lvUp = sim.gainXP(S, out.xp);
   return out;
 };

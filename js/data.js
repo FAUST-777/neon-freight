@@ -531,6 +531,26 @@ D.BLD = {
   lab:     { n: '武器研究所', i: '🔬', cost: 15000, one: 1, d: '花星幣和時間研發新武器、新零件的設計圖，研發好的設計圖到製作工廠做出來。' },
   vault:   { n: '戰利品倉庫', i: '📦', cost: 8000, one: 1, d: '蓋好之後，出任務打倒敵人會掉落素材（成功送達才帶得回來），存在這裡。' },
   factory: { n: '製作工廠', i: '🏭', cost: 12000, one: 1, d: '用戰利品素材＋星幣製作武器和零件。' },
+  exch:    { n: '星際交易所', i: '📈', cost: 20000, one: 1, d: '蓋好之後就可以買賣七大集團的股票賺錢。' },
+};
+// ================= 第 21 輪：星際冒險（取代原本「星際交易所」的位置）=================
+// 每一輪＝隨機 3 段遭遇；打完一輪問「回港」或「繼續」。打越多輪：敵人越強、報酬倍率越高、掉寶率越高、Boss 越常出現；
+// 第 ADV.ALL_BOSS 輪之後每一段都是 Boss（越後面的 Boss 越硬）。被打沉／Boss 逃走＝冒險失敗，累積的星幣只拿回 FAIL_KEEP，素材全掉。
+D.ADV = {
+  ALL_BOSS: 11,                                   // 第 11 輪起全部是 Boss（三段×10 之後）
+  FAIL_KEEP: 0.3,
+  HEAL: 0.25,                                     // 每打完一輪，船員緊急整備回復 25% 船體HP
+  diff: w => Math.min(7, 3 + Math.floor((w - 1) / 2)),             // 敵人強度：第 1～2 輪＝簡單…第 9 輪起＝地獄
+  bossP: w => (w <= 1 ? 0 : w >= 11 ? 1 : Math.min(0.75, 0.04 + (w - 2) * 0.08)),   // 每一段抽到 Boss 的機率
+  bossK: w => 1 + Math.max(0, w - 10) * 0.12,    // 第 11 輪起 Boss 每輪 HP、傷害 +12%
+  base: w => 40 * w,                              // 每輪固定報酬（前期超少）
+  lootK: 0.25,                                    // 擊破戰利品只算任務的 25%（前期超少）
+  mult: w => Math.round((1 + (w - 1) * 0.3) * 10) / 10,   // 報酬倍率：1.0、1.3、1.6…第 10 輪 3.7
+  dropK: w => 1 + (w - 1) * 0.1,                  // 素材掉落機率倍率
+  petP: w => Math.min(0.5, 0.06 + (w - 1) * 0.03),// 每輪結束、每打倒一隻異形，拿到寵物的機率
+  EASY: ['pirate', 'chase', 'alien', 'pirate', 'aster', 'siegeP'],
+  HARD: ['pirate', 'chase', 'alien', 'blockade', 'ghost', 'siege', 'siegeA', 'siegeP', 'aster', 'ghost', 'blockade'],
+  BOSS_EARLY: ['robooct', 'mutant', 'smuggler', 'worm', 'chickmech', 'tanker', 'judge'],   // 第 7 輪前：陣營 Boss（比較弱）
 };
 D.FARM_UP = lv => Math.round(D.BLD.farm.cost * Math.pow(1.8, lv));   // Lv → Lv+1 的升級費
 D.FARM_CAP_H = 8;
