@@ -1129,4 +1129,10 @@ G.I18N.en = {
 "目前沒有加成": "No bonus yet",
 "船上每帶一隻寵物：Boss 每次攻擊傷害 -1、Boss 暴擊率 -1%": "Per pet on board: Boss damage per hit -1, Boss crit rate -1%",
 "：": ": ",
+"平常・暗潮合成波 Darkwave・A 小調 108 BPM": "Everyday · Darkwave · A minor 108 BPM",
+"戰鬥（整趟任務／冒險不切換）・工業賽博・D 小調 150 BPM": "Combat (whole mission / adventure, no switching) · Industrial cyber · D minor 150 BPM",
+"碼頭／殖民／酒吧／艦長室・Lo-fi 晶片合成・A 小調 84 BPM": "Dock / Colony / Bar / Captain's Room · Lo-fi chip · A minor 84 BPM",
+"鉻鋼暴動": "Chrome Riot",
+"霓虹街區": "Neon District",
+"霓虹雨夜": "Neon Rain",
 };
