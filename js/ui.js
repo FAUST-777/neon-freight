@@ -137,7 +137,7 @@ const dpsOf = id => { const p = D.PARTS[id]; return p.slot === 'wpn' ? p.dmg / p
 const byDps = (a, b) => dpsOf(a) - dpsOf(b);
 // 第 9 輪：數值改成彩色標籤（船體HP 綠、速度 青、裝甲 灰藍、容量 橘、火力 紅、閃避 紫、命中 黃）
 const chip = (c, txt) => `<span class="sx ${c}">${txt}</span>`;
-const STAT_LINE = p => [p.hp ? chip('c-hp', '🛡' + t('船體HP {n}', { n: p.hp })) : '', p.spd ? chip('c-spd', '⚡' + t('船身速度 ×{n}', { n: p.spd })) : '', p.armor ? chip('c-arm', '🧱' + t('裝甲 +{n}', { n: p.armor })) : '', p.thrust ? chip('c-spd', '⚡' + t('推力 {n}', { n: p.thrust })) : '', p.eva ? chip('c-eva', '💨' + t('閃避 +{n}%', { n: p.eva })) : '', p.acc && p.slot !== 'wpn' ? chip('c-acc', '◎' + t('命中 +{n}%', { n: p.acc })) : '', p.seats ? chip('c-seat', t('貨運座位 {n}', { n: p.seats })) : '', p.cap ? chip('c-cap', '📦' + t('容量 +{n}', { n: p.cap })) : '', p.cold ? chip('c-cold', t('❄ 冷凍')) : '', p.rock ? chip('c-arm', '☄' + t('隕石傷害 -{n}%', { n: p.rock })) : '',
+const STAT_LINE = p => [p.hp ? chip('c-hp', '🛡' + t('船體HP {n}', { n: p.hp })) : '', p.spd ? chip('c-spd', '⚡' + t('船身速度 ×{n}', { n: p.spd })) : '', p.armor ? chip('c-arm', '🧱' + t('裝甲 +{n}', { n: p.armor })) : '', p.thrust ? chip('c-spd', '⚡' + t('推力 {n}', { n: p.thrust })) : '', p.eva ? chip('c-eva', '💨' + t('閃避 +{n}%', { n: p.eva })) : '', p.acc && p.slot !== 'wpn' ? chip('c-acc', '◎' + t('命中 +{n}%', { n: p.acc })) : '', p.seats ? chip('c-seat', t('貨運座位 {n}', { n: p.seats })) : '', p.cap ? chip('c-cap', '📦' + t('容量 +{n}', { n: p.cap })) : '', p.cold ? chip('c-cold', t('❄ 冷凍')) : '', p.rock ? chip('c-arm', '☄' + t('隕石傷害 -{n}%', { n: p.rock })) : '', p.hpF ? chip('c-hp', '🛡' + t('船體HP +{n}', { n: p.hpF })) : '', p.spdK ? chip('c-spd', '⚡' + t('速度 {n}%', { n: Math.round(p.spdK * 100) })) : '', p.rep ? chip('c-hp', '🔧' + t('航行維修 +{n}/秒', { n: p.rep })) : '',
   p.range ? chip('c-fire', '🎯' + t('射程 {a}・射速 {b}/s・傷害 {c}・命中 {d}%', { a: p.range, b: (1 / p.cd).toFixed(1), c: p.dmg, d: Math.round(p.acc * 100) })) : '', p.slot !== 'hull' && p.slot !== 'cargo' && p.w ? chip('c-w', '📦' + t('佔容量 {n}', { n: p.w })) : ''].filter(Boolean).join('');
 // 換上這個零件後的速度／容量／火力（跟現在比）
 function partDelta(id) {
@@ -671,7 +671,7 @@ function lotPanel(A, li) {
   if (L.b === 'vault') return `<div class="card">${head}<button class="primary" data-bag>🎒 ${t('打開倉庫')}</button></div>`;
   if (L.b === 'lab') { const rs = S.col.rs;
     return `<div class="card">${head}${rs ? `<p>🔬 ${t('研發中：{n}', { n: pn(rs.id) })}　⏳ <b data-rsleft>${sim.resLeft(S)}</b> ${t('秒')}</p>` : ''}<div class="parts">${D.CRAFT.filter(r => r.rs).map(r => { const p = D.PARTS[r.id], done = S.col.bp[r.id];
-      return `<div class="part"><img class="pthumb" src="${Dr.partURL(r.id, S.look)}" alt=""><div class="pi"><b>${pn(r.id)}</b><span class="sxs">${STAT_LINE(p)}</span><small class="muted">${t('研發時間 {n} 分鐘', { n: r.rs[1] / 60 })}</small></div>${done ? `<span class="good small">✔ ${t('已研發')}</span>` : rs && rs.id === r.id ? `<span class="muted small">⏳</span>` : `<button class="primary" data-research="${r.id}" ${sim.canRes(S, r) ? '' : 'disabled'}>💰 ${fmt(r.rs[0])}</button>`}</div>`; }).join('')}</div></div>`; }
+      return `<div class="part"><img class="pthumb" src="${Dr.partURL(r.id, S.look)}" alt=""><div class="pi"><b>${pn(r.id)}</b><span class="sxs">${STAT_LINE(p)}</span><small class="muted">${t('研發立刻完成')}</small></div>${done ? `<span class="good small">✔ ${t('已研發')}</span>` : rs && rs.id === r.id ? `<span class="muted small">⏳</span>` : `<button class="primary" data-research="${r.id}" ${sim.canRes(S, r) ? '' : 'disabled'}>💰 ${fmt(r.rs[0])}</button>`}</div>`; }).join('')}</div></div>`; }
   // 製作工廠
   return `<div class="card">${head}<div class="parts">${D.CRAFT.map(r => { const p = D.PARTS[r.id], know = sim.knowBp(S, r);
     return `<div class="part ${know ? '' : 'lockp'}"><img class="pthumb" src="${Dr.partURL(r.id, S.look)}" alt=""><div class="pi"><b>${pn(r.id)}</b><span class="sxs">${STAT_LINE(p)}</span><span class="mats">${matTxt(r.mat)}</span></div>${S.own[r.id] ? `<span class="good small">✔ ${t('已擁有')}</span>` : !know ? `<span class="muted small">🔒 ${t('先到武器研究所研發')}</span>` : `<button class="primary" data-craft="${r.id}" ${sim.craftOk(S, r) ? '' : 'disabled'}>🔨 ${fmt(r.cr)}</button>`}</div>`; }).join('')}</div></div>`;
@@ -1277,7 +1277,7 @@ function onClick(e) {
   if (d.build) { if (sim.build(S, S.col.cur, UI.colSel, d.build)) { save(); topbar(); renderPanel(); toast(t('{n} 蓋好了！', { n: t(D.BLD[d.build].n) }), 'good'); } return; }
   if (d.harvest) { const n = d.harvest === 'all' ? sim.harvestAll(S) : sim.harvest(S, sim.ast(S).lots[+d.harvest]); save(); topbar(); renderPanel(); toast(n ? t('收成了 {n} 星幣', { n: fmt(n) }) : t('還沒有東西可以收成'), n ? 'good' : ''); return; }
   if (d.farmup) { if (sim.farmUp(S, sim.ast(S).lots[+d.farmup])) { save(); topbar(); renderPanel(); toast(t('農莊升級了！'), 'good'); } return; }
-  if (d.research) { if (sim.research(S, d.research)) { save(); topbar(); renderPanel(); toast(t('開始研發：{n}', { n: pn(d.research) }), 'good'); } return; }
+  if (d.research) { if (sim.research(S, d.research)) { save(); topbar(); renderPanel(); toast(t('研發完成：{n}！到「製作工廠」製作', { n: pn(d.research) }), 'good'); } return; }
   if (d.craft) { if (sim.craft(S, d.craft)) { save(); topbar(); navs(); renderPanel(); toast(t('做好了：{n}！到「改造飛船」裝上', { n: pn(d.craft) }), 'good'); } return; }
   if ('bag' in d) { bagModal(); return; }
 }

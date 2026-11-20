@@ -1246,14 +1246,14 @@ Dr.shipSpr = function (ctx, ship, look, t, o) {
   if (sh('bow') && ship.bow) {
     const hgt = i => HP.bot[i] - HP.top[i], maxH = Math.max(...HP.top.map((_, i) => hgt(i)));
     let ai = Math.min(HP.N - 1, Math.floor(HP.front * HP.N)); while (ai > 0 && hgt(ai) < maxH * 0.6) ai--;
-    const attach = X((ai + 1) / HP.N), bh = HH * 0.4, bw = bh * partAspect(ship.bow), BP = prof(ship.bow), vis = bw * (BP.front - BP.rear), left = Math.max(attach - 4, F - vis * 0.42), bx = left - bw * BP.rear + bw / 2, by = Y(HP.noseY) * 0.6 + Y((HP.top[ai] + HP.bot[ai]) / 2) * 0.4;   // 艦首約 42% 插進船頭（在船身下面），其餘露出來
+    const attach = X((ai + 1) / HP.N), bh = HH * 0.4 * (P(ship.bow).sz || 1), bw = bh * partAspect(ship.bow), BP = prof(ship.bow), vis = bw * (BP.front - BP.rear), left = Math.max(attach - 4, F - vis * 0.42), bx = left - bw * BP.rear + bw / 2, by = Y(HP.noseY) * 0.6 + Y((HP.top[ai] + HP.bot[ai]) / 2) * 0.4;   // 艦首約 42% 插進船頭（在船身下面），其餘露出來
     const ext = bx - bw / 2 + bw * BP.rear - (attach - 10);   // 艦首左邊離船身太遠：把艦首最左邊那一段拉長補起來
     if (ext > 0) { const cv = tinted(ship.bow, (L.pc || {}).bow || L.hull, L.trim, L.glow), sx = cv.width * (BP.rear + 0.02), sw = cv.width * 0.08; ctx.drawImage(cv, sx, 0, sw, cv.height, attach - 10, by - bh / 2, ext + 2, bh); }
     partImg(ctx, ship.bow, bx, by, bh, L, 'bow');
   }
   const wp = (ship.wpn || []).map(id => Object.assign({ id }, P(id)));
   const mis = wp.filter(w => w.type === 'missile'), mains = wp.filter(w => w.type === 'main'), subs = wp.filter(w => w.type === 'gun');
-  const brH = HH * 0.372, brW = ship.bridge ? brH * partAspect(ship.bridge) : 0, brX = R + (F - R) * 0.42;   // 第 16 輪：艦橋縮小 40%
+  const brH = HH * 0.372 * (P(ship.bridge).sz || 1), brW = ship.bridge ? brH * partAspect(ship.bridge) : 0, brX = R + (F - R) * 0.42;   // 第 16 輪：艦橋縮小 40%
   const row = (list, h0, x0, x1, dir) => {   // dir 1＝往船頭排、-1＝往船尾排；底部塞進甲板下面（船身會蓋住）
     if (!list.length) return;
     const ws = list.map(w => h0 * partAspect(w.id)), tot = ws.reduce((a, x) => a + x, 0), span = Math.abs(x1 - x0);

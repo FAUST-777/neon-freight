@@ -182,7 +182,7 @@ sim.stats = function (S) {
   // 艦長：四項能力都微幅影響；領航長：速度、閃避
   const wty = [...new Set(S.ship.wpn.map(id => P(id).type))], only = ty => wty.length === 1 && wty[0] === ty, oI = RL.I && only('gun');   /* 第 39 輪：碎片 I 只裝副炮（無人機副炮不算）；第 40 輪：H、J 改成無條件 */
   const speed00 = (RL.F ? cg.cap || 0 : 0) + Math.round((40 + (RL.E ? 0 : eng.thrust || 0)) * (hull.spd || 1) * (1 + v(nav, 'pil') * 0.015 + v(cap, 'pil') * 0.004 + bv('spdP') / 100 + (job.spdP || 0) / 100)) + bv('spdF');   /* 第 41 輪：專業遛狗師 速度 +15% */   // 第 31 輪：囤貓症（引擎）
-  const speed0 = Math.round(speed00 * (RL.H ? 0.8 : 1) * (RL.J ? 1.07 : 1) * (RL.D ? 0.5 : 1));   /* 第 44 輪：碎片 D 速度 -50% */   /* 第 40 輪：碎片 H 速度 -20%、J 速度 +7% */
+  const speed0 = Math.round(speed00 * Math.max(0.1, 1 + sum('spdK')) * (RL.H ? 0.8 : 1) * (RL.J ? 1.07 : 1) * (RL.D ? 0.5 : 1));   /* 第 44 輪：碎片 D 速度 -50% */   /* 第 40 輪：碎片 H 速度 -20%、J 速度 +7% */
   const accB = (br.acc || 0) / 100 + v(wp, 'gun') * 0.012 + v(cap, 'gun') * 0.003 + bv('acc') / 100 + (job.acc || 0) / 100, rateB = v(wp, 'gun') * 0.01 + v(cap, 'gun') * 0.002 + bv('rate') / 100;
   const wpns = S.ship.wpn.map(id => Object.assign({ id }, D.PARTS[id]));
   if (sim.droneOn(S, 'atk')) wpns.push(Object.assign({ id: D.DRONES.atk.gun, drone: 1 }, D.PARTS[D.DRONES.atk.gun]));   // 第 27 輪：攻擊無人機多一門最弱的副炮
@@ -197,9 +197,9 @@ sim.stats = function (S) {
   const speedCut = RL.C ? Math.round(speed0 * 0.5) : 0, speed = speed0 - speedCut;   /* 第 39 輪：碎片 C 速度 50% 轉 HP */
   const fire = wpns.reduce((a, w) => a + w.dmg * (1 + w.jobDmg) / (w.cd / (1 + rateB + w.rate)) * Math.min(0.98, w.acc + accB), 0);
   return {
-    hp: Math.round(((hull.hp || 1) + (RL.E ? eng.thrust || 0 : 0)) * (1 + bv('hpP') / 100 + (oI ? 0.2 : 0)) * (RL.D ? 0.2 : 1)) + speedCut, armor: RL.D ? 0 : sum('armor') + bv('armor') + (oI ? 5 : 0), dmgX, acidB: !!RL.B, total, used, free: total - used, speed, lowRepG: RL.G ? 2 : 0,
+    hp: Math.round(((hull.hp || 1) + sum('hpF') + (RL.E ? eng.thrust || 0 : 0)) * (1 + bv('hpP') / 100 + (oI ? 0.2 : 0)) * (RL.D ? 0.2 : 1)) + speedCut, armor: RL.D ? 0 : sum('armor') + bv('armor') + (oI ? 5 : 0), dmgX, acidB: !!RL.B, total, used, free: total - used, speed, lowRepG: RL.G ? 2 : 0,
     eva: Math.min(25, 2 + sum('eva') + v(nav, 'pil') * 0.3 + v(cap, 'pil') * 0.06 + bv('eva')),   // 第 12 輪：閃避再降（基礎 3→2、領航長 ×0.45→×0.3、上限 40→25）
-    accB, rateB, repair: (v(en, 'eng') * 0.06 + v(cap, 'eng') * 0.015 + bv('repair') + (oI ? 1 : 0)) * (RL.D ? 0.4 : 1), cold: !!cg.cold,
+    accB, rateB, repair: (v(en, 'eng') * 0.06 + v(cap, 'eng') * 0.015 + bv('repair') + sum('rep') + (oI ? 1 : 0)) * (RL.D ? 0.4 : 1), cold: !!cg.cold,
     rock: Math.min(80, sum('rock') + bv('rock')), fire: Math.round(fire * (1 + bv('dmgP') / 100) * dmgX * 10) / 10, wpns,
     dmgP: bv('dmgP'), lowDef: bv('lowDef'), lowDef15: bv('lowDef15'), lowRep: bv('lowRep'), bossDef: bv('bossDef'), bossCrit: bv('bossCrit'), stageAtk: bv('stageAtk'), cruiseDef: bv('cruiseDef'), loot: bv('loot'), reward: bv('reward') + (job.reward || 0),
     seats: D.CRG_SEATS, range: wpns.reduce((a, w) => Math.max(a, w.range), 0),
@@ -697,10 +697,10 @@ sim.changeJob = function (S, id) { const me = S.crew[0]; if (!D.JOBS.find(j => j
 sim.canRes = (S, r) => r.rs && !S.col.bp[r.id] && !S.col.rs && sim.hasBld(S, 'lab') && S.cr >= r.rs[0];
 sim.research = function (S, id) {
   const r = D.CRAFT.find(x => x.id === id); if (!r || !sim.canRes(S, r)) return false;
-  S.cr -= r.rs[0]; S.col.rs = { id, end: Date.now() + r.rs[1] * 1000 }; return true;
+  S.cr -= r.rs[0]; S.col.bp[id] = 1; S.col.rs = null; return true;   /* 第 46 輪：研發不用等，按下就完成 */
 };
 sim.resLeft = S => (S.col.rs ? Math.max(0, Math.ceil((S.col.rs.end - Date.now()) / 1000)) : 0);
-sim.resTick = function (S) { const r = S.col.rs; if (!r || Date.now() < r.end) return null; S.col.bp[r.id] = 1; S.col.rs = null; S.nw.colony = 1; return r.id; };
+sim.resTick = function (S) { const r = S.col.rs; if (!r) return null;   /* 第 46 輪：舊存檔研發到一半的，直接完成 */ S.col.bp[r.id] = 1; S.col.rs = null; S.nw.colony = 1; return r.id; };
 sim.knowBp = (S, r) => !r.rs || !!S.col.bp[r.id];
 sim.craftOk = (S, r) => sim.hasBld(S, 'factory') && sim.knowBp(S, r) && !S.own[r.id] && S.cr >= r.cr && Object.entries(r.mat).every(([k, n]) => (S.col.bag[k] || 0) >= n);
 sim.craft = function (S, id) {
