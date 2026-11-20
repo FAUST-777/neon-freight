@@ -17,7 +17,7 @@ UI.debug = () => ({ S, R: UI.R });
 // ---------------- 小工具 ----------------
 let toastT = 0;
 function toast(msg, cls) { const el = $('#toast'); el.textContent = msg; el.className = cls || ''; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { el.hidden = true; }, 2600); }
-function modal(html, lock) { $('#modalBody').innerHTML = html; $('#modal').hidden = false; UI.modalLock = !!lock; drawPortraits($('#modalBody')); }
+function modal(html, lock) { $('#modalBody').classList.remove('wide'); $('#modalBody').innerHTML = html; $('#modal').hidden = false; UI.modalLock = !!lock; drawPortraits($('#modalBody')); }
 function closeModal() { $('#modal').hidden = true; UI.modalLock = false; }
 const crewById = id => S.crew.find(c => c.id === id) || (S.bar || []).find(c => c.id === id) || (UI.talkHero && UI.talkHero.id === id ? UI.talkHero : null);
 function drawPortraits(root) {
@@ -62,7 +62,7 @@ function placeDockMe() {
 const needRepair = () => S.hp < sim.stats(S).hp * 0.8;
 function navs() {
   const lowHp = needRepair();
-  const b = ([id, ic, n]) => `<button data-nav="${id}" class="${UI.panel === id ? 'on' : ''} ${id === 'missions' && !S.stats.runs ? 'blink' : ''} ${(id === 'missions' && (sim.storyMission(S) || sim.bossMissions(S).length)) || (S.nw && S.nw[id]) || (id === 'market' && lowHp) || (id === 'colony' && sim.stkUp(S)) || (id === 'room' && sim.achReady(S)) ? 'dot' : ''}"><span class="ic">${ic}</span>${t(n)}</button>`;
+  const b = ([id, ic, n]) => `<button data-nav="${id}" class="${UI.panel === id ? 'on' : ''} ${id === 'missions' && !S.stats.runs ? 'blink' : ''} ${(id === 'missions' && (sim.storyMission(S) || sim.bossMissions(S).length)) || (S.nw && S.nw[id]) || (id === 'market' && lowHp) || (id === 'colony' && sim.stkUp(S)) || (id === 'room' && (sim.achReady(S) || sim.dexReady(S))) ? 'dot' : ''}"><span class="ic">${ic}</span>${t(n)}</button>`;
   $('#topnav').innerHTML = NAV_TOP.map(b).join('');
   $('#botnav').innerHTML = NAV_BOT.map(b).join('');
 }
@@ -338,10 +338,12 @@ function goPrac() {
 const LD_KEYS = ['A', 'B', 'C', 'D', 'E'];
 function loadoutBox() {
   const L = S.loadouts || {};
-  return `<div class="pldh">💾 ${t('裝備記憶')}<span class="sp"></span><button class="small primary" data-ldsave>💾 ${t('儲存現在裝備')}</button></div>
-    <div class="pldr">${LD_KEYS.map(k => `<button class="ldb" data-ldload="${k}" ${L[k] ? '' : 'disabled'} title="${t('讀取裝備組 {k}', { k })}"><em>${k}</em><canvas width="120" height="54" data-ldcv="${k}"></canvas><span>${t('讀取裝備組 {k}', { k })}</span></button>`).join('')}</div>`;
+  const op = UI.ldOpen == null ? innerWidth >= 700 : UI.ldOpen;   /* 第 45 輪：可摺疊（手機預設收起，不擋飛船） */
+  return `<details class="ldd" ${op ? 'open' : ''}><summary class="pldh">💾 ${t('裝備記憶')}</summary>
+    <div class="brow ldsv"><button class="small primary" data-ldsave>💾 ${t('儲存現在裝備')}</button></div><div class="pldr">${LD_KEYS.map(k => `<button class="ldb" data-ldload="${k}" ${L[k] ? '' : 'disabled'} title="${t('讀取裝備組 {k}', { k })}"><em>${k}</em><canvas width="120" height="54" data-ldcv="${k}"></canvas><span>${t('讀取裝備組 {k}', { k })}</span></button>`).join('')}</div></details>`;
 }
 function drawLdThumbs(root) {
+  const dd = root.querySelector('details.ldd'); if (dd && !dd.dataset.w) { dd.dataset.w = 1; dd.addEventListener('toggle', () => { UI.ldOpen = dd.open; }); }
   root.querySelectorAll('canvas[data-ldcv]').forEach(cv => { const x = (S.loadouts || {})[cv.dataset.ldcv], c = cv.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height); c.imageSmoothingEnabled = false;
     if (!x) { c.fillStyle = '#5a6478'; c.font = '12px Cubic11, monospace'; c.textAlign = 'center'; c.fillText(t('（空）'), cv.width / 2, cv.height / 2 + 4); return; }
     const ship = Object.assign({}, x.ship); D.SLOTS.forEach(k => { const id = x.lp && x.lp[k]; if (id && D.PARTS[id] && D.PARTS[id].slot === k) ship[k] = id; });
@@ -460,7 +462,7 @@ function buyPerk(id) {
 function pRoom() {
   const RM = S.room, pf = sim.petFx(S), on = RM.on, own = Object.keys(D.PETS).concat(Object.keys(RM.cp || {})).filter(id => RM.pets[id]), skin = D.ROOMS.find(r => r.id === RM.skin) || D.ROOMS[0];
   const fxOn = id => (pf.find(x => x.id === id) || {}).on;
-  return `<div class="brow"><button class="primary ${sim.achReady(S) ? 'dot' : ''}" data-medals>🏅 ${t('勳章盒')}　${D.ACH.filter(a => (S.ach || {})[a.id]).length}/${D.ACH.length}</button></div><div class="room"><img src="assets/room/${skin.id}.webp" alt=""><canvas id="roomCv" width="${ROOM_W}" height="${ROOM_H}"></canvas></div>
+  return `<div class="brow"><button class="primary ${sim.achReady(S) ? 'dot' : ''}" data-medals>🏅 ${t('勳章盒')}　${D.ACH.filter(a => (S.ach || {})[a.id]).length}/${D.ACH.length}</button><button class="primary ${sim.dexReady(S) ? 'dot' : ''}" data-dex>📖 ${t('怪物圖鑑')}　${D.DEX.filter(x => sim.dexOf(S).seen[x.k]).length}/${D.DEX.length}</button></div><div class="room"><img src="assets/room/${skin.id}.webp" alt=""><canvas id="roomCv" width="${ROOM_W}" height="${ROOM_H}"></canvas></div>
     <div class="row small roomsum"><span>🐾 ${t('船上的寵物')} <b>${on.length}/${D.PET_ON}</b></span><span>🌙 ${t('離線收入')} <b class="money">+${fmt(sim.petRate(S))}</b> ${t('星幣／分鐘')}</span><span class="muted">${t('已收集 {a}/{b}', { a: own.length, b: Object.keys(D.PETS).length })}</span></div>
     <div class="card"><h3>🎨 ${t('房間風格')}<span class="muted small">${t('免費切換')}</span></h3><div class="rooms">${D.ROOMS.map(r => `<button data-rskin="${r.id}" class="${RM.skin === r.id ? 'on' : ''}"><img src="assets/room/${r.id}_s.webp" alt=""><span>${t(r.n)}</span></button>`).join('')}</div></div>
     <p class="muted small">${t('帶上船的寵物（最多 {n} 隻）會發揮特殊能力（同樣的能力不會疊加），而且在你離線的時候自己去打工賺星幣（最多算 {h} 小時）。完成任務有機會遇到新寵物，打倒異形一定會遇到。', { n: D.PET_ON, h: D.OFFLINE_MAX_H })}</p>
@@ -768,6 +770,48 @@ function exportModal() {
 }
 // ---------------- 第 33 輪：勳章盒 ----------------
 const ACH_D = { wins: '完成 {v} 趟任務', boss: '打倒 {v} 隻 Boss', adv: '星際冒險撐過 {v} 輪', raid: '掠奪成功 {v} 次', rmid: '打贏「中」以上強度 {v} 次', rstrong: '打贏「強」以上強度 {v} 次', rlegend: '擊沉「傳說」戰艦 {v} 次', fw: '掠奪好友成功 {v} 次', friends: '匯入 {v} 位好友', pets: '收集 {v} 隻寵物', lv: '艦長等級達到 {v}', earned: '累計賺進 {v} 星幣', bj: '21 點玩 {v} 局', anc_relic: '擊倒「遠古外星科技遺跡」', anc_qghost: '擊倒「海盜女王的虛影」', anc_whale: '擊倒「遠古蟲族利維坦巨鯨」' };
+// ---------------- 第 45 輪：怪物圖鑑 ----------------
+const DEX_KIND = { e: '一般敵人', a: '異形', b: 'Boss' };
+function dexStats(k) {
+  const id = k.slice(2), pct = v => Math.round(v * 100) + '%', L = [];
+  if (k[0] === 'b') { const B = D.BOSSES[id]; L.push([t('類型'), t({ melee: '近戰型', ranged: '高速型', tank: '重裝型' }[B.kind])], [t('HP'), fmt(B.hp)], [t('傷害'), Math.round(B.dmg * D.BOSS_DMG_X)], [t('射程'), B.range], [t('攻擊間隔'), B.cd + t('秒')], [t('命中'), pct(B.acc)], [t('閃避'), B.eva + '%'], B.kind === 'tank' ? [t('停留距離'), B.hold] : [t('速度'), B.spd], [t('限時'), B.time + t('秒')]); }
+  else if (k[0] === 'a') { const A = D.ALIENS.find(a => a.id === id), E = D.ENEMY.alien; L.push([t('HP'), `×${A.hp}（${Math.round(E.hp * A.hp)}）`], [t('傷害'), `×${A.dmg}（${Math.round(E.dmg * A.dmg)}）`], [t('射程'), E.range], [t('攻擊間隔'), E.cd + t('秒')], [t('命中'), pct(E.acc)], [t('閃避'), E.eva + '%']); }
+  else { const E = D.ENEMY[id]; L.push([t('HP'), E.hp], [t('傷害'), E.dmg], [t('射程'), E.range], [t('攻擊間隔'), E.cd + t('秒')], [t('命中'), pct(E.acc)], [t('閃避'), E.eva + '%']); if (E.hold) L.push([t('停留距離'), E.hold]); if (E.kspd) L.push([t('逼近要的速度'), '>' + E.kspd]); }
+  return L.map(([a, b]) => `<span>${a}</span><b>${b}</b>`).join('');
+}
+function dexModal() {
+  const X = sim.dexOf(S), n = D.DEX.filter(x => X.seen[x.k]).length, ready = D.DEX.filter(x => sim.dexCan(S, x.k));
+  modal(`<h2>📖 ${t('怪物圖鑑')}<span class="muted small">　${n}/${D.DEX.length}</span></h2><p class="muted small">${t('第一次在戰鬥中遇到就會開啟；開啟後可以領取獎金。一般敵人、異形的 HP／傷害是「普通」難度的基本值，越難越強。')}</p>
+    ${ready.length ? `<div class="brow"><button class="primary" data-dexall>📖 ${t('全部領取')}（💰${fmt(ready.reduce((q, x) => q + x.cr, 0))}）</button></div>` : ''}
+    ${['e', 'a', 'b'].map(g => `<h3 class="dexh">${t(DEX_KIND[g])}</h3><div class="dex">${D.DEX.filter(x => x.k[0] === g).map(x => { const seen = X.seen[x.k], got = X.got[x.k];
+      return `<div class="dexc ${seen ? '' : 'lock'} ${seen && !got ? 'ready' : ''}"><canvas width="160" height="110" data-dexcv="${x.k}" data-lock="${seen ? 0 : 1}"></canvas><div class="dexi"><b>${seen ? t(sim.dexName(x.k)) : t('？？？')}</b>
+        ${seen ? `<div class="dexs">${dexStats(x.k)}</div><p class="small">${t(x.d)}</p>` : `<p class="muted small">${t('還沒遇見過')}</p>`}
+        <div class="row">${got ? `<span class="good small">✔ ${t('已領取')}</span>` : `<button class="${seen ? 'primary' : ''}" data-dexget="${x.k}" ${seen ? '' : 'disabled'}>💰 ${fmt(x.cr)}</button>`}</div></div></div>`; }).join('')}</div>`).join('')}
+    <div class="brow"><button data-close>${t('關閉')}</button></div>`);
+  $('#modalBody').classList.add('wide');
+  dexAnim();
+}
+function dexDraw(cv, k, tm) {
+  const c = cv.getContext('2d'), W = cv.width, H = cv.height, lock = cv.dataset.lock === '1';
+  c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H); c.imageSmoothingEnabled = false;
+  c.save(); c.translate(W / 2, H / 2 + Math.sin(tm * 1.6) * 2);
+  const id = k.slice(2);
+  if (k === 'e_pirate' || k === 'e_chase') { c.scale(-0.42, 0.42); Dr.ship(c, Dr.PIRATE, Dr.PIRATE_LOOK, tm, { flame: 1 }); }
+  else if (k === 'e_ghost') { c.globalAlpha = 0.75 + Math.sin(tm * 9) * 0.1; c.scale(-0.42, 0.42); Dr.ship(c, Dr.GHOST, Dr.GHOST_LOOK, tm, { flame: 1.2 }); }
+  else if (k === 'e_blockade') { if (!Dr.sprite(c, 'e_blockade', tm, -1, 120)) Dr.tank(c, tm, 0.6); }
+  else if (k[0] === 'a') { if (!Dr.sprite(c, k, tm, -1, 100)) { c.scale(-1, 1); Dr.alienSp(c, id, tm, 0.6); } }
+  else { if (!Dr.sprite(c, k, tm, -1, 140)) Dr.boss(c, id, tm, 0.35, -1); }
+  c.restore();
+  if (lock) { c.globalCompositeOperation = 'source-in'; c.fillStyle = '#1a2233'; c.fillRect(0, 0, W, H); c.globalCompositeOperation = 'source-over'; }
+}
+function dexAnim() {
+  if (UI.dexRaf) return;
+  const t0 = performance.now(), loop = now => { const cvs = $('#modal').hidden ? [] : [...$('#modalBody').querySelectorAll('canvas[data-dexcv]')]; if (!cvs.length) { UI.dexRaf = 0; return; }
+    cvs.forEach(cv => dexDraw(cv, cv.dataset.dexcv, (now - t0) / 1000)); UI.dexRaf = requestAnimationFrame(loop); };
+  UI.dexRaf = requestAnimationFrame(loop);
+}
+// 戰鬥中第一次遇到：開圖鑑＋提示
+function dexWatch(R) { if (!R || !R.ens) return; R.ens.forEach(e => { if (e.dexd) return; e.dexd = 1; const k = sim.dexSee(S, e); if (k) { toast('📖 ' + t('怪物圖鑑開啟：{n}', { n: t(sim.dexName(k)) }), 'good'); navs(); } }); }
 function medalModal() {
   const got = S.ach || {}, n = D.ACH.filter(a => got[a.id]).length;
   modal(`<h2>🏅 ${t('勳章盒')}<span class="muted small">　${n}/${D.ACH.length}</span></h2><p class="muted small">${t('達成條件就能領取勳章和獎金。')}</p>${sim.achReady(S) ? `<div class="brow"><button class="primary" data-achall>🏅 ${t('全部領取')}（💰${fmt(D.ACH.filter(a => !got[a.id] && sim.achDone(S, a)).reduce((q, a) => q + a.cr, 0))}）</button></div>` : ''}
@@ -1210,6 +1254,9 @@ function onClick(e) {
   if ('rimport' in d) { const r = sim.importCode(S, $('#fcode').value); if (r.err) toast(t(r.err, { n: D.RAID.FRIEND_MAX })); else { save(); renderPanel(); toast(t('加入好友：{n}', { n: r.f.n }), 'good'); } return; }
   if (d.fdel) { if (b.classList.contains('arm')) { S.friends = S.friends.filter(f => f.id !== d.fdel); save(); renderPanel(); } else { b.classList.add('arm'); b.textContent = t('確定？'); } return; }
   if ('medals' in d) { medalModal(); return; }
+  if ('dex' in d) { dexModal(); return; }
+  if ('dexall' in d) { let n = 0; D.DEX.forEach(x => { n += sim.dexClaim(S, x.k); }); if (n) { save(); topbar(); navs(); dexModal(); if (UI.panel === 'room') renderPanel(); toast(t('領取圖鑑獎金 {n} 星幣！', { n: fmt(n) }), 'good'); } return; }
+  if (d.dexget) { const n = sim.dexClaim(S, d.dexget); if (n) { save(); topbar(); navs(); const sc = $('#modalBody').scrollTop; dexModal(); $('#modalBody').scrollTop = sc; if (UI.panel === 'room') renderPanel(); toast(t('領取圖鑑獎金 {n} 星幣！', { n: fmt(n) }), 'good'); } return; }
   /* 第 34 輪 */
   if ('achall' in d) { let n = 0; D.ACH.forEach(a => { n += sim.achClaim(S, a.id); }); if (n) { save(); topbar(); navs(); medalModal(); if (UI.panel === 'room') renderPanel(); toast(t('領取勳章獎金 {n} 星幣！', { n: fmt(n) }), 'good'); } return; }
   if ('skinall' in d) { const ids = skinTodo(), tot = ids.reduce((a, id) => a + D.SKIN_COST(D.PARTS[id]), 0); if (!ids.length || S.cr < tot) return; S.cr -= tot; ids.forEach(id => { S.skins[id] = 1; }); save(); topbar(); renderPanel(); toast(t('擷取了 {n} 個零件外觀！', { n: ids.length }), 'good'); return; }
@@ -1296,7 +1343,7 @@ function frame(now) {
     if ($('#modal').hidden) while (rem > 1e-6 && !R.result) { const h = Math.min(0.05, rem); sim.step(R, h); rem -= h; }
     R.lastDt = dt * UI.speed;
     Dr.run(ctx, LW, LH, R, S, time, { c: tctx, s: PX });
-    runHud(); if (R.prac && (UI.pracT = (UI.pracT || 0) + dt) > 0.2) { UI.pracT = 0; pracHud(); }
+    runHud(); dexWatch(R); if (R.prac && (UI.pracT = (UI.pracT || 0) + dt) > 0.2) { UI.pracT = 0; pracHud(); }
     if (R.result && !R.ended) { R.ended = 1; setTimeout(endRun, 900); }
   } else {
     const w = UI.warp;

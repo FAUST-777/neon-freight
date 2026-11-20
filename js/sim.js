@@ -913,4 +913,13 @@ sim.pracDps = function (R) {
   const el = P.first == null ? 0 : now - P.first;
   return { avg: el > 0.5 ? P.dmg / el : 0, now: el > 0.5 ? P.ev.reduce((a, e) => a + e[1], 0) / Math.min(5, el) : 0, el, dmg: P.dmg, hits: P.hits, miss: P.miss, fight: P.mode ? now - P.t0 : 0, d: R.ens[0] ? Math.abs(R.ens[0].d) : 0 };
 };
+
+// ================= 第 45 輪：怪物圖鑑 =================
+sim.dexOf = S => (S.dex = S.dex || { seen: {}, got: {} });
+sim.dexKey = e => (e.prac || e.raid ? null : e.boss ? 'b_' + e.boss : e.type === 'alien' ? 'a_' + (e.sp || 'eye') : D.ENEMY[e.type] ? 'e_' + e.type : null);
+sim.dexSee = function (S, e) { const k = sim.dexKey(e), X = sim.dexOf(S); if (!k || X.seen[k] || !D.DEX.some(x => x.k === k)) return null; X.seen[k] = 1; return k; };
+sim.dexCan = (S, k) => { const X = sim.dexOf(S); return !!X.seen[k] && !X.got[k]; };
+sim.dexReady = S => D.DEX.some(x => sim.dexCan(S, x.k));
+sim.dexClaim = function (S, k) { const x = D.DEX.find(y => y.k === k); if (!x || !sim.dexCan(S, k)) return 0; sim.dexOf(S).got[k] = 1; S.cr += x.cr; S.stats.earned = (S.stats.earned || 0) + x.cr; return x.cr; };
+sim.dexName = k => { const id = k.slice(2); return k[0] === 'b' ? D.BOSSES[id].n : k[0] === 'a' ? (D.ALIENS.find(a => a.id === id) || {}).n : D.ENEMY[id].n; };
 })();
