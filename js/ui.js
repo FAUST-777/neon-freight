@@ -303,15 +303,53 @@ function talk(id) {
 function pMap() {
   const here = S.station, lines = [];
   D.STATIONS.forEach((a, i) => D.STATIONS.forEach((b, j) => { if (j > i && D.dist(a.id, b.id) < 45) lines.push(`<line x1="${a.x}%" y1="${a.y}%" x2="${b.x}%" y2="${b.y}%" stroke="${a.id === here || b.id === here ? '#ff2bd6' : '#1f2a4a'}" stroke-width="1" stroke-dasharray="4 4"/>`); }));
-  const sel = D.ST[UI.mapSel || here], f = sel.fac && D.FAC[sel.fac], cost = sim.travelCost(S, sel.id);
+  const isP = UI.mapSel === 'prac', sel = D.ST[isP ? here : UI.mapSel || here], f = sel.fac && D.FAC[sel.fac], cost = sim.travelCost(S, sel.id);   /* 第 39 輪：練習靶場 */
   const hereS = D.ST[here];
   return `<div class="card here-card"><div class="row"><span class="good">📍 ${t('你在這裡')}：<b>${t(hereS.n)}</b></span>${hereS.fac ? `<span class="tag" style="color:${D.FAC[hereS.fac].c}">${fn(hereS.fac)}</span>` : ''}</div></div>
-    <div class="card"><h3>${f ? D.logoSVG(sel.fac, 26) : '⚓'} ${t(sel.n)} ${f ? `<span class="tag" style="color:${f.c}">${fn(sel.fac)}・${t(sim.repTier(S.rep[sel.fac]))} ${S.rep[sel.fac]}</span>` : ''}</h3>
+    ${isP ? pracCard() : `<div class="card"><h3>${f ? D.logoSVG(sel.fac, 26) : '⚓'} ${t(sel.n)} ${f ? `<span class="tag" style="color:${f.c}">${fn(sel.fac)}・${t(sim.repTier(S.rep[sel.fac]))} ${S.rep[sel.fac]}</span>` : ''}</h3>
       <p class="small">${t(sel.d)}</p>${f ? `<p class="muted small">${t(f.d)}</p>` : ''}
-      <div class="row">${sel.id === here ? `<span class="good">📍 ${t('你在這裡')}</span>` : `<span>${t('距離')} ${D.dist(here, sel.id)}・${t('燃料費')} <span class="money">${fmt(cost)}</span></span><span class="sp"></span><button class="primary" data-travel="${sel.id}" ${S.cr < cost ? 'disabled' : ''}>🚀 ${t('跳躍過去')}</button>`}</div></div>
-    <div class="map"><svg class="lines">${lines.join('')}</svg>${D.STATIONS.map(s => { const c = s.fac ? D.FAC[s.fac].c : '#ffffff'; return `<button class="node ${s.id === here ? 'here' : ''} ${s.id === sel.id ? 'sel' : ''}" data-msel="${s.id}" style="left:${s.x}%;top:${s.y}%;color:${c}">${s.id === here ? `<em class="youhere">${t('你在這裡')}</em>` : ''}<div class="ball">${s.fac ? D.logoSVG(s.fac, 22) : '⚓'}</div><span>${t(s.n)}</span></button>`; }).join('')}</div>
+      <div class="row">${sel.id === here ? `<span class="good">📍 ${t('你在這裡')}</span>` : `<span>${t('距離')} ${D.dist(here, sel.id)}・${t('燃料費')} <span class="money">${fmt(cost)}</span></span><span class="sp"></span><button class="primary" data-travel="${sel.id}" ${S.cr < cost ? 'disabled' : ''}>🚀 ${t('跳躍過去')}</button>`}</div></div>`}
+    <div class="map"><svg class="lines">${lines.join('')}</svg>${D.STATIONS.map(s => { const c = s.fac ? D.FAC[s.fac].c : '#ffffff'; return `<button class="node ${s.id === here ? 'here' : ''} ${s.id === sel.id ? 'sel' : ''}" data-msel="${s.id}" style="left:${s.x}%;top:${s.y}%;color:${c}">${s.id === here ? `<em class="youhere">${t('你在這裡')}</em>` : ''}<div class="ball">${s.fac ? D.logoSVG(s.fac, 22) : '⚓'}</div><span>${t(s.n)}</span></button>`; }).join('')}<button class="node prac ${isP ? 'sel' : ''}" data-msel="prac" style="left:84%;top:90%;color:#ff9a3c"><div class="ball">🎯</div><span>${t('練習靶場')}</span></button></div>
     <div class="card"><h3>${t('陣營聲望')}</h3>${D.FACTIONS.map(x => `<div class="row small" style="margin-bottom:4px">${D.logoSVG(x.id, 20)}<span style="width:170px;color:${x.c}">${fn(x.id)}</span><div class="bar" style="flex:1"><i style="width:${(S.rep[x.id] + 100) / 2}%"></i></div><b style="width:90px;text-align:right">${S.rep[x.id]}・${t(sim.repTier(S.rep[x.id]))}</b></div>`).join('')}
       <p class="muted small">${t('送貨也會移動停泊地點：任務成功後，你會停在目的地星港。')}</p></div>`;
+}
+// ================= 第 39 輪：練習靶場 =================
+function pracCard() {
+  return `<div class="card"><h3>🎯 ${t('練習靶場')}<span class="tag good">${t('免費')}</span></h3>
+    <p class="small">${t('飛船性能測試場：不限時間、不會受傷、沒有獎勵。靶船沒有武器、打不沉（外型是 HP／裝甲最高的零件拼成的），專門拿來量你的 DPS。')}</p>
+    <p class="muted small">${t('進去之後選「攔截」或「追擊」，靶船會從遠處慢慢靠近，進入射程的武器就會開火。換完武器再來測一次，比比看哪種配法傷害最高。')}</p>
+    <div class="row"><span class="sp"></span><button class="primary" data-pracin ${UI.R ? 'disabled' : ''}>🎯 ${t('進入靶場')}</button></div></div>`;
+}
+function goPrac() {
+  UI.R = sim.startPractice(S); UI.speed = 1; UI.mus = 'run';
+  closePanel(); $('#topnav').hidden = true; $('#botnav').hidden = true; $('#runui').hidden = false;
+  $('#runtop').innerHTML = `🎯 <b>${t('練習靶場')}</b><small>${t('飛船性能測試：不限時間・不會受傷・沒有獎勵')}</small>`;
+  $('#speeds').innerHTML = [1, 2, 4].map(n => `<button data-speed="${n}" class="${n === 1 ? 'on' : ''}">×${n}</button>`).join('');
+  let box = $('#pracui'); if (!box) { box = document.createElement('div'); box.id = 'pracui'; $('#runui').appendChild(box); }
+  const st = UI.R.st, row = (c, n, v) => `<div class="${c}"><span>${n}</span><b>${v}</b></div>`;
+  box.hidden = false;
+  box.innerHTML = `<div class="pdps"><div class="pdh">📊 ${t('DPS 測試')}</div><div class="pbig"><small>${t('平均 DPS')}</small><b id="pdAvg">0</b></div>
+      <div class="pkv"><span>${t('即時 DPS（近 5 秒）')}</span><b id="pdNow">0</b><span>${t('總傷害')}</span><b id="pdDmg">0</b><span>${t('命中／失誤')}</span><b id="pdHit">0 / 0</b><span>${t('開火時間')}</span><b id="pdT">0</b><span>${t('靶船距離')}</span><b id="pdD">-</b><span>${t('理論火力')}</span><b>${st.fire}</b></div></div>
+    <details class="pst" ${innerWidth >= 700 ? 'open' : ''}><summary>🚀 ${t('我方飛船數據')}</summary><div class="pkv">
+      ${row('c-hp', '🛡 ' + t('船體HP'), st.hp)}${row('c-arm', '🧱 ' + t('裝甲'), st.armor)}${row('c-spd', '⚡ ' + t('速度'), st.speed)}${row('c-eva', '💨 ' + t('閃避'), (Math.round(st.eva * 10) / 10) + '%')}
+      ${row('c-acc', '🎯 ' + t('命中加成'), '+' + Math.round(st.accB * 100) + '%')}${row('c-fire', '⏩ ' + t('射速加成'), '+' + Math.round(st.rateB * 100) + '%')}${row('c-fire', '💥 ' + t('傷害加成'), '+' + (st.dmgP || 0) + '%' + (st.dmgX > 1 ? ' ×' + st.dmgX : ''))}
+      ${row('c-fire', '📏 ' + t('最遠射程'), st.range)}${row('c-hp', '🔧 ' + t('航行維修'), (Math.round(st.repair * 10) / 10) + '/s')}</div>
+      <div class="pw" id="pdW">${st.wpns.map((w, i) => `<div data-pw="${i}"><span>${t(D.WTYPE_N[w.type])}</span><em>${t(D.PARTS[w.id].n)}${w.drone ? ' 🛸' : ''}</em><b>${w.range}</b></div>`).join('') || `<p class="muted small">${t('沒有裝武器')}</p>`}</div></details>
+    <div class="pbtn"><button class="primary" data-pracgo="int">▶ ${t('攔截（靶船從右邊迎面衝來）')}</button><button class="primary" data-pracgo="chase">◀ ${t('追擊（靶船在左後方，慢慢追上）')}</button><button data-pracexit>🚪 ${t('離開靶場')}</button></div>`;
+  runHud(true);
+}
+function pracHud() {
+  const R = UI.R; if (!R || !R.prac || !$('#pdAvg')) return;
+  const o = sim.pracDps(R), f1 = v => (Math.round(v * 10) / 10).toFixed(1);
+  $('#pdAvg').textContent = f1(o.avg); $('#pdNow').textContent = f1(o.now); $('#pdDmg').textContent = fmt(Math.round(o.dmg)); $('#pdHit').textContent = o.hits + ' / ' + o.miss;
+  $('#pdT').textContent = o.el.toFixed(1) + t('秒'); $('#pdD').textContent = R.prac.mode ? Math.round(o.d) : '-';
+  document.querySelectorAll('#pdW [data-pw]').forEach(el => { const w = R.st.wpns[+el.dataset.pw]; el.classList.toggle('inr', !!R.prac.mode && w && o.d <= w.range); });
+  document.querySelectorAll('[data-pracgo]').forEach(b => b.classList.toggle('on', R.prac.mode === b.dataset.pracgo));
+}
+function pracExit() {
+  UI.R = null; UI.mus = 'dock'; $('#runui').hidden = true; $('#topnav').hidden = false; $('#botnav').hidden = false;
+  const box = $('#pracui'); if (box) { box.hidden = true; box.innerHTML = ''; }
+  openPanel('map'); UI.mapSel = 'prac'; renderPanel();
 }
 function travel(id) {
   const cost = sim.travelCost(S, id); if (S.cr < cost || id === S.station) return;
@@ -1109,6 +1147,9 @@ function onClick(e) {
   if (d.hire) { hire(d.hire); return; }
   if ('reroll' in d) { if (S.cr < D.BAR_REROLL) return; S.cr -= D.BAR_REROLL; S.bar = []; S.barT = 0; save(); topbar(); renderPanel(); toast(t('來了一批新的應徵者！'), 'good'); return; }
   // 地圖
+  if ('pracin' in d) { goPrac(); return; }
+  if (d.pracgo) { if (UI.R && UI.R.prac) sim.pracGo(UI.R, d.pracgo); return; }
+  if ('pracexit' in d) { pracExit(); return; }
   if (d.msel) { UI.mapSel = d.msel; renderPanel(); return; }
   if (d.travel) { travel(d.travel); return; }
   // 交易所
@@ -1214,7 +1255,7 @@ function frame(now) {
     if ($('#modal').hidden) while (rem > 1e-6 && !R.result) { const h = Math.min(0.05, rem); sim.step(R, h); rem -= h; }
     R.lastDt = dt * UI.speed;
     Dr.run(ctx, LW, LH, R, S, time, { c: tctx, s: PX });
-    runHud();
+    runHud(); if (R.prac && (UI.pracT = (UI.pracT || 0) + dt) > 0.2) { UI.pracT = 0; pracHud(); }
     if (R.result && !R.ended) { R.ended = 1; setTimeout(endRun, 900); }
   } else {
     const w = UI.warp;

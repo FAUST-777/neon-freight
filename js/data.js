@@ -102,11 +102,13 @@ D.PARTS = {
   g_cat:   { slot: 'wpn', type: 'gun', fxc: '#ff4fd8', n: '逗貓雷射點', w: 2, range: 300, cd: 0.25, dmg: 3, acc: 0.68, cost: 6000, fac: 'cat', rep: 10, d: '原本是拿來逗貓的。結果海盜也會分心。' },
   g_fab:   { slot: 'wpn', type: 'gun', fxc: '#ff9a3c', n: 'TSMC 3奈米速射砲', w: 5, range: 360, cd: 0.2, dmg: 6, acc: 0.62, cost: 14000, fac: 'tsmc', rep: 25, d: '一秒五發，每發都有晶圓等級的精度。' },
   g_hose:  { slot: 'wpn', type: 'gun', fxc: '#2fe6ff', n: '馬爾地夫高壓水砲', w: 4, range: 280, cd: 0.3, dmg: 5, acc: 0.72, cost: 9000, fac: 'eco', rep: 20, d: '用淨化過的海水沖人。環保，而且很痛。' },
+  g_mini:  { slot: 'wpn', type: 'gun', fxc: '#ff4fd8', n: '霓虹轉管機砲', w: 5, range: 360, cd: 0.18, dmg: 7, acc: 0.62, cost: 26000, d: '六根槍管轉起來會發出粉紅色的光。很吵，但很有效。' },   // 第 39 輪
   // 主炮
   m_rail:  { slot: 'wpn', type: 'main', fxc: '#ff3b3b', n: '120mm 磁軌主炮', w: 12, range: 520, cd: 1.6, dmg: 22, acc: 0.8, cost: 6500, d: '標準的磁軌主炮，中距離的主力。' },
   m_gold:  { slot: 'wpn', type: 'main', fxc: '#ffd23f', n: '荒闆黃金加農', w: 14, range: 540, cd: 1.4, dmg: 30, acc: 0.82, cost: 16000, fac: 'boss', rep: 25, d: '砲彈是實心黃金。打中誰，誰就破產。' },
   m_beam:  { slot: 'wpn', type: 'main', fxc: '#b57bff', n: '2B9S 粒子主炮', w: 20, range: 620, cd: 1.8, dmg: 48, acc: 0.8, cost: 29000, fac: 'heavy', rep: 35, d: '重工等級的粒子炮，一炮能把海盜船切成兩半。' },
   m_cat:   { slot: 'wpn', type: 'main', fxc: '#7cff4f', n: '巨型貓掌加農', w: 13, range: 480, cd: 1.2, dmg: 24, acc: 0.85, cost: 13000, fac: 'cat', rep: 30, d: '發射肉球形狀的震波彈。被打到的人會覺得很療癒，然後昏倒。' },
+  m_neon:  { slot: 'wpn', type: 'main', fxc: '#2fe6ff', n: '青環脈衝重炮', w: 17, range: 600, cd: 1.6, dmg: 54, acc: 0.84, cost: 40000, d: '炮口那圈青色光環是冷卻環。亮起來的時候，最好別站在前面。' },   // 第 39 輪
   // 飛彈
   s_swarm: { slot: 'wpn', type: 'missile', n: '蜂群飛彈莢艙', w: 10, range: 900, cd: 4, dmg: 30, acc: 0.95, cost: 7500, d: '一次放出一群小飛彈，遠距離先發制人。' },
   s_bio:   { slot: 'wpn', type: 'missile', n: '雨傘生化飛彈', w: 12, range: 950, cd: 4.5, dmg: 55, acc: 0.96, cost: 18000, fac: 'bio', rep: 30, d: '彈頭裡裝了什麼，生醫公司說是商業機密。' },
@@ -305,6 +307,7 @@ D.STAGES = {
   blockade: { n: '集團封鎖線', i: '▣', bg: '#1f1a06' },
   ghost:    { n: '鬼盜船', i: '💀', bg: '#0a1a16' },
   raid:     { n: '海盜掠奪', i: '🏴‍☠️', bg: '#1f0a1a' },   // 第 33 輪
+  prac:     { n: '練習靶場', i: '🎯', bg: '#0a1420' },   // 第 39 輪
 };
 D.STAGE_LEN = 1600;        // 每段的航行距離
 D.SPEED_SCALE = 1.0;       // 顯示速度 → 每秒前進距離
@@ -608,6 +611,10 @@ Object.assign(D.PARTS, {
   c_xeno:   { slot: 'cargo', n: '◆異形晶體冷凍艙', v: 2, w: 12, cap: 72, cold: 1, cost: 0, gift: 1, craft: 1, as: 'c_cold', d: '異形晶體會自己降溫，拿來做冷凍艙剛好。' },
   m_plasma: { slot: 'wpn', type: 'main', fxc: '#2fe6ff', n: '◆電漿重砲', w: 18, range: 640, cd: 1.5, dmg: 64, acc: 0.84, cost: 0, gift: 1, craft: 1, as: 'm_beam', d: '把敵艦的電漿核心直接塞進砲管。' },
   s_xeno:   { slot: 'wpn', type: 'missile', n: '◆異形酸液飛彈', w: 12, range: 1000, cd: 4, dmg: 88, acc: 0.97, cost: 0, gift: 1, craft: 1, as: 's_bio', d: '彈頭裝滿異形的酸液，連裝甲都會融化。' },
+  g_rail:   { slot: 'wpn', type: 'gun', fxc: '#7fe8ff', n: '◆線性加速副炮', w: 5, range: 460, cd: 0.18, dmg: 14, acc: 0.8, cost: 0, gift: 1, craft: 1, d: '長長的加速軌道一路亮燈，子彈還沒出膛就已經超音速。' },
+  g_twin:   { slot: 'wpn', type: 'gun', fxc: '#ff3b8a', n: '◆雙管霓虹速射砲', w: 5, range: 400, cd: 0.12, dmg: 11, acc: 0.78, cost: 0, gift: 1, craft: 1, d: '兩根炮管輪流開火，幾乎沒有停頓。' },
+  m_steam:  { slot: 'wpn', type: 'main', fxc: '#ffb347', n: '◆蒸汽雙管巨炮', w: 20, range: 620, cd: 1.5, dmg: 76, acc: 0.85, cost: 0, gift: 1, craft: 1, d: '齒輪、銅管、壓力錶——用廢鐵和電漿拼出來的老派巨炮，一次轟兩發。' },
+  m_snipe:  { slot: 'wpn', type: 'main', fxc: '#5fd0ff', n: '◆狙擊轉管主炮', w: 18, range: 760, cd: 1.3, dmg: 70, acc: 0.92, cost: 0, gift: 1, craft: 1, d: '架了一支星際望遠鏡的轉管炮。很遠，很準。' },
   s_fat:    { slot: 'wpn', type: 'missile', n: '◆重核胖子飛彈', w: 16, range: 1050, cd: 4.6, dmg: 122, acc: 0.97, cost: 0, gift: 1, craft: 1, d: '又粗又胖的重型彈頭，塞了整顆 Boss 核心。飛得慢，炸得很大。' },
   s_tri:    { slot: 'wpn', type: 'missile', n: '◆三叉分裂飛彈', w: 13, range: 1050, cd: 3.8, dmg: 100, acc: 0.98, cost: 0, gift: 1, craft: 1, d: '升空後一分為三，三枚黃色細飛彈同時撲向目標。' },
   g_ghost:  { slot: 'wpn', type: 'gun', fxc: '#9dffcf', n: '◆幽靈相位機砲', w: 4, range: 420, cd: 0.13, dmg: 12, acc: 0.8, cost: 0, gift: 1, craft: 1, as: 'g_storm', d: '子彈會短暫穿過另一個維度，很難閃。' },
@@ -623,6 +630,10 @@ D.CRAFT = [
   { id: 'g_ghost', rs: [30000, 600], mat: { ecto: 6, chip: 6 }, cr: 16000 },
   { id: 'e_plasma', rs: [40000, 720], mat: { plasma: 10, core: 1 }, cr: 22000 },
   { id: 'w_core', rs: [50000, 900], mat: { core: 2, scrap: 10 }, cr: 25000 },
+  { id: 'g_rail', rs: [40000, 720], mat: { chip: 6, plasma: 4, scrap: 8 }, cr: 16000 },
+  { id: 'g_twin', rs: [50000, 900], mat: { ecto: 8, xeno: 4, chip: 4 }, cr: 20000 },
+  { id: 'm_steam', rs: [55000, 900], mat: { scrap: 14, plasma: 6, core: 1 }, cr: 22000 },
+  { id: 'm_snipe', rs: [60000, 900], mat: { chip: 8, ecto: 6, core: 1 }, cr: 26000 },
   { id: 's_fat', rs: [45000, 720], mat: { plasma: 8, core: 1, scrap: 10 }, cr: 18000 },
   { id: 's_tri', rs: [45000, 720], mat: { xeno: 6, ecto: 6, chip: 6 }, cr: 18000 },
 ];
@@ -696,12 +707,17 @@ D.BLD.pettrain = { n: '寵物訓練所', i: '🎯', cost: 6000, one: 1, d: '讓�
 // 遺跡科技：cost＝解鎖要幾片碎片（解鎖後可以隨時裝上／卸下，最多 3 種）
 D.RELIC_ON = 3;
 D.RELICS = {
-  A: { n: '碎片 A・超距瞄準陣列', d: '全武器射程 +500', cost: 1 },
+  A: { n: '碎片 A・超距瞄準陣列', d: '全武器射程 +50%（依各武器自己的射程）', cost: 1 },   // 第 39 輪：+500 → +50%
   B: { n: '碎片 B・異形酸液反擊', d: '每次成功閃避，額外發射一枚「異形酸液飛彈」打回去（傷害＝閃掉的那一發）', cost: 2 },
-  C: { n: '碎片 C・緊急再生組織', d: '每次成功閃避，觸發緊急維修，HP 恢復 3%', cost: 2 },
+  C: { n: '碎片 C・緊急再生組織', d: '速度砍掉 50%，砍掉的速度轉成船體 HP', cost: 2 },   // 第 39 輪：原本閃避回血 3%
   D: { n: '碎片 D・狂戰士協議', d: '全武器射程直接變成 100、自身裝甲＝0、最大 HP -10%，但是全部傷害 ×2', cost: 2 },
   E: { n: '碎片 E・推力轉換裝甲', d: '引擎推力不再提供速度，改成加到船體 HP', cost: 2 },
   F: { n: '碎片 F・貨倉推進改裝', d: '貨倉容量不再提供容量，改成加到速度', cost: 2 },
+  // 第 39 輪：G～J
+  G: { n: '碎片 G・瀕死自修奈米', d: 'HP 在 33% 以下時，航行維修額外 +2 HP/秒', cost: 2 },
+  H: { n: '碎片 H・純飛彈火控', d: '武器只裝飛彈（沒有主炮、副炮）時：飛彈射程 +250、射速 +27%', cost: 2 },
+  I: { n: '碎片 I・純副炮護盾', d: '武器只裝副炮（沒有主炮、飛彈）時：裝甲 +5、HP +20%、航行維修 +1 HP/秒', cost: 2 },
+  J: { n: '碎片 J・純主炮重壓', d: '武器只裝主炮（沒有副炮、飛彈）時：主炮傷害 +6%、射程 +100、速度 +50', cost: 2 },
 };
 D.BIO = { CR: 15000, MAT: { xeno: 3, plasma: 2, chip: 2 }, TIME: 0, MAX: 6, MIN: 3, MAXK: 0.45, WAGE: 150 };   // 能力：總點數＝目前最強★特殊船員的能力總和；每項最少 3、最多總點數 45%
 D.PET_SWAP = 5000;
