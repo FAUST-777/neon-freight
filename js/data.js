@@ -303,6 +303,7 @@ D.STAGES = {
   storm:    { n: '離子風暴', i: 'ϟ', bg: '#081a2a' },
   blockade: { n: '集團封鎖線', i: '▣', bg: '#1f1a06' },
   ghost:    { n: '鬼盜船', i: '💀', bg: '#0a1a16' },
+  raid:     { n: '海盜掠奪', i: '🏴‍☠️', bg: '#1f0a1a' },   // 第 33 輪
 };
 D.STAGE_LEN = 1600;        // 每段的航行距離
 D.SPEED_SCALE = 1.0;       // 顯示速度 → 每秒前進距離
@@ -536,7 +537,7 @@ D.ASTEROIDS = [
 D.AST_OLD = { a1: 10000, a2: 32000 };   // 第 19 輪舊小行星的價格（合併時退款用）
 D.COL_GROUND = [{ id: 'grass', n: '草地' }, { id: 'snow', n: '雪原' }, { id: 'sand', n: '紅砂荒漠' }, { id: 'metal', n: '金屬地坪' }, { id: 'crystal', n: '紫晶岩地' }];
 D.COL_FAR = [{ id: 'purple', n: '紫色天空' }, { id: 'neon', n: '霓虹城市' }, { id: 'moons', n: '雙月星空' }, { id: 'aurora', n: '極光冰山' }, { id: 'volcano', n: '赤色火山' }];
-D.COL_WX = [{ id: 'clear', n: '晴朗' }, { id: 'rain', n: '下雨' }, { id: 'snow', n: '下雪' }, { id: 'acid', n: '酸雨' }, { id: 'meteor', n: '流星雨' }, { id: 'dust', n: '沙塵' }];
+D.COL_WX = [{ id: 'clear', n: '晴朗' }, { id: 'rain', n: '下雨' }, { id: 'snow', n: '下雪' }, { id: 'acid', n: '櫻花瓣' }, { id: 'meteor', n: '流星雨' }, { id: 'dust', n: '沙塵' }];
 // 建築：farm 可以蓋很多座、可升級；其他每種只能蓋一座（全部小行星合計）
 D.BLD = {
   farm:    { n: '自動農莊', i: '🌾', cost: 2000, inc: 25, max: 5, one: 1, d: '機器人自動種菜賣錢，每分鐘產出星幣、存在農莊裡，記得回來收成（最多存 {h} 小時）。只能蓋一座，可以升級。' },   // 第 27 輪：只能蓋一座
@@ -615,4 +616,63 @@ D.CRAFT = [
   { id: 'e_plasma', rs: [40000, 720], mat: { plasma: 10, core: 1 }, cr: 22000 },
   { id: 'w_core', rs: [50000, 900], mat: { core: 2, scrap: 10 }, cr: 25000 },
 ];
+
+// ================= 第 33 輪：海盜掠奪（星際冒險的第二條路線）=================
+// 名單一次 10 艘、不會自動換；每 20 分鐘可以免費刷新一次，其他時候刷新要花錢。
+// 對手強度（弱／中／強／傳說）跟等級無關：零件從對應價位的零件池隨機拼，數值再依「跟你的實力比」校正（r＝實力比）。
+// 戰鬥：你一直追著對方衝；對方依策略想保持距離 hold（比你快就保持得住，比你慢就會被你追上）。
+D.RAID = {
+  N: 10, FREE_CD: 20 * 60 * 1000, REFRESH_CR: 1000, TIME: 120, FRIEND_MAX: 15, FRIEND_CD: 10 * 60 * 1000,
+  TIERS: ['weak', 'mid', 'strong', 'legend'],
+  TIER_N: { weak: '弱', mid: '中', strong: '強', legend: '傳說' },
+  TIER_W: { weak: 34, mid: 34, strong: 22, legend: 10 },          // 出現機率
+  TIER_R: { weak: 0.35, mid: 0.8, strong: 1.4, legend: 1.8 },     // 實力比
+  TIER_POOL: { weak: [0, 0.45], mid: [0.2, 0.7], strong: [0.45, 0.9], legend: [0.7, 1] },   // 零件池（依價格排序的區間）
+  TIER_WPN: { weak: [2, 3], mid: [3, 5], strong: [5, 7], legend: [7, 10] },
+  REWARD: { weak: 900, mid: 2200, strong: 5000, legend: 11000 },  // ×(1＋等級×3%)
+  PART_P: { weak: 0.2, mid: 0.3, strong: 0.45, legend: 0.65 },     // 搶到對方零件的機率
+  MATS: { weak: [1, 2], mid: [2, 3], strong: [3, 5], legend: [5, 8] },   // 素材種類數、每種 1～3（傳說 2～5）
+  LOSE_K: 0.4,                                                     // 打輸：扣「這艘的獎金」×40%
+  // 策略：wt＝武器種類比重、hold＝想保持的距離、spd／hp／dps 倍率
+  STRAT: {
+    kite:     { n: '風箏飛彈流', wt: { missile: 7, main: 3, gun: 0 }, spd: 1.2, hp: 0.4, dps: 0.8 },
+    brawl:    { n: '近身突擊', wt: { missile: 0, main: 3, gun: 7 }, spd: 1.15, hp: 1.0, dps: 1.4 },
+    fortress: { n: '鐵壁堡壘', wt: { missile: 0, main: 2, gun: 8 }, spd: 0.65, hp: 1.4, dps: 1.0 },
+    sniper:   { n: '主炮狙擊', wt: { missile: 3, main: 7, gun: 0 }, spd: 1, hp: 1, dps: 1 },
+    balanced: { n: '均衡配置', wt: { missile: 1, main: 1, gun: 1 }, spd: 1, hp: 1, dps: 1 },
+  },
+};
+// ================= 第 33 輪：勳章盒（艦長室）=================
+// k＝看哪個數字；v＝門檻；cr＝領取獎金；g＝圖示（D.ACH_GLYPH）；tier 0 銅 1 銀 2 金 3 白金
+D.ACH = [
+  { id: 'run1', g: 'run', k: 'wins', v: 1, cr: 500, n: '第一趟送達' }, { id: 'run2', g: 'run', k: 'wins', v: 10, cr: 2000, n: '準時達人' },
+  { id: 'run3', g: 'run', k: 'wins', v: 50, cr: 8000, n: '星際快遞王' }, { id: 'run4', g: 'run', k: 'wins', v: 200, cr: 25000, n: '銀河物流傳說' },
+  { id: 'boss1', g: 'boss', k: 'boss', v: 1, cr: 1000, n: '屠龍新手' }, { id: 'boss2', g: 'boss', k: 'boss', v: 5, cr: 4000, n: 'Boss 獵人' },
+  { id: 'boss3', g: 'boss', k: 'boss', v: 20, cr: 12000, n: 'Boss 剋星' }, { id: 'boss4', g: 'boss', k: 'boss', v: 50, cr: 30000, n: '王者終結者' },
+  { id: 'adv1', g: 'adv', k: 'adv', v: 3, cr: 1000, n: '冒險起步' }, { id: 'adv2', g: 'adv', k: 'adv', v: 6, cr: 3000, n: '深空探險家' },
+  { id: 'adv3', g: 'adv', k: 'adv', v: 10, cr: 10000, n: '無畏的航行' }, { id: 'adv4', g: 'adv', k: 'adv', v: 15, cr: 30000, n: '星海盡頭' },
+  { id: 'raid1', g: 'raid', k: 'raid', v: 1, cr: 800, n: '初次掠奪' }, { id: 'raid2', g: 'raid', k: 'raid', v: 10, cr: 3000, n: '黑旗升起' },
+  { id: 'raid3', g: 'raid', k: 'raid', v: 50, cr: 10000, n: '惡名昭彰' }, { id: 'raid4', g: 'raid', k: 'raid', v: 150, cr: 30000, n: '海賊王' },
+  { id: 'rmid', g: 'raid', k: 'rmid', v: 1, cr: 1500, n: '打贏「中」強度', t: 0 }, { id: 'rstr', g: 'raid', k: 'rstrong', v: 1, cr: 3000, n: '打贏「強」強度', t: 1 },
+  { id: 'rleg', g: 'raid', k: 'rlegend', v: 1, cr: 8000, n: '擊沉傳說戰艦', t: 2 }, { id: 'rleg2', g: 'raid', k: 'rlegend', v: 10, cr: 30000, n: '傳說收割者', t: 3 },
+  { id: 'fr1', g: 'friend', k: 'fw', v: 1, cr: 3000, n: '友情破裂', t: 1 }, { id: 'fr2', g: 'friend', k: 'fw', v: 10, cr: 15000, n: '損友之王', t: 2 }, { id: 'fr3', g: 'friend', k: 'friends', v: 5, cr: 2000, n: '朋友滿天下', t: 1 },
+  { id: 'pet1', g: 'pet', k: 'pets', v: 5, cr: 1000, n: '動物之友' }, { id: 'pet2', g: 'pet', k: 'pets', v: 10, cr: 3000, n: '毛孩大家庭', t: 1 }, { id: 'pet3', g: 'pet', k: 'pets', v: 15, cr: 8000, n: '星際動物園', t: 2 },
+  { id: 'lv1', g: 'lv', k: 'lv', v: 10, cr: 2000, n: '老練船長' }, { id: 'lv2', g: 'lv', k: 'lv', v: 25, cr: 8000, n: '王牌船長', t: 1 }, { id: 'lv3', g: 'lv', k: 'lv', v: 50, cr: 30000, n: '傳奇船長', t: 3 },
+  { id: 'cr1', g: 'money', k: 'earned', v: 100000, cr: 3000, n: '小有積蓄', t: 1 }, { id: 'cr2', g: 'money', k: 'earned', v: 1000000, cr: 20000, n: '百萬富翁', t: 3 },
+  { id: 'bj1', g: 'card', k: 'bj', v: 50, cr: 2000, n: '酒吧賭神', t: 1 },
+];
+D.ACH.forEach((a, i, arr) => { if (a.t == null) a.t = arr.filter(b => b.k === a.k).indexOf(a); });
+D.ACH_COL = { run: ['#2fe6ff', '#1a5f8a'], boss: ['#ffd23f', '#8a2a2a'], adv: ['#ff4fd8', '#3a2346'], raid: ['#ff3b5c', '#1b1b1b'], friend: ['#ff8fb8', '#7a2a4a'], pet: ['#7cff4f', '#2a5a2a'], lv: ['#b57bff', '#28304a'], money: ['#ffd23f', '#2a5a2a'], card: ['#ffffff', '#8a2a2a'] };
+D.ACH_TIER = ['#c87a3c', '#c8ccd8', '#ffd23f', '#9ff4ff'];   // 銅／銀／金／白金
+D.ACH_GLYPH = {
+  run:    ['.......', '#######', '#.#.#.#', '#######', '#.#.#.#', '#######', '.......'],
+  boss:   ['#..#..#', '##.#.##', '#######', '#######', '#.#.#.#', '#######', '.......'],
+  adv:    ['......#', '.....#.', '#...#..', '.#.#...', '..#....', '.#.#...', '#...#..'],
+  raid:   ['.#####.', '#######', '#..#..#', '#######', '.##.##.', '..###..', '.#.#.#.'],
+  friend: ['.##.##.', '#######', '#######', '#######', '.#####.', '..###..', '...#...'],
+  pet:    ['.#...#.', '##.#.##', '...#...', '.#####.', '#######', '#######', '.##.##.'],
+  lv:     ['...#...', '..###..', '#######', '.#####.', '..###..', '.##.##.', '##...##'],
+  money:  ['..###..', '.#.#.#.', '.#.#...', '..###..', '...#.#.', '.#.#.#.', '..###..'],
+  card:   ['...#...', '..###..', '.#####.', '#######', '#######', '..#.#..', '.#####.'],
+};
 })();

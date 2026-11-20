@@ -1043,6 +1043,7 @@ Dr.run = function (ctx, W, H, R, S, time, T) {
       ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.45 + Math.sin(time * 3) * 0.12; ctx.scale(1, 0.45); const gg = ctx.createRadialGradient(0, 0, 10 * k1, 0, 0, 120 * k1); gg.addColorStop(0, 'rgba(60,255,140,.55)'); gg.addColorStop(1, 'rgba(60,255,140,0)'); ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(0, 0, 120 * k1, 0, TAU); ctx.fill(); ctx.restore();
       ctx.globalAlpha *= 0.82 + Math.sin(time * 9) * 0.1; ctx.scale(-0.68 * k1, 0.68 * k1); Dr.ship(ctx, Dr.GHOST, Dr.GHOST_LOOK, time, { flame: 1.2 });
     }
+    else if (en.type === 'raid') { ctx.scale(flip * 0.7 * k1, 0.7 * k1); Dr.ship(ctx, en.ship, en.look, time, { flame: 1.1 }); }   /* 第 33 輪：掠奪對手（原始零件外觀＋隨機顏色）*/
     else { ctx.scale(flip * 0.62 * k1, 0.62 * k1); Dr.ship(ctx, Dr.PIRATE, Dr.PIRATE_LOOK, time, { flame: 1 }); }
     ctx.restore();
     if (en.alive) {
@@ -1094,7 +1095,7 @@ Dr.run = function (ctx, W, H, R, S, time, T) {
       ctx.fillStyle = '#ff6b3d'; for (let i = 1; i <= 5; i++) { const q = Math.max(0, p - i * 0.03), qx = a[0] + (b[0] - a[0]) * q, qy = a[1] + (b[1] - a[1]) * q - Math.sin(q * Math.PI) * 50 * k; ctx.globalAlpha = 0.6 - i * 0.1; ctx.fillRect(Math.round(qx - k), Math.round(qy - k), Math.max(1, Math.round(2 * k)), Math.max(1, Math.round(2 * k))); }
       ctx.globalAlpha = 1; ctx.translate(Math.round(x), Math.round(yy)); ctx.rotate(Math.atan2(ny - yy, nx - x)); Dr.missile(ctx, 's_bio', Math.max(1, k * 1.4));
     }
-    else if (s.en) { if (s.kind === 'claw') { ctx.beginPath(); ctx.arc(x, y, 24 * k * p, 0, TAU); glowStroke(ctx, '#7cff4f', 3, 16); } else { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - ux * 26 * k, y - uy * 26 * k); glowStroke(ctx, '#ff3b5c', 3, 12); } }
+    else if (s.en) { if (s.kind === 'claw') { ctx.beginPath(); ctx.arc(x, y, 24 * k * p, 0, TAU); glowStroke(ctx, '#7cff4f', 3, 16); } else { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - ux * 26 * k, y - uy * 26 * k); glowStroke(ctx, s.fxc || '#ff3b5c', 3, 12); } }
     else if (s.kind === 'main') { const c = (R.st.wpns[s.wi] || {}).fxc || '#f5e663'; ctx.beginPath(); ctx.arc(x, y, 4.5 * k, 0, TAU); ctx.fillStyle = c; ctx.shadowColor = c; ctx.shadowBlur = 14 * Dr.GL; ctx.fill(); ctx.shadowBlur = 0; ctx.beginPath(); ctx.arc(x - ux * k, y - uy * k, 1.8 * k, 0, TAU); ctx.fillStyle = '#ffffff'; ctx.fill(); }   // 第 13 輪：每種主炮不同顏色
     else { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - ux * 18 * k, y - uy * 18 * k); glowStroke(ctx, (R.st.wpns[s.wi] || {}).fxc || S.look.trim, 2, 10); }   // 副炮：每種不同顏色
     ctx.restore();
@@ -1334,8 +1335,11 @@ function colWeather(ctx, W, H, wx, t) {
   const N = wx === 'meteor' ? 4 : wx === 'dust' ? 70 : 90;
   for (let i = 0; i < N; i++) {
     const [a, b, c, e] = WXR[i];   // 第 27 輪：每一滴／每一片都用真正的亂數（原本 i×97.13 取小數會排成整齊的斜線）
-    if (wx === 'rain' || wx === 'acid') { const sp = 190 + c * 90, y = ((b * (H + 20) + t * sp) % (H + 20)) - 10, x = ((a * W + t * sp * 0.25 - y * 0.25) % W + W) % W;
-      ctx.fillStyle = wx === 'acid' ? 'rgba(140,255,80,.6)' : `rgba(160,200,255,${0.35 + e * 0.3})`; ctx.fillRect(Math.round(x), Math.round(y), 1, 3 + Math.round(c * 3)); }
+    if (wx === 'acid') {   /* 第 33 輪：酸雨改成粉紅櫻花瓣（飄法跟下雪一樣，會轉） */
+      const y = ((b * (H + 4) + t * (10 + c * 16)) % (H + 4)) - 2, x = ((a * W + Math.sin(t * (0.6 + e) + i) * (3 + c * 6)) % W + W) % W, fl = Math.sin(t * (2 + e * 2) + i) > 0;
+      ctx.fillStyle = e < 0.5 ? '#ffb7d5' : '#ff8fbf'; ctx.fillRect(Math.round(x), Math.round(y), fl ? 3 : 2, 2); if (e < 0.25) { ctx.fillStyle = '#ffe0ee'; ctx.fillRect(Math.round(x), Math.round(y), 1, 1); } }
+    else if (wx === 'rain') { const sp = 190 + c * 90, y = ((b * (H + 20) + t * sp) % (H + 20)) - 10, x = ((a * W + t * sp * 0.25 - y * 0.25) % W + W) % W;
+      ctx.fillStyle = `rgba(160,200,255,${0.35 + e * 0.3})`; ctx.fillRect(Math.round(x), Math.round(y), 1, 3 + Math.round(c * 3)); }
     else if (wx === 'snow') { const y = ((b * (H + 4) + t * (10 + c * 16)) % (H + 4)) - 2, x = ((a * W + Math.sin(t * (0.6 + e) + i) * (3 + c * 6)) % W + W) % W; ctx.fillStyle = 'rgba(255,255,255,.9)'; const s = e < 0.3 ? 2 : 1; ctx.fillRect(Math.round(x), Math.round(y), s, s); }
     else if (wx === 'dust') { const x = ((a * W + t * 60 * (0.5 + b)) % W), y = b * H; ctx.fillStyle = 'rgba(230,160,90,.5)'; ctx.fillRect(Math.round(x), Math.round(y), 2, 1); }
     else if (wx === 'meteor') { const ph = (t * 0.35 + a) % 1; if (ph < 0.25) { const k = ph / 0.25, x0 = 40 + a * 260, x = x0 - k * 80, y = 4 + b * 30 + k * 40;
@@ -1463,4 +1467,26 @@ Dr.colony = function (ctx, A, S, t, sel) {
   items.filter(o => o.y >= 132).forEach(o => bldDraw(ctx, o.L && o.L.b, Dr.LOTS[o.i][0], o.y, o.L && o.L.lv, t, sel === o.i));
   colWeather(ctx, W, H, A.wx, t);
 };
+})();
+
+// ---------------- 第 33 輪：勳章（像素風：緞帶＋獎牌＋7×7 圖案）----------------
+(function () {
+  const Dr = window.G.draw, D = window.G.D;
+  Dr.medal = function (cv, a, got) {
+    const c = cv.getContext('2d'), u = Math.floor(Math.min(cv.width, cv.height) / 24), ox = Math.floor((cv.width - 24 * u) / 2), oy = Math.floor((cv.height - 24 * u) / 2);
+    c.clearRect(0, 0, cv.width, cv.height); c.imageSmoothingEnabled = false;
+    const px = (x, y, w, h, col) => { c.fillStyle = col; c.fillRect(ox + x * u, oy + y * u, w * u, h * u); };
+    const [c1, c2] = D.ACH_COL[a.g] || ['#fff', '#444'], tc = D.ACH_TIER[a.t] || D.ACH_TIER[0];
+    c.save(); if (!got) c.globalAlpha = 0.35;
+    // 緞帶（V 形，兩色條紋）
+    for (let y = 0; y < 8; y++) { px(5 + Math.floor(y / 2), y, 4, 1, y % 2 ? c2 : c1); px(15 - Math.floor(y / 2), y, 4, 1, y % 2 ? c1 : c2); }
+    // 獎牌（像素圓）
+    const R0 = [[9, 6], [7, 10], [6, 12], [5, 14], [5, 14], [4, 16], [4, 16], [4, 16], [4, 16], [4, 16], [4, 16], [5, 14], [5, 14], [6, 12], [7, 10], [9, 6]];
+    R0.forEach(([x, w], i) => { px(x, 7 + i, w, 1, '#1a1206'); px(x + 1, 7 + i, w - 2, 1, tc); });
+    px(6, 9, 2, 1, 'rgba(255,255,255,.55)'); px(5, 10, 1, 2, 'rgba(255,255,255,.55)');
+    R0.slice(1, 15).forEach(([x, w], i) => { px(x + w - 2, 8 + i, 1, 1, 'rgba(0,0,0,.25)'); });
+    // 圖案
+    (D.ACH_GLYPH[a.g] || []).forEach((row, y) => [...row].forEach((ch, x) => { if (ch === '#') px(8 + x, 11 + y, 1, 1, '#1a1206'); }));
+    c.restore();
+  };
 })();

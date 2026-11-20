@@ -21,6 +21,7 @@ function closeModal() { $('#modal').hidden = true; UI.modalLock = false; }
 const crewById = id => S.crew.find(c => c.id === id) || (S.bar || []).find(c => c.id === id) || (UI.talkHero && UI.talkHero.id === id ? UI.talkHero : null);
 function drawPortraits(root) {
   root.querySelectorAll('canvas[data-pt]').forEach(cv => { const c = cv.dataset.pt === 'hero' ? UI.talkHero : crewById(cv.dataset.pt); if (c) Dr.portrait(cv, c); });
+  root.querySelectorAll('canvas[data-ptx]').forEach(cv => { const c = (UI.ptx || {})[cv.dataset.ptx]; if (c) Dr.portrait(cv, c); });   /* 第 33 輪：掠奪名單的船長 */
   root.querySelectorAll('canvas[data-ptlook]').forEach(cv => { const me = S.crew[0]; Dr.portrait(cv, { id: 'me', sp: 'human', look: Object.assign({}, me.look, { hw: cv.dataset.ptlook }) }); });
 }
 const pt = c => `<canvas width="64" height="64" data-pt="${c.id}"></canvas>`;   // 像素紙娃娃：64×64 格放大顯示
@@ -60,12 +61,14 @@ function placeDockMe() {
 const needRepair = () => S.hp < sim.stats(S).hp * 0.8;
 function navs() {
   const lowHp = needRepair();
-  const b = ([id, ic, n]) => `<button data-nav="${id}" class="${UI.panel === id ? 'on' : ''} ${id === 'missions' && !S.stats.runs ? 'blink' : ''} ${(id === 'missions' && (sim.storyMission(S) || sim.bossMissions(S).length)) || (S.nw && S.nw[id]) || (id === 'market' && lowHp) || (id === 'colony' && sim.stkUp(S)) ? 'dot' : ''}"><span class="ic">${ic}</span>${t(n)}</button>`;
+  const b = ([id, ic, n]) => `<button data-nav="${id}" class="${UI.panel === id ? 'on' : ''} ${id === 'missions' && !S.stats.runs ? 'blink' : ''} ${(id === 'missions' && (sim.storyMission(S) || sim.bossMissions(S).length)) || (S.nw && S.nw[id]) || (id === 'market' && lowHp) || (id === 'colony' && sim.stkUp(S)) || (id === 'room' && sim.achReady(S)) ? 'dot' : ''}"><span class="ic">${ic}</span>${t(n)}</button>`;
   $('#topnav').innerHTML = NAV_TOP.map(b).join('');
   $('#botnav').innerHTML = NAV_BOT.map(b).join('');
 }
 function openPanel(id) {
   if (S.nw && S.nw[id]) { S.nw[id] = 0; save(); }   // 第 12 輪：打開就清掉紅點
+  if (id === 'adv') UI.advMode = null;   /* 第 33 輪：每次進來先選路線 */
+  if (id === 'colony') UI.colLook = false;
   if (id === 'market') UI.mfilt = 'all';   // 第 18 輪：配件篩選每次進來都重置
   if (id === 'yard') UI.fresh = {};
   UI.panel = id; $('#panel').hidden = false; renderPanel(); navs();
@@ -82,6 +85,7 @@ function renderPanel() {
   if (UI.panel === 'stock') drawSparks();
   if (UI.panel === 'room') drawRoomIcons($('#pbody'));
   if (UI.panel === 'colony' || UI.panel === 'yard') drawDroneIcons($('#pbody'));
+  if (UI.panel === 'adv') { drawShipThumbs($('#pbody')); setTimeout(() => { if (UI.panel === 'adv') drawShipThumbs($('#pbody')); }, 700); }
 }
 
 // ---------------- 任務 ----------------
@@ -378,7 +382,7 @@ function buyPerk(id) {
 function pRoom() {
   const RM = S.room, pf = sim.petFx(S), on = RM.on, own = Object.keys(D.PETS).concat(Object.keys(RM.cp || {})).filter(id => RM.pets[id]), skin = D.ROOMS.find(r => r.id === RM.skin) || D.ROOMS[0];
   const fxOn = id => (pf.find(x => x.id === id) || {}).on;
-  return `<div class="room"><img src="assets/room/${skin.id}.webp" alt=""><canvas id="roomCv" width="${ROOM_W}" height="${ROOM_H}"></canvas></div>
+  return `<div class="brow"><button class="primary ${sim.achReady(S) ? 'dot' : ''}" data-medals>🏅 ${t('勳章盒')}　${D.ACH.filter(a => (S.ach || {})[a.id]).length}/${D.ACH.length}</button></div><div class="room"><img src="assets/room/${skin.id}.webp" alt=""><canvas id="roomCv" width="${ROOM_W}" height="${ROOM_H}"></canvas></div>
     <div class="row small roomsum"><span>🐾 ${t('船上的寵物')} <b>${on.length}/${D.PET_ON}</b></span><span>🌙 ${t('離線收入')} <b class="money">+${fmt(sim.petRate(S))}</b> ${t('星幣／分鐘')}</span><span class="muted">${t('已收集 {a}/{b}', { a: own.length, b: Object.keys(D.PETS).length })}</span></div>
     <div class="card"><h3>🎨 ${t('房間風格')}<span class="muted small">${t('免費切換')}</span></h3><div class="rooms">${D.ROOMS.map(r => `<button data-rskin="${r.id}" class="${RM.skin === r.id ? 'on' : ''}"><img src="assets/room/${r.id}_s.webp" alt=""><span>${t(r.n)}</span></button>`).join('')}</div></div>
     <p class="muted small">${t('帶上船的寵物（最多 {n} 隻）會發揮特殊能力（同樣的能力不會疊加），而且在你離線的時候自己去打工賺星幣（最多算 {h} 小時）。完成任務有機會遇到新寵物，打倒異形一定會遇到。', { n: D.PET_ON, h: D.OFFLINE_MAX_H })}</p>
@@ -551,11 +555,11 @@ function pColony() {
   const rate = sim.farms(S).reduce((a, L) => a + sim.farmRate(L), 0);
   return `<div class="tabs asts">${C.ast.map((a, i) => `<button data-ast="${i}" class="${i === C.cur ? 'on' : ''}">🪐 ${t(D.ASTEROIDS.find(x => x.id === a.id).n)}</button>`).join('')}${C.ast.length < D.ASTEROIDS.length ? `<button data-astbuy>🛒 ${t('買小行星')}</button>` : ''}</div>
     <div class="colony"><canvas id="colCv" width="${Dr.COL_W}" height="${Dr.COL_H}"></canvas></div>
-    <div class="row small roomsum"><span>🌾 ${t('農莊產量')} <b class="money">+${fmt(rate)}</b> ${t('星幣／分鐘')}</span><span>${t('可收成')} <b class="money" data-farmtot>${fmt(tot)}</b></span><span class="sp"></span><button class="primary" data-harvest="all" ${tot ? '' : 'disabled'}>🌾 ${t('全部收成')}</button>${sim.hasBld(S, 'vault') ? `<button data-bag>🎒 ${t('倉庫')}</button>` : ''}${sim.hasBld(S, 'exch') ? `<button data-nav="stock" class="${sim.stkUp(S) ? 'dot' : ''}">📈 ${t('交易所')}</button>` : ''}</div>
+    ${UI.colLook ? `<div class="card collook"><h3>🎨 ${t('星球外觀')}<span class="muted small">${t('免費切換，上面畫面即時預覽')}</span><span class="sp"></span><button class="primary" data-collook>✔ ${t('完成')}</button></h3>${envBtns('ground', D.COL_GROUND, A.ground)}${envBtns('far', D.COL_FAR, A.far)}${envBtns('wx', D.COL_WX, A.wx)}</div>` : `
+    <div class="row small roomsum"><span>🌾 ${t('農莊產量')} <b class="money">+${fmt(rate)}</b> ${t('星幣／分鐘')}</span><span>${t('可收成')} <b class="money" data-farmtot>${fmt(tot)}</b></span><span class="sp"></span><button class="primary" data-harvest="all" ${tot ? '' : 'disabled'}>🌾 ${t('全部收成')}</button><button data-collook>🎨 ${t('星球外觀')}</button>${sim.hasBld(S, 'vault') ? `<button data-bag>🎒 ${t('倉庫')}</button>` : ''}${sim.hasBld(S, 'exch') ? `<button data-nav="stock" class="${sim.stkUp(S) ? 'dot' : ''}">📈 ${t('交易所')}</button>` : ''}</div>
     <div class="lots">${A.lots.map((L, i) => `<button data-lot="${i}" class="${sel === i ? 'on' : ''}">${lotName(L)}</button>`).join('')}</div>
     ${sel != null ? lotPanel(A, sel) : `<p class="muted small">👆 ${t('點畫面上的地基（或上面的按鈕）蓋建築、管理建築。')}</p>`}
-    <div class="card"><h3>🎨 ${t('星球外觀')}<span class="muted small">${t('免費切換')}</span></h3>${envBtns('ground', D.COL_GROUND, A.ground)}${envBtns('far', D.COL_FAR, A.far)}${envBtns('wx', D.COL_WX, A.wx)}</div>
-    <p class="muted small">${t(AD.d)}</p>`;
+    <p class="muted small">${t(AD.d)}</p>`}`;
 }
 function bagModal() {
   const B = S.col.bag, ks = Object.keys(D.MATS);
@@ -572,7 +576,79 @@ function colTap(e) {
 
 // ---------------- 第 21 輪：星際冒險 ----------------
 const pct = p => Math.round(p * 1000) / 10 + '%';
+// 第 33 輪：星際冒險分兩條路線（探索冒險／海盜掠奪）
 function pAdv() {
+  if (UI.advMode === 'explore') return `<div class="brow"><button data-advmode="">⬅ ${t('選擇路線')}</button></div>` + pAdvExplore();
+  if (UI.advMode === 'raid') return pRaid();
+  const st = sim.stats(S), RD = sim.raidState(S);
+  return `<div class="row small" style="margin-bottom:8px"><span class="c-hp">🛡 ${t('船體HP')} ${Math.ceil(S.hp)}/${st.hp}</span><span class="c-fire">🎯 ${t('火力')} ${st.fire}</span><span class="c-spd">⚡ ${t('速度')} ${st.speed}</span><span class="sp"></span>${sim.repairCost(S) > 0 ? repairUI(true) : ''}</div>
+    <div class="advpick"><button data-advmode="explore"><span class="ai">🗺️</span><b>${t('探索冒險')}</b><small>${t('一輪一輪往深處打怪物、Boss，報酬倍率越來越高。')}</small>${S.advBest ? `<span class="tag">🏆 ${t('最佳紀錄：撐過 {n} 輪', { n: S.advBest })}</span>` : ''}</button>
+    <button data-advmode="raid"><span class="ai">🏴‍☠️</span><b>${t('海盜掠奪')}</b><small>${t('成為海盜，攔截太空中的戰艦搶錢、搶零件、搶素材。也可以掠奪朋友的戰艦！')}</small><span class="tag">⚔️ ${t('掠奪成功 {n} 次', { n: RD.win || 0 })}</span></button></div>`;
+}
+const mmss = n => Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0');
+const TIER_CLS = { weak: 'tw', mid: 'tm', strong: 'ts', legend: 'tl' };
+function raidRow(x, fr) {
+  (UI.ptx = UI.ptx || {})[x.id] = { id: x.id, sp: x.sp, look: x.cl || {} }; (UI.shipx = UI.shipx || {})[x.id] = x;
+  const tier = fr ? sim.friendTier(S, x) : x.tier, rw = sim.raidReward(S, x), cd = fr && x.cd && x.cd > Date.now() ? Math.ceil((x.cd - Date.now()) / 1000) : 0;
+  return `<div class="rrow ${fr ? 'fr' : ''}"><canvas class="rpt" width="56" height="56" data-ptx="${x.id}"></canvas>
+    <div class="rnm"><b>${fr ? '🤝 ' : ''}${esc(x.n)}</b><small>Lv.${x.lv}</small></div>
+    <span class="rtier ${TIER_CLS[tier]}">${t(D.RAID.TIER_N[tier])}</span>
+    <canvas class="rship" width="210" height="84" data-shipx="${x.id}"></canvas>
+    <span class="money small">💰 ${fmt(rw)}</span>
+    <span class="rbtns">${cd ? `<button disabled>⏳ ${mmss(cd)}</button>` : `<button class="primary" data-raid="${x.id}" ${S.hp <= 1 ? 'disabled' : ''}>🏴‍☠️ ${t('掠奪這艘！')}</button>`}${fr ? `<button class="small" data-fdel="${x.id}">🗑 ${t('刪除')}</button>` : ''}</span></div>`;
+}
+function pRaid() {
+  const RD = sim.raidState(S), st = sim.stats(S); if (!RD.list.length && sim.raidRefresh(S)) save();
+  const left = sim.raidFreeLeft(S);
+  return `<div class="brow"><button data-advmode="">⬅ ${t('選擇路線')}</button><span class="sp"></span><span class="small">🏴‍☠️ ${t('勝')} <b class="good">${RD.win || 0}</b>　${t('敗')} <b class="bad">${RD.lose || 0}</b></span></div>
+    <div class="row small" style="margin:6px 0"><span class="c-hp">🛡 ${t('船體HP')} ${Math.ceil(S.hp)}/${st.hp}</span><span class="c-fire">🎯 ${t('火力')} ${st.fire}</span><span class="c-spd">⚡ ${t('速度')} ${st.speed}</span><span class="sp"></span>${sim.repairCost(S) > 0 ? repairUI(true) : ''}</div>
+    <div class="card"><h3>🏴‍☠️ ${t('掠奪名單')}<span class="sp"></span>${left ? `<button data-raidref>🔄 ${t('刷新')} 💰${fmt(D.RAID.REFRESH_CR)}</button><span class="muted small">${t('免費刷新')} <b data-raidfree>${mmss(left)}</b></span>` : `<button class="primary" data-raidref>🔄 ${t('免費刷新')}</button>`}</h3>
+      <p class="muted small">${t('強度跟等級無關，看的是對方船上的零件和武器。打贏拿獎金和素材，還有機會搶到你沒有的零件；打輸會被扣「獎金 ×{p}」的星幣。每艘船的戰術都不一樣：有的跑很快一直丟飛彈、有的裝甲超厚滿身副炮等你靠近……', { p: Math.round(D.RAID.LOSE_K * 100) + '%' })}</p>
+      <div class="rlist">${RD.list.map(x => raidRow(x)).join('') || `<p class="muted">${t('名單是空的，刷新一下吧。')}</p>`}</div></div>
+    <div class="card"><h3>🤝 ${t('好友戰艦')}<span class="muted small">${(S.friends || []).length}/${D.RAID.FRIEND_MAX}</span></h3>
+      <p class="muted small">${t('匯出自己的戰船代碼傳給朋友；貼上朋友的代碼就能掠奪他。掠奪好友成功：一定拿到一個你沒有的零件，獎金是一般掠奪的 2 倍（同一位好友打贏後要等 {n} 分鐘）。', { n: D.RAID.FRIEND_CD / 60000 })}</p>
+      <div class="brow"><button data-rexport>📤 ${t('匯出我的戰船代碼')}</button></div>
+      <div class="fimp"><textarea id="fcode" rows="2" placeholder="${t('貼上朋友的戰船代碼（SF1-…）')}"></textarea><button class="primary" data-rimport ${(S.friends || []).length >= D.RAID.FRIEND_MAX ? 'disabled' : ''}>📥 ${t('匯入')}</button></div>
+      <div class="rlist">${(S.friends || []).map(f => raidRow(f, 1)).join('')}</div></div>`;
+}
+function drawShipThumbs(root) {
+  root.querySelectorAll('canvas[data-shipx]').forEach(cv => { const x = (UI.shipx || {})[cv.dataset.shipx]; if (!x) return; const c = cv.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height); c.imageSmoothingEnabled = false; c.save(); c.translate(cv.width / 2, cv.height / 2 + 4); c.scale(-0.5, 0.5); Dr.ship(c, x.ship, x.look, 0.2, { flame: 1 }); c.restore(); });
+}
+function goRaid(tgt) {
+  if (!tgt || S.hp <= 1) return;
+  UI.R = sim.startRaid(S, tgt); UI.speed = 1;
+  closePanel(); $('#topnav').hidden = true; $('#botnav').hidden = true; $('#runui').hidden = false;
+  const R = UI.R, SG = D.RAID.STRAT[tgt.strat] || D.RAID.STRAT.balanced;
+  $('#runtop').innerHTML = `🏴‍☠️ <b>${t('掠奪')} ${esc(tgt.n)}　Lv.${tgt.lv}</b><small><span class="rtier ${TIER_CLS[R.raid.tier]}">${t(D.RAID.TIER_N[R.raid.tier])}</span>　${t('對方戰術')}：${t(SG.n)}　💰 ${fmt(R.raid.reward)}</small>`;
+  $('#speeds').innerHTML = [1, 2, 4].map(n => `<button data-speed="${n}" class="${n === 1 ? 'on' : ''}">×${n}</button>`).join('');
+  runHud(true);
+}
+function raidFinish() {
+  const R = UI.R, out = sim.raidEnd(S, R);
+  UI.R = null; $('#runui').hidden = true; $('#topnav').hidden = false; $('#botnav').hidden = false;
+  save(); topbar(); navs();
+  const ml = matsLine(out.mats);
+  const body = out.win ? `<h2>🏴‍☠️ ${t('掠奪成功！')}</h2><p>${t('擊沉了 {n} 的戰艦。', { n: esc(out.tgt.n) })}</p><div class="sum"><span>${t('獎金')}</span><b class="money">+${fmt(out.cr)}</b><span>${t('經驗')}</span><b>+${out.xp}</b></div>
+      ${out.part ? `<p class="gift">🔩 ${t('搶到零件：{n}！到「改造飛船」裝上', { n: pn(out.part) })}</p>` : ''}${ml ? `<p class="gift">🎒 ${t('素材存進戰利品倉庫：')}${ml}</p>` : ''}`
+    : `<h2 class="bad">💥 ${t('掠奪失敗')}</h2><p>${t(out.why || '飛船被打沉了', { n: esc(out.whyN || '') })}。</p><div class="sum"><span>${t('損失')}</span><b class="bad">${fmt(out.cr)}</b></div>`;
+  modal(`${body}${out.lvUp ? `<p class="lvup">⭐ ${t('升級！Lv.{n}，獲得 {p} 點能力點（點左上名字分配）', { n: S.lv, p: out.lvUp * D.LV_PTS })}</p>` : ''}${sim.achReady(S) ? `<p class="gift">🏅 ${t('有新的勳章可以領取！到艦長室打開勳章盒')}</p>` : ''}<div class="brow"><button class="primary" data-close data-reraid>${t('繼續')}</button></div>`, true);
+}
+function exportModal() {
+  const code = sim.exportCode(S);
+  modal(`<h2>📤 ${t('我的戰船代碼')}</h2><p class="muted small">${t('把這串代碼傳給朋友，他貼到「好友戰艦」就能掠奪你的船（代碼是你現在的裝備和數值）。')}</p><textarea id="mycode" class="codebox" rows="5" readonly>${code}</textarea><div class="brow"><button class="primary" data-copycode>📋 ${t('複製')}</button><button data-close>${t('關閉')}</button></div>`);
+}
+// ---------------- 第 33 輪：勳章盒 ----------------
+const ACH_D = { wins: '完成 {v} 趟任務', boss: '打倒 {v} 隻 Boss', adv: '星際冒險撐過 {v} 輪', raid: '掠奪成功 {v} 次', rmid: '打贏「中」以上強度 {v} 次', rstrong: '打贏「強」以上強度 {v} 次', rlegend: '擊沉「傳說」戰艦 {v} 次', fw: '掠奪好友成功 {v} 次', friends: '匯入 {v} 位好友', pets: '收集 {v} 隻寵物', lv: '艦長等級達到 {v}', earned: '累計賺進 {v} 星幣', bj: '21 點玩 {v} 局' };
+function medalModal() {
+  const got = S.ach || {}, n = D.ACH.filter(a => got[a.id]).length;
+  modal(`<h2>🏅 ${t('勳章盒')}<span class="muted small">　${n}/${D.ACH.length}</span></h2><p class="muted small">${t('達成條件就能領取勳章和獎金。')}</p>
+    <div class="medals">${D.ACH.map(a => { const v = sim.achVal(S, a.k), done = v >= a.v, own = got[a.id];
+      return `<div class="medal ${own ? 'own' : done ? 'ready' : ''}"><canvas width="72" height="72" data-medal="${a.id}"></canvas><b>${t(a.n)}</b><small class="muted">${t(ACH_D[a.k], { v: fmt(a.v) })}</small>
+        <small>${own ? `<span class="good">✔ ${t('已領取')}</span>` : `${fmt(Math.min(v, a.v))}/${fmt(a.v)}`}</small>${own ? '' : `<button class="${done ? 'primary' : ''}" data-achget="${a.id}" ${done ? '' : 'disabled'}>💰 ${fmt(a.cr)}</button>`}</div>`; }).join('')}</div>
+    <div class="brow"><button data-close>${t('關閉')}</button></div>`);
+  $('#modalBody').querySelectorAll('canvas[data-medal]').forEach(cv => { const a = D.ACH.find(x => x.id === cv.dataset.medal); Dr.medal(cv, a, !!got[a.id] || sim.achDone(S, a)); });
+}
+function pAdvExplore() {
   const st = sim.stats(S), A = D.ADV, rows = [1, 2, 3, 5, 7, 9, 10, 11, 15].map(w => `<tr class="${w >= A.ALL_BOSS ? 'bossrow' : ''}"><td>${t('第 {n} 輪', { n: w })}</td><td>${t(D.DIFF_N[A.diff(w)])}</td><td class="money">×${A.mult(w)}</td><td>${pct(A.bossP(w))}</td><td>×${A.dropK(w).toFixed(1)}</td></tr>`).join('');
   return `<div class="row small" style="margin-bottom:8px"><span class="c-hp">🛡 ${t('船體HP')} ${Math.ceil(S.hp)}/${st.hp}</span><span class="c-fire">🎯 ${t('火力')} ${st.fire}</span><span class="c-spd">⚡ ${t('速度')} ${st.speed}</span><span class="sp"></span>${sim.repairCost(S) > 0 ? repairUI(true) : ''}</div>
     <div class="card"><h3>⚔️ ${t('星際冒險')}<span class="sp"></span>${S.advBest ? `<span class="tag">🏆 ${t('最佳紀錄：撐過 {n} 輪', { n: S.advBest })}</span>` : ''}</h3>
@@ -637,11 +713,12 @@ function runHud(full) {
   }
   const cur = $('#stagebar').children[R.si]; if (cur) cur.firstChild.style.width = (R.pos / (R.len || D.STAGE_LEN) * 100) + '%';
   // Boss 戰：顯示剩餘時間
-  const b = R.ens && R.ens[0] && R.ens[0].boss ? R.ens[0] : null, bt = $('#bosstime');
-  if (bt) { bt.hidden = !b || !b.alive; if (b) { const left = Math.max(0, Math.ceil(b.time - R.st_t)); bt.innerHTML = `👑 ${t(b.n)}　⏱ <b class="${left <= 10 ? 'bad' : ''}">${left}</b>${t('秒')}`; } }
+  const b = R.ens && R.ens[0] && (R.ens[0].boss || R.ens[0].raid) ? R.ens[0] : null, bt = $('#bosstime');
+  if (bt) { bt.hidden = !b || !b.alive; if (b) { const left = Math.max(0, Math.ceil(b.time - R.st_t)); bt.innerHTML = `${b.raid ? '🏴‍☠️ ' + esc(b.n) : '👑 ' + t(b.n)}　⏱ <b class="${left <= 10 ? 'bad' : ''}">${left}</b>${t('秒')}`; } }
   const fight = (R.ens || []).some(e => e.alive); UI.mus = fight ? 'fight' : 'run';
 }
 function endRun() {
+  if (UI.R && UI.R.raid) { raidFinish(); return; }   /* 第 33 輪 */
   if (UI.R && UI.R.adv) { if (UI.R.result === 'wave') advWave(); else advFinish(false); return; }   // 第 21 輪：星際冒險
   const R = UI.R, out = sim.finish(S, R);
   UI.R = null; UI.mus = 'dock'; $('#runui').hidden = true; $('#topnav').hidden = false; $('#botnav').hidden = false;
@@ -884,6 +961,7 @@ function onClick(e) {
   if (d.mehw) { S.crew[0].look.hw = d.mehw; save(); renderPanel(); toast(t('戴上了 {n}', { n: t(D.HW[d.mehw].n) }), 'good'); return; }
   if (d.skin) { const p = D.PARTS[d.skin], c = D.SKIN_COST(p); if (!p || sim.hasSkin(S, d.skin) || S.cr < c) return; S.cr -= c; S.skins[d.skin] = 1; save(); topbar(); renderPanel(); toast(t('擷取了「{n}」的外觀！到「外觀」分頁套用', { n: t(p.n) }), 'good'); return; }
   if (d.lpart) { S.lookPart[d.lpart] = d.v || null; save(); renderPanel(); return; }
+  if ('reraid' in d) { closeModal(); openPanel('adv'); UI.advMode = 'raid'; renderPanel(); return; }   /* 第 33 輪：掠奪完回到名單 */
   if ('close' in d) { closeModal(); return; }
   if ('pclose' in d) { closePanel(); return; }
   if (d.nav) { if (UI.panel === d.nav) closePanel(); else openPanel(d.nav); return; }
@@ -983,6 +1061,17 @@ function onClick(e) {
   if (d.ast) { S.col.cur = +d.ast; UI.astBuy = 0; UI.colSel = null; save(); renderPanel(); return; }
   if ('astbuy' in d) { UI.astBuy = 1; renderPanel(); return; }
   if (d.lot) { UI.colSel = UI.colSel === +d.lot ? null : +d.lot; renderPanel(); return; }
+  /* 第 33 輪：冒險路線、掠奪、好友、勳章 */
+  if ('advmode' in d) { UI.advMode = d.advmode || null; $('#pbody').scrollTop = 0; renderPanel(); return; }
+  if ('raidref' in d) { if (sim.raidRefresh(S, true)) { save(); topbar(); renderPanel(); toast(t('掠奪名單更新了！'), 'good'); } else toast(t('星幣不足')); return; }
+  if (d.raid) { const x = sim.raidState(S).list.find(r => r.id === d.raid) || (S.friends || []).find(f => f.id === d.raid); goRaid(x); return; }
+  if ('rexport' in d) { exportModal(); return; }
+  if ('copycode' in d) { const ta = $('#mycode'); ta.select(); try { navigator.clipboard.writeText(ta.value).then(() => toast(t('已複製'), 'good'), () => { document.execCommand('copy'); toast(t('已複製'), 'good'); }); } catch (e) { document.execCommand('copy'); toast(t('已複製'), 'good'); } return; }
+  if ('rimport' in d) { const r = sim.importCode(S, $('#fcode').value); if (r.err) toast(t(r.err, { n: D.RAID.FRIEND_MAX })); else { save(); renderPanel(); toast(t('加入好友：{n}', { n: r.f.n }), 'good'); } return; }
+  if (d.fdel) { if (b.classList.contains('arm')) { S.friends = S.friends.filter(f => f.id !== d.fdel); save(); renderPanel(); } else { b.classList.add('arm'); b.textContent = t('確定？'); } return; }
+  if ('medals' in d) { medalModal(); return; }
+  if (d.achget) { const n = sim.achClaim(S, d.achget); if (n) { save(); topbar(); navs(); medalModal(); if (UI.panel === 'room') renderPanel(); toast(t('領取勳章獎金 {n} 星幣！', { n: fmt(n) }), 'good'); } return; }
+  if ('collook' in d) { UI.colLook = !UI.colLook; renderPanel(); return; }   /* 第 33 輪：外觀模式（畫面＋選項在一起） */
   if (d.cenv) { const [k, v] = d.cenv.split(':'), A = sim.ast(S); if (A) { A[k] = v; save(); renderPanel(); } return; }
   if (d.build) { if (sim.build(S, S.col.cur, UI.colSel, d.build)) { save(); topbar(); renderPanel(); toast(t('{n} 蓋好了！', { n: t(D.BLD[d.build].n) }), 'good'); } return; }
   if (d.harvest) { const n = d.harvest === 'all' ? sim.harvestAll(S) : sim.harvest(S, sim.ast(S).lots[+d.harvest]); save(); topbar(); renderPanel(); toast(n ? t('收成了 {n} 星幣', { n: fmt(n) }) : t('還沒有東西可以收成'), n ? 'good' : ''); return; }
@@ -1078,6 +1167,7 @@ function frame(now) {
     S.missionsT += 1; S.barT += 1;
     if (S.missionsT >= D.MISSION_REFRESH && !R) { sim.refreshMissions(S, true); if (UI.panel === 'missions') renderPanel(); }
     if (S.barT >= D.BAR_REFRESH && !UI.bj) { /* 第 30 輪：在牌桌上時不換人 */ S.bar = []; S.barT = 0; if (UI.panel === 'bar') renderPanel(); }
+    const rf = $('[data-raidfree]'); if (rf) { const l = sim.raidFreeLeft(S); if (l) rf.textContent = mmss(l); else renderPanel(); }   /* 第 33 輪 */
     const ft = $('[data-freet]'); if (ft) { const l = freeLeft(); if (l) ft.textContent = l; else renderPanel(); }   // 第 18 輪：免費維修倒數
     const mr = $('#mRef'); if (mr) mr.textContent = t('{n} 秒後刷新', { n: Math.max(0, Math.ceil(D.MISSION_REFRESH - S.missionsT)) });
   }
