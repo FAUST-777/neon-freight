@@ -177,11 +177,12 @@ sim.stats = function (S) {
   const sum = k => all.reduce((a, p) => a + (p[k] || 0), 0);
   // 容量：主船身＋貨倉（搬運加成）；其他零件佔用容量；船員不佔
   const RL = sim.relicOn(S);   /* 第 34 輪：古代遺跡科技 */
-  const total = Math.round(((hull.cap || 0) + (RL.F ? 0 : cg.cap || 0)) * (1 + labSum * 0.02 + v(cap, 'lab') * 0.006 + bv('capP') / 100)) + bv('capF');   // 第 31 輪：囤貓症（船體）
+  const total = Math.round((Math.round(((hull.cap || 0) + (RL.F ? 0 : cg.cap || 0)) * (1 + labSum * 0.02 + v(cap, 'lab') * 0.006 + bv('capP') / 100)) + bv('capF')) * (RL.J ? 0.7 : 1));   /* 第 40 輪：碎片 J 容量 -30% */   // 第 31 輪：囤貓症（船體）
   const used = all.reduce((a, p) => a + (p.slot === 'hull' || p.slot === 'cargo' ? 0 : p.w || 0), 0);
   // 艦長：四項能力都微幅影響；領航長：速度、閃避
-  const wty = [...new Set(S.ship.wpn.map(id => P(id).type))], only = ty => wty.length === 1 && wty[0] === ty, oH = RL.H && only('missile'), oI = RL.I && only('gun'), oJ = RL.J && only('main');   /* 第 39 輪：碎片 H／I／J 只裝單一類武器（無人機副炮不算） */
-  const speed0 = (RL.F ? cg.cap || 0 : 0) + (oJ ? 50 : 0) + Math.round((40 + (RL.E ? 0 : eng.thrust || 0)) * (hull.spd || 1) * (1 + v(nav, 'pil') * 0.015 + v(cap, 'pil') * 0.004 + bv('spdP') / 100)) + bv('spdF');   // 第 31 輪：囤貓症（引擎）
+  const wty = [...new Set(S.ship.wpn.map(id => P(id).type))], only = ty => wty.length === 1 && wty[0] === ty, oI = RL.I && only('gun');   /* 第 39 輪：碎片 I 只裝副炮（無人機副炮不算）；第 40 輪：H、J 改成無條件 */
+  const speed00 = (RL.F ? cg.cap || 0 : 0) + Math.round((40 + (RL.E ? 0 : eng.thrust || 0)) * (hull.spd || 1) * (1 + v(nav, 'pil') * 0.015 + v(cap, 'pil') * 0.004 + bv('spdP') / 100)) + bv('spdF');   // 第 31 輪：囤貓症（引擎）
+  const speed0 = Math.round(speed00 * (RL.H ? 0.8 : 1) * (RL.J ? 1.07 : 1));   /* 第 40 輪：碎片 H 速度 -20%、J 速度 +7% */
   const accB = (br.acc || 0) / 100 + v(wp, 'gun') * 0.012 + v(cap, 'gun') * 0.003 + bv('acc') / 100 + (job.acc || 0) / 100, rateB = v(wp, 'gun') * 0.01 + v(cap, 'gun') * 0.002 + bv('rate') / 100;
   const wpns = S.ship.wpn.map(id => Object.assign({ id }, D.PARTS[id]));
   if (sim.droneOn(S, 'atk')) wpns.push(Object.assign({ id: D.DRONES.atk.gun, drone: 1 }, D.PARTS[D.DRONES.atk.gun]));   // 第 27 輪：攻擊無人機多一門最弱的副炮
@@ -189,8 +190,8 @@ sim.stats = function (S) {
   wpns.forEach(w => { w.jobDmg = (wd[w.type] || 0) / 100; });
   /* 第 31 輪：囤貓症（貨倉）全武器射程；全彈發射：同類型武器數量 N（無人機的機砲不算數量，但一樣吃加成） */
   wpns.forEach(w => { w.range += RL.D ? 0 : bv('rngAll'); const n = w.type === 'missile' ? bv('vMis') : w.type === 'main' ? bv('vMain') : bv('vGun'); if (!n) return; w.jobDmg += n / 100; if (w.type === 'missile') w.rate += n * 0.02; else if (w.type === 'main') w.acc += n * 0.02; else w.range += n * 5; });
-  if (oH) wpns.forEach(w => { if (w.type === 'missile') { w.range += 250; w.rate += 0.27; } });
-  if (oJ) wpns.forEach(w => { if (w.type === 'main') { w.range += 100; w.jobDmg += 0.06; } });
+  if (RL.H) wpns.forEach(w => { if (w.type === 'missile') w.jobDmg += 0.2; });   /* 第 40 輪：碎片 H 飛彈傷害 +20% */
+  if (RL.J) wpns.forEach(w => { if (w.type === 'main') { w.jobDmg += 0.12; w.acc += 0.1; } });   /* 第 40 輪：碎片 J 主炮傷害 +12%、命中 +10% */
   if (RL.A) wpns.forEach(w => { w.range = Math.round(w.range * 1.5); });   /* 第 39 輪：碎片 A 改成 +50%（加完其他射程後） */
   if (RL.D) wpns.forEach(w => { w.range = 100; });   /* 碎片 D：射程固定 100（最後才套用） */
   const dmgX = RL.D ? 2 : 1;

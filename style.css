@@ -486,7 +486,9 @@ button.dot { position: relative; }
 #pracui .pkv { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; font-size: 13px; }
 #pracui .pkv b { font-weight: 400; color: #fff; text-align: right; }
 #pracui .pkv > div { display: contents; }
-#pracui .pst { position: absolute; right: 12px; top: calc(var(--toph, 56px) + 8px); z-index: 4; width: 260px; max-height: calc(100% - 230px); overflow: auto; background: rgba(10, 14, 24, .9); border: 2px solid var(--line); box-shadow: 4px 4px 0 #000; padding: 8px 10px; font-size: 13px; }
+#pracui .pright { position: absolute; right: 12px; top: calc(var(--toph, 56px) + 8px); bottom: 140px; z-index: 4; width: 340px; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+#pracui .pright > * { pointer-events: auto; }
+#pracui .pst { flex: 0 1 auto; min-height: 0; overflow: auto; background: rgba(10, 14, 24, .9); border: 2px solid var(--line); box-shadow: 4px 4px 0 #000; padding: 8px 10px; font-size: 13px; }
 #pracui .pst summary { cursor: pointer; color: var(--cyan, #2fe6ff); margin-bottom: 4px; }
 #pracui .pw { margin-top: 6px; border-top: 1px dashed var(--line); padding-top: 4px; }
 #pracui .pw > div { display: grid; grid-template-columns: 34px 1fr auto; gap: 6px; font-size: 12px; color: var(--muted); }
@@ -499,6 +501,20 @@ button.dot { position: relative; }
   #pracui .pdps { width: auto; right: 8px; left: 8px; top: calc(var(--toph, 56px) + 74px); bottom: auto; padding: 6px 8px; }
   #pracui .pbig b { font-size: 30px; }
   #pracui .pdps .pkv { grid-template-columns: 1fr auto 1fr auto; font-size: 11px; }
-  #pracui .pst { left: 8px; right: 8px; width: auto; top: auto; bottom: 200px; max-height: 40%; font-size: 12px; }
+  #pracui .pright { left: 8px; right: 8px; width: auto; top: auto; bottom: 200px; max-height: 46%; flex-direction: column-reverse; justify-content: flex-start; }
+  #pracui .pst { font-size: 12px; }
+  #pracui .pld .ldb span { display: none; } #pracui .pld canvas { width: 100%; height: auto; }
   #pracui .pbtn { bottom: 110px; } #pracui .pbtn button { font-size: 12px; padding: 6px 8px; }
 }
+/* 第 40 輪：測試傷害靶場大按鈕、裝備記憶 */
+.pracbig { display: block; width: 100%; margin-bottom: 10px; padding: 14px 12px; font-size: 22px; color: #ffd23f; background: linear-gradient(90deg, #3a1e08, #1b1006); border: 3px solid #ff9a3c; box-shadow: 4px 4px 0 #000, 0 0 16px rgba(255, 154, 60, .5); text-align: center; }
+.pracbig small { display: block; margin-top: 4px; font-size: 12px; color: var(--muted); }
+#pracui .pld { background: rgba(10, 14, 24, .92); border: 2px solid #ff9a3c; box-shadow: 4px 4px 0 #000; padding: 6px 8px; font-size: 13px; }
+.pldh { display: flex; align-items: center; gap: 6px; color: #ff9a3c; margin-bottom: 6px; }
+.pldr { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+.pldr.big { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; margin: 10px 0; }
+.ldb { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 3px; font-size: 11px; min-width: 0; }
+.ldb canvas { width: 100%; max-width: 120px; image-rendering: pixelated; background: #070a12; border: 1px solid #2a3348; }
+.pldr:not(.big) .ldb span { font-size: 10px; line-height: 1.2; text-align: center; word-break: keep-all; }
+.ldb { position: relative; }
+.ldb em { position: absolute; left: 4px; top: 2px; font-style: normal; font-size: 14px; color: #ffd23f; text-shadow: 1px 1px 0 #000; z-index: 1; }
