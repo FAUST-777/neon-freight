@@ -552,3 +552,4 @@ button.dot { position: relative; }
   .dex { grid-template-columns: 1fr; }
 }
 .ldsv { margin: 0 0 6px; justify-content: flex-end; }
+.fext { display: block; font-size: 11px; margin-top: 2px; }

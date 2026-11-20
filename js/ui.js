@@ -50,7 +50,7 @@ function placeDockMe() {
   const nav = $('#topnav'), minTop = nav ? nav.getBoundingClientRect().bottom + 6 : 120;
   const w = el.offsetWidth || 260, h = el.offsetHeight || 80;
   let x = cx - 150 * kk, y = cy - 128 * kk - h;   // 第 28 輪：卡片再往上，不擋無人機（第 29 輪無人機放大，再往上）
-  const dr = S.drones && (sim.droneOn(S, 'atk') || sim.droneOn(S, 'def')), drTop = cy - 128 * kk;   // 第 29 輪：無人機的上緣
+  const dr = S.drones && sim.dronesOn(S).length > 0, drTop = cy - 128 * kk;   // 第 29 輪：無人機的上緣
   if (innerHeight > innerWidth || (dr && Math.max(minTop, y) + h > drTop)) {   // 第 13 輪：手機直式放在飛船正下方（不擋飛船和右上的星球）；第 29 輪：桌機畫面太矮、卡片會蓋到無人機時也放到飛船下方
     const bot = $('#botnav'), maxB = bot ? bot.getBoundingClientRect().top - 6 : innerHeight - 90;
     x = cx - w / 2; y = Math.min(cy + 140 * kk, maxB - h);   // 第 18 輪：再往下移，不擋開場飛船
@@ -137,7 +137,7 @@ const dpsOf = id => { const p = D.PARTS[id]; return p.slot === 'wpn' ? p.dmg / p
 const byDps = (a, b) => dpsOf(a) - dpsOf(b);
 // 第 9 輪：數值改成彩色標籤（船體HP 綠、速度 青、裝甲 灰藍、容量 橘、火力 紅、閃避 紫、命中 黃）
 const chip = (c, txt) => `<span class="sx ${c}">${txt}</span>`;
-const STAT_LINE = p => [p.hp ? chip('c-hp', '🛡' + t('船體HP {n}', { n: p.hp })) : '', p.spd ? chip('c-spd', '⚡' + t('船身速度 ×{n}', { n: p.spd })) : '', p.armor ? chip('c-arm', '🧱' + t('裝甲 +{n}', { n: p.armor })) : '', p.thrust ? chip('c-spd', '⚡' + t('推力 {n}', { n: p.thrust })) : '', p.eva ? chip('c-eva', '💨' + t('閃避 +{n}%', { n: p.eva })) : '', p.acc && p.slot !== 'wpn' ? chip('c-acc', '◎' + t('命中 +{n}%', { n: p.acc })) : '', p.seats ? chip('c-seat', t('貨運座位 {n}', { n: p.seats })) : '', p.cap ? chip('c-cap', '📦' + t('容量 +{n}', { n: p.cap })) : '', p.cold ? chip('c-cold', t('❄ 冷凍')) : '', p.rock ? chip('c-arm', '☄' + t('隕石傷害 -{n}%', { n: p.rock })) : '', p.hpF ? chip('c-hp', '🛡' + t('船體HP +{n}', { n: p.hpF })) : '', p.spdK ? chip('c-spd', '⚡' + t('速度 {n}%', { n: Math.round(p.spdK * 100) })) : '', p.rep ? chip('c-hp', '🔧' + t('航行維修 +{n}/秒', { n: p.rep })) : '',
+const STAT_LINE = p => [p.hp ? chip('c-hp', '🛡' + t('船體HP {n}', { n: p.hp })) : '', p.spd ? chip('c-spd', '⚡' + t('船身速度 ×{n}', { n: p.spd })) : '', p.armor ? chip('c-arm', '🧱' + t('裝甲 +{n}', { n: p.armor })) : '', p.thrust ? chip('c-spd', '⚡' + t('推力 {n}', { n: p.thrust })) : '', p.eva ? chip('c-eva', '💨' + t('閃避 +{n}%', { n: p.eva })) : '', p.acc && p.slot !== 'wpn' ? chip('c-acc', '◎' + t('命中 +{n}%', { n: p.acc })) : '', p.seats ? chip('c-seat', t('貨運座位 {n}', { n: p.seats })) : '', p.cap ? chip('c-cap', '📦' + t('容量 +{n}', { n: p.cap })) : '', p.cold ? chip('c-cold', t('❄ 冷凍')) : '', p.rock ? chip('c-arm', '☄' + t('隕石傷害 -{n}%', { n: p.rock })) : '', p.hpF ? chip('c-hp', '🛡' + t('船體HP +{n}', { n: p.hpF })) : '', p.spdK ? chip('c-spd', '⚡' + t('速度 {n}%', { n: Math.round(p.spdK * 100) })) : '', p.repr ? chip('c-hp', '🔧' + t('航行維修 +{n}/秒', { n: p.repr })) : '',
   p.range ? chip('c-fire', '🎯' + t('射程 {a}・射速 {b}/s・傷害 {c}・命中 {d}%', { a: p.range, b: (1 / p.cd).toFixed(1), c: p.dmg, d: Math.round(p.acc * 100) })) : '', p.slot !== 'hull' && p.slot !== 'cargo' && p.w ? chip('c-w', '📦' + t('佔容量 {n}', { n: p.w })) : ''].filter(Boolean).join('');
 // 換上這個零件後的速度／容量／火力（跟現在比）
 function partDelta(id) {
@@ -185,7 +185,7 @@ function pYard() {
   let list = '';
   if (UI.tab === 'drone') {
     list = Object.entries(D.DRONES).map(([id, dd]) => { const own = (S.drones || {})[id], on = sim.droneOn(S, id);
-      return `<div class="part ${on ? 'eq' : ''} ${own ? '' : 'lockp'}"><canvas class="pthumb" width="96" height="64" data-dronei="${id}"></canvas><div class="pi"><b>${t(dd.n)}${on ? ` <span class="tag small">${t('裝備中')}</span>` : ''}</b><span class="sxs">${chip('c-fire', t(dd.d))}</span><small class="muted">${t(id === 'atk' ? '飄在飛船左上方' : '飄在飛船右上方')}</small></div>${!own ? `<span class="muted small">🔒 ${t('到「星球殖民」的無人機建造場製作')}</span>` : `<button class="${on ? '' : 'primary'}" data-dronetg="${id}">${on ? t('卸下') : t('裝上')}</button>`}</div>`; }).join('')
+      return `<div class="part ${on ? 'eq' : ''} ${own ? '' : 'lockp'}"><canvas class="pthumb" width="96" height="64" data-dronei="${id}"></canvas><div class="pi"><b>${t(dd.n)}${on ? ` <span class="tag small">${t('裝備中')}</span>` : ''}</b><span class="sxs">${chip('c-fire', t(dd.d))}</span><small class="muted">${on ? t(sim.dronesOn(S).indexOf(id) === 0 ? '飄在飛船左上方' : '飄在飛船右上方') : t('無人機最多同時裝 {n} 台', { n: D.DRONE_MAX })}</small></div>${!own ? `<span class="muted small">🔒 ${t('到「星球殖民」的無人機建造場製作')}</span>` : `<button class="${on ? '' : 'primary'}" data-dronetg="${id}">${on ? t('卸下') : t('裝上')}</button>`}</div>`; }).join('')
       + `<p class="muted small">${t('無人機不佔武器格和容量。機身和噴火的顏色在「外觀 → 無人機顏色」調整。')}</p>`;
   } else if (UI.tab === 'look') {
     const L = S.look, sw = (k, arr) => `<button class="${!L[k] ? 'on' : ''}" data-look="${k}" data-v="">${t('原色')}</button>` + arr.map(c => `<button class="swatch ${L[k] === c ? 'on' : ''}" style="background:${c}" data-look="${k}" data-v="${c}"></button>`).join('');   // 第 14 輪：原色＝美術圖不染
@@ -437,7 +437,7 @@ function pPerk() {
   return `<p class="muted small">${t('花星幣點亮強化星盤。每一排由左到右，要先開左邊那一格才能開下一格。已開啟 {a}/{b}。', { a: n, b: D.PERKS.length })}</p>
     <div class="ptree">${D.PERK_ROWS.map((r, ri) => `<div class="prow"><div class="prh">${r.i}<b>${t(r.n)}</b></div>${D.PERKS.filter(p => p.row === ri).sort((a, b) => a.tier - b.tier).map(p => {
       const has = S.perks[p.id], open = sim.perkOpen(S, p), cost = D.PERK_COST[p.tier];
-      return `<div class="pnode ${has ? 'own' : open ? 'open' : 'lock'} ${p.tier ? 'linked' : ''}"><b>${t(p.n)}</b><small>${t(p.d)}</small>${has && p.row === 4 ? `<span class="pnow">${starNow(p.id)}</span>` : ''}${has ? `<span class="good small">✔ ${t('已開啟')}</span>` : open ? `<button class="primary" data-perk="${p.id}" ${S.cr < cost ? 'disabled' : ''}>💰 ${fmt(cost)}</button>` : `<span class="muted small">🔒 ${fmt(cost)}</span>`}</div>`;
+      return `<div class="pnode ${has ? 'own' : open ? 'open' : 'lock'} ${p.tier ? 'linked' : ''}"><b>${t(p.n)}</b><small>${t(p.d)}</small>${has && p.row >= 4 ? `<span class="pnow">${starNow(p.id)}</span>` : ''}${has ? `<span class="good small">✔ ${t('已開啟')}</span>` : open ? `<button class="primary" data-perk="${p.id}" ${S.cr < cost ? 'disabled' : ''}>💰 ${fmt(cost)}</button>` : `<span class="muted small">🔒 ${fmt(cost)}</span>`}</div>`;
     }).join('')}</div>`).join('')}</div>`;
 }
 // 第 31 輪：星辰系列目前實際加成
@@ -449,6 +449,11 @@ function starNow(id) {
   if (id === 'st_face') return pre + j([f.hpP && t('船體HP') + ' +' + f.hpP + '%']);
   if (id === 'st_zoo') return pre + j([f.bossDef && t('Boss 傷害') + ' -' + f.bossDef, f.bossCrit && t('Boss 暴擊率') + ' -' + f.bossCrit + '%']);
   if (id === 'st_rave') return pre + j([f.lowRep && t('低血維修') + ' +' + f.lowRep + '/s']);
+  if (id === 'ex_gym') return pre + j([f.hpF && t('船體HP') + ' +' + f.hpF]);   /* 第 47 輪：極限 */
+  if (id === 'ex_carrier') return pre + j([f.dmgP && t('傷害') + ' +' + f.dmgP + '%', f.spdF && t('速度') + ' +' + f.spdF, f.hpF && t('船體HP') + ' +' + f.hpF]);
+  if (id === 'ex_ot') return pre + j([f.armor && t('裝甲') + ' +' + f.armor]);
+  if (id === 'ex_face') return pre + j([f.spdF && t('速度') + ' +' + f.spdF, f.hpF && t('船體HP') + ' +' + f.hpF, f.capF && t('容量') + ' +' + f.capF]);
+  if (id === 'ex_zodiac') return pre + j([f.repair && t('航行維修') + ' +' + f.repair + '/s']);
   return '';
 }
 function buyPerk(id) {
@@ -469,7 +474,7 @@ function pRoom() {
     <div class="pets">${own.map(id => { const p = sim.pet(S, id), ob = on.includes(id); return `<div class="petc ${ob ? 'onb' : ''} ${ob && !fxOn(id) ? 'dup' : ''} ${p.star ? 'star' : ''}"><canvas width="128" height="96" data-petic="${sim.petSp(S, id)}"></canvas><div><b>${p.star ? '★' : ''}${t(p.n)}</b><span class="sxs">${chip('c-acc', t(p.d))}${chip('c-cap', '🌙 +' + p.inc + '/' + t('分'))}</span>${ob ? (fxOn(id) ? `<span class="tag small rolet">${t('在船上')}</span>` : `<span class="tag small">${t('能力重複（無效）')}</span>`) : ''}</div>
       ${ob ? `<button data-petoff="${id}">${t('放下船')}</button>` : `<button class="primary" data-peton="${id}" ${on.length >= D.PET_ON ? 'disabled' : ''}>${t('帶上船')}</button>`}</div>`; }).join('') || `<span class="muted small">${t('還沒有寵物，完成任務就會遇到。')}</span>`}</div>`;
 }
-function drawDroneIcons(root) { root.querySelectorAll('canvas[data-dronei]').forEach(cv => { const c = cv.getContext('2d'); c.clearRect(0, 0, cv.width, cv.height); c.save(); c.translate(cv.width / 2 - Dr.DRONE_POS[cv.dataset.dronei][0] * 0.95, cv.height / 2 - Dr.DRONE_POS[cv.dataset.dronei][1] * 0.95); c.scale(0.95, 0.95); Dr.drones(c, { [cv.dataset.dronei]: 1 }, S.look, 0.1); c.restore(); }); }
+function drawDroneIcons(root) { root.querySelectorAll('canvas[data-dronei]').forEach(cv => { const c = cv.getContext('2d'); c.clearRect(0, 0, cv.width, cv.height); c.save(); c.translate(cv.width / 2, cv.height / 2); c.scale(0.95, 0.95); Dr.drones(c, { [cv.dataset.dronei]: 1 }, S.look, 0.1, [0, 0]); c.restore(); }); }
 function drawRoomIcons(root) {
   root.querySelectorAll('canvas[data-petic]').forEach(cv => { const c = cv.getContext('2d'); c.clearRect(0, 0, cv.width, cv.height); Dr.pet(c, cv.dataset.petic, cv.width / 2, cv.height - 6, 0, 1, 0, cv.width / 32); });
 }
@@ -720,7 +725,7 @@ function raidRow(x, fr) {
   (UI.ptx = UI.ptx || {})[x.id] = { id: x.id, sp: x.sp, look: x.cl || {} }; (UI.shipx = UI.shipx || {})[x.id] = x;
   const tier = fr ? sim.friendTier(S, x) : x.tier, rw = sim.raidReward(S, x), cd = fr && x.cd && x.cd > Date.now() ? Math.ceil((x.cd - Date.now()) / 1000) : 0;
   return `<div class="rrow ${fr ? 'fr' : ''}"><canvas class="rpt" width="56" height="56" data-ptx="${x.id}"></canvas>
-    <div class="rnm"><b>${fr ? '🤝 ' : ''}${esc(x.n)}</b><small>Lv.${x.lv}</small><i class="rq">💬 ${t(x.q || (x.q = D.RAID_TAUNT[x.id.length % D.RAID_TAUNT.length]))}</i></div>
+    <div class="rnm"><b>${fr ? '🤝 ' : ''}${esc(x.n)}</b><small>Lv.${x.lv}</small><i class="rq">💬 ${t(x.q || (x.q = D.RAID_TAUNT[x.id.length % D.RAID_TAUNT.length]))}</i>${fr ? `<small class="muted fext">${[x.job && '👤 ' + t((D.JOBS.find(j => j.id === x.job) || {}).n || ''), (x.dr || []).length && '🛸 ' + x.dr.map(id => t(D.DRONES[id].n)).join('、'), (x.rl || []).length && '🗿 ' + t('碎片') + ' ' + x.rl.join(''), x.st && x.st.armor && '🧱 ' + x.st.armor].filter(Boolean).join('　')}</small>` : ''}</div>
     <span class="rtier ${TIER_CLS[tier]}">${t(D.RAID.TIER_N[tier])}</span>
     <canvas class="rship" width="210" height="84" data-shipx="${x.id}"></canvas>
     <span class="money small">💰 ${fmt(rw)}</span>
@@ -1155,7 +1160,7 @@ function onClick(e) {
   if ('bjstand' in d) { bjDealer(); return; }
   if ('bjdbl' in d) { bjDbl(); return; }
   if ('bjleave' in d) { bjLeave(); return; }
-  if (d.dronetg) { const on = sim.droneOn(S, d.dronetg); sim.droneToggle(S, d.dronetg); save(); topbar(); renderPanel(); toast(t(on ? '卸下了 {n}' : '裝上了 {n}', { n: t(D.DRONES[d.dronetg].n) }), on ? '' : 'good'); return; }
+  if (d.dronetg) { const on = sim.droneOn(S, d.dronetg); if (!sim.droneToggle(S, d.dronetg)) { toast(t('無人機最多同時裝 {n} 台，先卸下一台', { n: D.DRONE_MAX }), 'bad'); return; } save(); topbar(); renderPanel(); toast(t(on ? '卸下了 {n}' : '裝上了 {n}', { n: t(D.DRONES[d.dronetg].n) }), on ? '' : 'good'); return; }
   if (d.mkdrone) { if (sim.buildDrone(S, d.mkdrone)) { save(); topbar(); navs(); renderPanel(); toast(t('{n} 完成！已經跟在飛船旁邊了', { n: t(D.DRONES[d.mkdrone].n) }), 'good'); } return; }
   if ('jobs' in d) { jobModal(); return; }
   if (d.chjob) { if (sim.changeJob(S, d.chjob)) { save(); topbar(); toast(t('職業換成「{n}」', { n: t(D.JOBS.find(j => j.id === d.chjob).n) }), 'good'); profile(); } return; }
@@ -1174,7 +1179,7 @@ function onClick(e) {
   if ('secret' in d) {
     const code = (($('#secretCode') || {}).value || '').trim();
     if (code === D.SECRET_HERO) { Object.keys(D.HEROES).forEach(id => sim.hero(S, id)); save(); topbar(); renderPanel(); toast(t('神秘力量湧現：全部特殊船員加入了！'), 'good'); closeModal(); return; }
-    if (code === D.SECRET_PART) { Object.keys(D.DRONES).forEach(id => { S.drones[id] = 1; }); Object.keys(D.PARTS).forEach(id => { if (!S.own[id]) sim.newPart(S, id); S.own[id] = 1; }); Object.keys(D.HW).forEach(k => { S.hwOwn[k] = 1; }); S.nw.yard = 1; save(); topbar(); renderPanel(); toast(t('神秘力量湧現：拿到全部飛船零件、武器和頭飾！'), 'good'); closeModal(); return; }
+    if (code === D.SECRET_PART) { Object.keys(D.DRONES).forEach(id => { S.drones[id] = 1; }); sim.droneFix(S); Object.keys(D.PARTS).forEach(id => { if (!S.own[id]) sim.newPart(S, id); S.own[id] = 1; }); Object.keys(D.HW).forEach(k => { S.hwOwn[k] = 1; }); S.nw.yard = 1; save(); topbar(); renderPanel(); toast(t('神秘力量湧現：拿到全部飛船零件、武器和頭飾！'), 'good'); closeModal(); return; }
     if (code === D.SECRET_ROOM) { S.nw.room = 1; Object.keys(D.PETS).forEach(k => { S.room.pets[k] = 1; if (S.room.on.length < D.PET_ON && !S.room.on.includes(k)) S.room.on.push(k); }); save(); topbar(); renderPanel(); toast(t('神秘力量湧現：艦長室拿到全部寵物！'), 'good'); closeModal(); return; }
     if (code === D.SECRET_CODE) { S.cr += D.SECRET_CR; D.FACTIONS.forEach(f => sim.addRep(S, f.id, 30)); save(); topbar(); renderPanel(); toast(t('神秘力量湧現：星幣 +{n}、所有陣營聲望 +30！', { n: fmt(D.SECRET_CR) }), 'good'); closeModal(); }
     else toast(t('密碼不對…'), 'bad');

@@ -585,7 +585,7 @@ const SPR_IMG = {};
 const PET_IMG = {}, ARM_IMG = [], DRONE_IMG = {}, BLD_IMG = {};
 Dr.loadSprites = function () {
   Object.keys(D.PETS).forEach(id => { if (!PET_IMG[id]) PET_IMG[id] = [1, 2, 3].map(n => { const im = new Image(); im.src = 'assets/pet/' + id + '_' + n + '.webp'; return im; }); });   // 第 25 輪：寵物美術圖
-  ['atk', 'def'].forEach(id => { if (!DRONE_IMG[id]) DRONE_IMG[id] = [1, 2, 3].map(n => { const im = new Image(); im.src = 'assets/drone/' + id + '_' + n + '.webp'; return im; }); });   // 第 27 輪：無人機
+  Object.keys(D.DRONES).forEach(id => { if (!DRONE_IMG[id]) DRONE_IMG[id] = [1, 2, 3].map(n => { const im = new Image(); im.src = 'assets/drone/' + id + '_' + n + '.webp'; return im; }); });   // 第 27 輪：無人機
   ['farm', 'lab', 'factory', 'exch', 'drone', 'vault', 'relab', 'bio', 'pettrain'].forEach(id => { if (!BLD_IMG[id]) BLD_IMG[id] = [1, 2, 3, 4, 5, 6].map(n => { const im = new Image(); im.src = 'assets/bld/' + id + '_' + n + '.webp'; return im; }); });   // 第 28 輪：殖民地建築動畫
   if (!ARM_IMG.length) for (let n = 1; n <= 6; n++) { const im = new Image(); im.src = 'assets/col/arm_' + n + '.webp'; ARM_IMG.push(im); }      // 第 25 輪：殖民地維修吊臂
   Object.keys(SPR).forEach(k => { if (SPR_IMG[k]) return; SPR_IMG[k] = [1, 2, 3].map(n => { const im = new Image(); im.src = 'assets/enemy/' + k + '_' + n + '.webp'; return im; }); });
@@ -1091,7 +1091,9 @@ Dr.run = function (ctx, W, H, R, S, time, T) {
       ctx.fillStyle = '#05080a'; ctx.fillRect(bx - 1, by - 1, bw + 2, bh + 2); ctx.fillStyle = en.boss ? '#ff2b4a' : '#ff3b5c'; ctx.fillRect(bx, by, Math.round(bw * Math.max(0, en.hp / en.max)), bh);
       if (!en.boss) tx(G.t(en.n), ex, ey - 68 * k1, port ? 13 : 16, '#ffffff');   // Boss 名字顯示在上方的計時框
       { const dd = Math.round(Math.abs(en.d)), inR = R.st && dd <= R.st.range;   /* 第 31 輪：敵人頭上顯示距離（在射程內＝綠色） */
-        tx('↔ ' + dd, ex, en.boss ? by - 10 * k : ey + 56 * k1, port ? 12 : 14, inR ? '#7cff4f' : '#9aa4b8'); }
+        tx('↔ ' + dd, ex, en.boss ? by - 10 * k : ey + 56 * k1, port ? 12 : 14, inR ? '#7cff4f' : '#9aa4b8');
+        const stx = [en.stun > 0 && '💫' + G.t('震盪'), en.blind > 0 && '👁' + G.t('致盲'), en.bleed > 0 && '🩸' + G.t('出血')].filter(Boolean).join(' ');   /* 第 47 輪：夜鶯異常狀態 */
+        if (stx) tx(stx, ex, en.boss ? by - 26 * k : ey + 72 * k1, port ? 12 : 14, '#ffd23f'); }
     }
   });
   // 自己的船
@@ -1410,16 +1412,16 @@ function droneTint(im, paint, flame, key) {
   return (DTINT[key] = cv);
 }
 Dr.DRONE_POS = { atk: [-100, -94], def: [100, -94] };   // 相對飛船中心（飛船圖約 280 寬）；第 29 輪：放大 2 倍，往外上方挪一點才不壓到船
-Dr.drones = function (ctx, dr, look, t) {
-  ['atk', 'def'].forEach((id, n) => {
-    if (!dr[id]) return;
-    const fr = DRONE_IMG[id], fi = Math.floor(t * 6 + n) % 3, im = fr && fr[fi], [x, y] = Dr.DRONE_POS[id], bob = Math.sin(t * 1.1 + n * 1.7) * 4;   // 第 38 輪：漂浮放慢一半（2.2→1.1）、動畫格 8→6
+Dr.DRONE_SLOT = [[-100, -94], [100, -94]];   // 第 47 輪：裝上的第 1 台在左上、第 2 台在右上
+Dr.drones = function (ctx, dr, look, t, pos) {
+  Object.keys(D.DRONES).filter(id => dr[id]).slice(0, D.DRONE_MAX).forEach((id, n) => {
+    const fr = DRONE_IMG[id], fi = Math.floor(t * 6 + n) % 3, im = fr && fr[fi], [x, y] = pos || Dr.DRONE_SLOT[n], bob = Math.sin(t * 1.1 + n * 1.7) * 4;   // 第 38 輪：漂浮放慢一半（2.2→1.1）、動畫格 8→6
     if (im && im.complete && im.naturalWidth) {
       const L = look || {}, paint = L.dbody || '', fc = L.dflame || '', cv = droneTint(im, paint, fc, id + fi + '|' + paint + '|' + fc), w = 84, h = w * cv.height / cv.width, sm = ctx.imageSmoothingEnabled;
       ctx.imageSmoothingEnabled = true; ctx.drawImage(cv, x - w / 2, y + bob - h / 2, w, h); ctx.imageSmoothingEnabled = sm;
     } else {   // 圖還沒載好：簡單的方塊無人機
       ctx.fillStyle = (look || {}).dbody || '#4a5160'; ctx.fillRect(x - 28, y + bob - 12, 56, 24); ctx.fillStyle = (look || {}).dflame || '#2fe6ff'; ctx.fillRect(x - 36, y + bob - 4, 8, 8);
-      ctx.fillStyle = id === 'atk' ? '#ff3b5c' : '#f4f0e8'; ctx.fillRect(x + 16, y + bob - 6, 10, 12);
+      ctx.fillStyle = id === 'atk' || id === 'nite' ? '#ff3b5c' : '#f4f0e8'; ctx.fillRect(x + 16, y + bob - 6, 10, 12);
     }
   });
 };

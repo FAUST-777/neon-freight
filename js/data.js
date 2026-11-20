@@ -120,7 +120,7 @@ D.PARTS = {
 D.WPN_SLOTS = 11;   // 第 14 輪：不再分主炮／飛彈／副炮的數量，總共 11 格自由配裝（同一款只能裝一個，容量要夠）
 // 第 13 輪：主炮砲彈（球）、副炮子彈（線段）各自的顏色＝零件的 fxc   // 第 6 輪：主炮最多 4 門、飛彈 3 個、副炮 4 門
 D.START_PARTS = ['h_haul', 'h_dart', 'h_old', 'b_cab', 'w_blunt', 'e_ion', 'c_small', 'g_pulse', 'm_rail', 's_swarm'];   // 第 18 輪：開場送最基本的主炮＋飛彈
-D.SKIN_COST = p => Math.max(500, Math.round(p.cost * 0.3 / 10) * 10);   // 擷取外觀的費用
+D.SKIN_COST = () => 7;   // 擷取外觀的費用（第 47 輪：一律 7 星幣）
 D.START_LOOK = { hull: '', trim: '', glow: '', stripe: 0, decal: '' };   // 第 14 輪：空字串＝美術圖原色
 D.PAINT = ['#3f5f5c', '#2f4a4f', '#4a5560', '#28304a', '#3a2346', '#5a3a3a', '#2b2b2b', '#6b6f5a', '#c8ccd8', '#4a2a22', '#b8932a', '#6f9ea8', '#7a7f8c', '#c86a9e', '#2a5a8a', '#8a2a2a'];
 D.NEON = ['#ff4d5a', '#2fe6ff', '#ff4fd8', '#ff9a3c', '#ffd23f', '#7cff4f', '#b57bff', '#ffffff'];
@@ -188,7 +188,7 @@ Object.values(D.HW).forEach(h => { h.cost = Math.max(10, Math.round(h.cost / 10)
 // ---------------- 飛船優化（技能樹：同一排由左到右，要先開左邊那格）----------------
 // fx：hpP 船體%／armor 裝甲／acc 命中%／rate 射速%／dmgP 傷害%／stageAtk 每過一階段傷害%／cruiseDef 平穩航行後下一階段減傷%
 //     spdP 速度%／eva 閃避／rock 隕石減傷%／capP 容量%／repair 航行維修／loot 戰利品%／reward 任務報酬%
-D.PERK_ROWS = [{ n: '船體', i: '🛡' }, { n: '火力', i: '🎯' }, { n: '機動', i: '⚡' }, { n: '營運', i: '💰' }, { n: '星辰', i: '🌟' }];
+D.PERK_ROWS = [{ n: '船體', i: '🛡' }, { n: '火力', i: '🎯' }, { n: '機動', i: '⚡' }, { n: '營運', i: '💰' }, { n: '星辰', i: '🌟' }, { n: '極限', i: '🔥' }];   // 第 47 輪：極限
 D.PERK_COST = [2000, 6000, 15000, 35000, 80000];
 D.PERKS = [
   { id: 'hp1', row: 0, tier: 0, n: '強化龍骨', d: '船體 +4%', fx: { hpP: 4 } },
@@ -217,6 +217,12 @@ D.PERKS = [
   { id: 'st_face', row: 4, tier: 2, n: '外貌協會', d: '每擁有一種頭飾，船體HP +1%', fx: {} },
   { id: 'st_zoo', row: 4, tier: 3, n: '動物園長', d: '船上每帶一隻寵物：Boss 每次攻擊傷害 -1、Boss 暴擊率 -1%', fx: {} },
   { id: 'st_rave', row: 4, tier: 4, n: '不要睡起來嗨', d: '每裝上一台無人機：HP 50% 以下時，航行中維修額外 +1/秒', fx: {} },
+  // 第 47 輪：極限（數值跟著現況變，sim.starFx 算）
+  { id: 'ex_gym', row: 5, tier: 0, n: '船體健身房', d: '貨運隊員加成的容量數字，額外再轉成同樣數字的船體 HP', fx: {} },
+  { id: 'ex_carrier', row: 5, tier: 1, n: '航空母艦', d: '每擁有一台無人機：傷害 +2%、速度 +5、船體 HP +10', fx: {} },
+  { id: 'ex_ot', row: 5, tier: 2, n: '假日加班', d: '船內每個崗位有人坐：裝甲 +1（艦長、領航長、輪機長、武器長＋4 個貨運隊員，滿座 +8）', fx: {} },
+  { id: 'ex_face', row: 5, tier: 3, n: '容貌焦慮', d: '每買一個零件外觀：速度 +1、船體 HP +1、容量 +1', fx: {} },
+  { id: 'ex_zodiac', row: 5, tier: 4, n: '獅子與天蠍', d: '每開通一格強化星盤：航行中維修 +0.2 HP/秒', fx: {} },
 ];
 // ---------------- 艦長室（第 9 輪改版）：只養寵物，最多帶 5 隻上船 ----------------
 // 帶上船的寵物：特殊能力生效（重複的能力無效）＋離線時打工賺星幣（inc＝每分鐘）
@@ -565,7 +571,13 @@ D.DRONES = {
     d: '飛彈射程 +200、主炮射程 +50、副炮射程 +50，另外多一門「7.7mm 脈衝機砲」（不佔武器格和容量）' },
   def: { n: '防禦無人機', cr: 40000, mat: { scrap: 13, xeno: 3 }, fx: { repair: 2, armor: 1, lowDef15: 50 },
     d: '航行中維修 +2/秒、裝甲 +1、HP 降到 15% 以下受到的傷害 -50%' },
+  // 第 47 輪：製作無人機（最多同時裝 2 台）
+  nite: { n: '夜鶯', cr: 60000, mat: { chip: 6, ecto: 4 }, gun: 'g_pulse', fx: {},
+    d: '飛彈命中 5% 讓敵人「震盪」5 秒（受到傷害 +10%、造成傷害 -20%）；主炮命中 5% 讓敵人「致盲」5 秒（命中率 -15%）；副炮命中 1% 讓敵人「出血」5 秒（每秒固定 50 傷害，不疊加）；另外多一門「7.7mm 脈衝機砲」（不佔武器格和容量）' },
+  pal: { n: '聖騎士', cr: 60000, mat: { scrap: 12, core: 1 }, fx: { armor: 5 },
+    d: '裝甲 +5；HP 降到 50% 以下時自動修復 15% HP（冷卻 30 秒，每一段重新計算）' },
 };
+D.DRONE_MAX = 2;   // 第 47 輪：同時最多裝 2 台
 D.JOB_CHANGE = 20000;   // 第 27 輪：花錢換職業
 // ================= 第 21 輪：星際冒險（取代原本「星際交易所」的位置）=================
 // 每一輪＝隨機 3 段遭遇；打完一輪問「回港」或「繼續」。打越多輪：敵人越強、報酬倍率越高、掉寶率越高、Boss 越常出現；
@@ -617,15 +629,15 @@ Object.assign(D.PARTS, {
   g_twin:   { slot: 'wpn', type: 'gun', fxc: '#ff3b8a', n: '◆雙管霓虹速射砲', w: 1, range: 300, cd: 0.12, dmg: 10, acc: 0.78, cost: 0, gift: 1, craft: 1, d: '兩根炮管輪流開火，幾乎沒有停頓。' },
   m_steam:  { slot: 'wpn', type: 'main', fxc: '#ffb347', n: '◆蒸汽雙管巨炮', w: 20, range: 620, cd: 1.5, dmg: 76, acc: 0.85, cost: 0, gift: 1, craft: 1, d: '齒輪、銅管、壓力錶——用廢鐵和電漿拼出來的老派巨炮，一次轟兩發。' },
   m_snipe:  { slot: 'wpn', type: 'main', fxc: '#5fd0ff', n: '◆狙擊轉管主炮', w: 18, range: 760, cd: 1.3, dmg: 70, acc: 0.92, cost: 0, gift: 1, craft: 1, d: '架了一支星際望遠鏡的轉管炮。很遠，很準。' },
-  // 第 46 輪：製作零件（船殼 3、船首 2、駕駛台 1、引擎 2）；hpF＝加船體 HP、spdK＝速度倍率加減、rep＝航行中維修 /秒
+  // 第 46 輪：製作零件（船殼 3、船首 2、駕駛台 1、引擎 2）；hpF＝加船體 HP、spdK＝速度倍率加減、repr＝航行中維修 /秒（第 47 輪：rep 跟陣營聲望需求撞名，改 repr）
   h_blade:   { slot: 'hull', n: '◆赤刃巡洋船殼', v: 6, hp: 650, armor: 11, cap: 65, spd: 1.05, cost: 0, gift: 1, craft: 1, d: '細長的刀刃型船殼，紅色的警示條紋是它的招牌。攻守平均、還稍微快一點。' },
   h_wraith:  { slot: 'hull', n: '◆幽翼突擊船殼', v: 7, hp: 600, armor: 10, cap: 70, spd: 1.2, cost: 0, gift: 1, craft: 1, d: '流線型的突擊船殼，三款裡最快、貨艙也最大。' },
   h_bastion: { slot: 'hull', n: '◆堡壘重裝船殼', v: 3, hp: 700, armor: 13, cap: 65, spd: 0.9, cost: 0, gift: 1, craft: 1, d: '一整塊移動要塞，三款裡最硬，但是比較慢。' },
   w_shield:  { slot: 'bow', n: '◆盾牌船首', v: 2, sz: 1.5, w: 3, armor: 12, rock: 50, spdK: -0.15, cost: 0, gift: 1, craft: 1, d: '把一面巨大的騎士盾焊在船頭。隕石撞上來也不怕，只是有點重。' },
   w_athena:  { slot: 'bow', n: '◆雅典娜船首', v: 3, sz: 1.8, w: 8, armor: 6, eva: 3, rock: 10, hpF: 30, cost: 0, gift: 1, craft: 1, d: '舉劍的女神像船首。據說能讓整艘船的運氣變好。' },
-  b_stalker: { slot: 'bridge', n: '◆潛行者駕駛台', v: 1, sz: 2, w: 5, eva: 3, armor: 1, rep: 1, cost: 0, gift: 1, craft: 1, d: '包著厚鐵板的潛行駕駛台，內建自動維修臂。' },
+  b_stalker: { slot: 'bridge', n: '◆潛行者駕駛台', v: 1, sz: 2, w: 5, eva: 3, armor: 1, repr: 1, cost: 0, gift: 1, craft: 1, d: '包著厚鐵板的潛行駕駛台，內建自動維修臂。' },
   e_tri:     { slot: 'engine', n: '◆三聯噴射引擎', v: 4, w: 50, thrust: 300, cost: 0, gift: 1, craft: 1, d: '三個噴口同時全開，推力是全遊戲最強，但是非常佔空間。' },
-  e_twin2:   { slot: 'engine', n: '◆雙核維修引擎', v: 3, w: 20, thrust: 255, armor: 1, rep: 1, cost: 0, gift: 1, craft: 1, d: '雙核心推進，還多了一層裝甲和自動維修系統。' },
+  e_twin2:   { slot: 'engine', n: '◆雙核維修引擎', v: 3, w: 20, thrust: 255, armor: 1, repr: 1, cost: 0, gift: 1, craft: 1, d: '雙核心推進，還多了一層裝甲和自動維修系統。' },
   s_fat:    { slot: 'wpn', type: 'missile', n: '◆重核胖子飛彈', w: 16, range: 1050, cd: 4.6, dmg: 122, acc: 0.97, cost: 0, gift: 1, craft: 1, d: '又粗又胖的重型彈頭，塞了整顆 Boss 核心。飛得慢，炸得很大。' },
   s_tri:    { slot: 'wpn', type: 'missile', n: '◆三叉分裂飛彈', w: 13, range: 1050, cd: 3.8, dmg: 100, acc: 0.98, cost: 0, gift: 1, craft: 1, d: '升空後一分為三，三枚黃色細飛彈同時撲向目標。' },
   g_ghost:  { slot: 'wpn', type: 'gun', fxc: '#9dffcf', n: '◆幽靈相位機砲', w: 1, range: 300, cd: 0.13, dmg: 11, acc: 0.8, cost: 0, gift: 1, craft: 1, as: 'g_storm', d: '子彈會短暫穿過另一個維度，很難閃。' },

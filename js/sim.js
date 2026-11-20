@@ -81,7 +81,7 @@ sim.migrate = function (S, oldHair, pre11) {
     if (n) { S.cr += n; S.astRefund = n; }
   }
   // 第 27 輪：自動農莊只能一座。多的農莊：存著的星幣直接收成，建造費＋升級費退還（留等級最高的那座）
-  if (!S.drones) S.drones = {};
+  if (!S.drones) S.drones = {}; sim.droneFix(S);
   { const fs = []; S.col.ast.forEach(A => A.lots.forEach((L, i) => { if (L && L.b === 'farm') fs.push([A, i, L]); }));
     if (fs.length > 1) { fs.sort((a, b) => b[2].lv - a[2].lv); let n = 0; fs.slice(1).forEach(([A, i, L]) => { n += sim.farmAmt(L) + D.BLD.farm.cost; for (let l = 1; l < L.lv; l++) n += D.FARM_UP(l); A.lots[i] = null; }); S.cr += n; S.farmRefund = n; } }
   // 第 21 輪：星際交易所改成殖民地建築。還沒蓋交易所的舊存檔，手上的股票照現價賣掉換星幣
@@ -163,6 +163,12 @@ sim.starFx = function (S) {
   if (P.st_face) o.st_face = { hpP: Object.keys(D.HW).filter(k => S.hwOwn[k]).length };
   if (P.st_zoo) { const n = ((S.room && S.room.on) || []).filter(id => sim.pet(S, id)).length; o.st_zoo = { bossDef: n, bossCrit: n }; }
   if (P.st_rave) o.st_rave = { lowRep: Object.keys(D.DRONES).filter(id => sim.droneOn(S, id)).length };
+  // 第 47 輪：極限
+  if (P.ex_gym) { const hull = D.PARTS[S.ship.hull] || {}, cg = D.PARTS[S.ship.cargo] || {}, lab = sim.cargoCrew(S).reduce((a, c) => a + ((c.st || {}).lab || 0), 0); o.ex_gym = { hpF: Math.round(((hull.cap || 0) + (cg.cap || 0)) * lab * 0.02) }; }
+  if (P.ex_carrier) { const n = Object.keys(D.DRONES).filter(id => (S.drones || {})[id]).length; o.ex_carrier = { dmgP: 2 * n, spdF: 5 * n, hpF: 10 * n }; }
+  if (P.ex_ot) { const n = D.ROLES.filter(r => sim.crewByRole(S, r)).length + Math.min(D.CRG_SEATS, sim.cargoCrew(S).length); o.ex_ot = { armor: n }; }
+  if (P.ex_face) { const n = Object.keys(S.skins || {}).filter(k => S.skins[k]).length; o.ex_face = { spdF: n, hpF: n, capF: n }; }
+  if (P.ex_zodiac) { const n = Object.keys(P).filter(k => P[k]).length; o.ex_zodiac = { repair: Math.round(n * 0.2 * 10) / 10 }; }
   return o;
 };
 sim.perkOpen = (S, p) => p.tier === 0 || D.PERKS.some(q => q.row === p.row && q.tier === p.tier - 1 && S.perks[q.id]);
@@ -185,7 +191,7 @@ sim.stats = function (S) {
   const speed0 = Math.round(speed00 * Math.max(0.1, 1 + sum('spdK')) * (RL.H ? 0.8 : 1) * (RL.J ? 1.07 : 1) * (RL.D ? 0.5 : 1));   /* 第 44 輪：碎片 D 速度 -50% */   /* 第 40 輪：碎片 H 速度 -20%、J 速度 +7% */
   const accB = (br.acc || 0) / 100 + v(wp, 'gun') * 0.012 + v(cap, 'gun') * 0.003 + bv('acc') / 100 + (job.acc || 0) / 100, rateB = v(wp, 'gun') * 0.01 + v(cap, 'gun') * 0.002 + bv('rate') / 100;
   const wpns = S.ship.wpn.map(id => Object.assign({ id }, D.PARTS[id]));
-  if (sim.droneOn(S, 'atk')) wpns.push(Object.assign({ id: D.DRONES.atk.gun, drone: 1 }, D.PARTS[D.DRONES.atk.gun]));   // 第 27 輪：攻擊無人機多一門最弱的副炮
+  sim.dronesOn(S).forEach(id => { const g = D.DRONES[id].gun; if (g) wpns.push(Object.assign({ id: g, drone: 1 }, D.PARTS[g])); });   /* 第 47 輪：攻擊無人機、夜鶯各多一門副炮 */   // 第 27 輪：攻擊無人機多一門最弱的副炮
   wpns.forEach(w => { w.range += w.type === 'main' ? bv('mainRange') + bv('rngMain') : w.type === 'missile' ? bv('rngMis') : bv('rngGun'); w.rate = w.type === 'missile' ? (bv('misRate') + (job.mrate || 0)) / 100 : 0; });   // 第 25 輪寵物、第 27 輪無人機射程、對沖基金飛彈射速   // 第 25 輪：天使海馬（主炮射程）、星辰貓頭鷹（飛彈射速）
   wpns.forEach(w => { w.jobDmg = (wd[w.type] || 0) / 100; });
   /* 第 31 輪：囤貓症（貨倉）全武器射程；全彈發射：同類型武器數量 N（無人機的機砲不算數量，但一樣吃加成） */
@@ -197,16 +203,16 @@ sim.stats = function (S) {
   const speedCut = RL.C ? Math.round(speed0 * 0.5) : 0, speed = speed0 - speedCut;   /* 第 39 輪：碎片 C 速度 50% 轉 HP */
   const fire = wpns.reduce((a, w) => a + w.dmg * (1 + w.jobDmg) / (w.cd / (1 + rateB + w.rate)) * Math.min(0.98, w.acc + accB), 0);
   return {
-    hp: Math.round(((hull.hp || 1) + sum('hpF') + (RL.E ? eng.thrust || 0 : 0)) * (1 + bv('hpP') / 100 + (oI ? 0.2 : 0)) * (RL.D ? 0.2 : 1)) + speedCut, armor: RL.D ? 0 : sum('armor') + bv('armor') + (oI ? 5 : 0), dmgX, acidB: !!RL.B, total, used, free: total - used, speed, lowRepG: RL.G ? 2 : 0,
+    hp: Math.round(((hull.hp || 1) + sum('hpF') + bv('hpF') + (RL.E ? eng.thrust || 0 : 0)) * (1 + bv('hpP') / 100 + (oI ? 0.2 : 0)) * (RL.D ? 0.2 : 1)) + speedCut, armor: RL.D ? 0 : sum('armor') + bv('armor') + (oI ? 5 : 0), dmgX, acidB: !!RL.B, nite: sim.droneOn(S, 'nite'), pal: sim.droneOn(S, 'pal'), total, used, free: total - used, speed, lowRepG: RL.G ? 2 : 0,
     eva: Math.min(25, 2 + sum('eva') + v(nav, 'pil') * 0.3 + v(cap, 'pil') * 0.06 + bv('eva')),   // 第 12 輪：閃避再降（基礎 3→2、領航長 ×0.45→×0.3、上限 40→25）
-    accB, rateB, repair: (v(en, 'eng') * 0.06 + v(cap, 'eng') * 0.015 + bv('repair') + sum('rep') + (oI ? 1 : 0)) * (RL.D ? 0.4 : 1), cold: !!cg.cold,
+    accB, rateB, repair: (v(en, 'eng') * 0.06 + v(cap, 'eng') * 0.015 + bv('repair') + sum('repr') + (oI ? 1 : 0)) * (RL.D ? 0.4 : 1), cold: !!cg.cold,
     rock: Math.min(80, sum('rock') + bv('rock')), fire: Math.round(fire * (1 + bv('dmgP') / 100) * dmgX * 10) / 10, wpns,
     dmgP: bv('dmgP'), lowDef: bv('lowDef'), lowDef15: bv('lowDef15'), lowRep: bv('lowRep'), bossDef: bv('bossDef'), bossCrit: bv('bossCrit'), stageAtk: bv('stageAtk'), cruiseDef: bv('cruiseDef'), loot: bv('loot'), reward: bv('reward') + (job.reward || 0),
     seats: D.CRG_SEATS, range: wpns.reduce((a, w) => Math.max(a, w.range), 0),
   };
 };
 // 畫船用：外觀擷取（lookPart）蓋過實際裝備的零件外觀
-sim.lookShip = S => { const o = Object.assign({}, S.ship, { drones: { atk: sim.droneOn(S, 'atk'), def: sim.droneOn(S, 'def') } }); D.SLOTS.forEach(k => { const id = S.lookPart && S.lookPart[k]; if (id && sim.hasSkin(S, id) && D.PARTS[id] && D.PARTS[id].slot === k) o[k] = id; }); return o; };
+sim.lookShip = S => { const o = Object.assign({}, S.ship, { drones: Object.fromEntries(sim.dronesOn(S).map(id => [id, 1])) }); D.SLOTS.forEach(k => { const id = S.lookPart && S.lookPart[k]; if (id && sim.hasSkin(S, id) && D.PARTS[id] && D.PARTS[id].slot === k) o[k] = id; }); return o; };
 sim.hasSkin = (S, id) => !!(S.skins[id] || D.START_PARTS.includes(id));
 // 主角升級
 sim.gainXP = function (S, n) {
@@ -324,7 +330,8 @@ function mkBoss(R, id) {
     d: B.kind === 'melee' ? -480 : B.kind === 'ranged' ? 760 : 1300 };
 }
 function enter(R) {
-  R.si++; R.pos = 0; R.st_t = 0; R.ens = []; R.en = null; R.rocks = []; R.evt = null; R.bossDone = 0; R.retreat = 0;
+  R.si++; R.palCD = 0; R.pos = 0; R.st_t = 0;   /* 第 47 輪：聖騎士每段重置 */
+  R.ens = []; R.en = null; R.rocks = []; R.evt = null; R.bossDone = 0; R.retreat = 0;
   R.defBuff = R.si > 0 && R.m.stages[R.si - 1] === 'cruise' && R.st.cruiseDef > 0;   // 飛船優化「巡航整備」
   if (R.si >= R.m.stages.length) { R.result = R.adv ? 'wave' : 'win'; return; }   // 第 21 輪：星際冒險打完一輪＝'wave'（問要不要繼續）
   const type = R.m.stages[R.si], sg = D.stage(type);
@@ -400,6 +407,14 @@ sim.step = function (R, dt) {
   // 敵人移動、開火
   R.ens.forEach(en => {
     if (!en.alive) return;
+    /* 第 47 輪：夜鶯的異常狀態（震盪／致盲／出血）倒數；出血每秒固定 50 */
+    if (en.stun > 0) en.stun -= dt; if (en.blind > 0) en.blind -= dt;
+    if (en.bleed > 0) { en.bleed -= dt; const bd = 50 * dt; en.bleedAcc = (en.bleedAcc || 0) + bd;
+      if (en.prac) { R.prac.dmg += bd; R.prac.ev.push([R.t, bd]); } else en.hp -= bd;
+      if (en.bleedAcc >= 50) { R.fx.push({ k: 'num', d: en.d, y: -42, v: '-' + Math.round(en.bleedAcc), t: 0, c: '#ff3b5c' }); en.bleedAcc = 0; }
+      if (en.hp <= 0) { killEnemy(R, en); return; } }
+    if (en.rep && en.hp < en.max) en.hp = Math.min(en.max, en.hp + en.rep * dt);   /* 好友：航行維修 */
+    if (en.pal) { en.palCD = (en.palCD || 0) - dt; if (en.palCD <= 0 && en.hp <= en.max * 0.5) { en.hp = Math.min(en.max, en.hp + en.max * 0.15); en.palCD = 30; R.fx.push({ k: 'num', d: en.d, y: -42, v: '+' + Math.round(en.max * 0.15), t: 0, c: '#7cff4f' }); } }
     if (en.boss) bossMove(R, en, dt);
     else if (en.prac) { const P = R.prac; if (P.mode) { const v = P.mode === 'int' ? st.speed + 160 : Math.max(40, st.speed * 0.45); const mn = Math.min(P.mode === 'int' ? 260 : 380, Math.min(...st.wpns.map(w => w.range), 9999) * 0.9); en.d = Math.sign(en.d) * Math.max(mn, Math.abs(en.d) - v * dt); } }   /* 第 39 輪：靶船從遠到近，最近 260（射程更短的武器就再靠近一點），不會疊在船上 */
     else if (en.raid) { const away = en.d < en.hold; en.d = clamp(en.d + Math.max(-60, ((away ? en.spd : -en.spd) - st.speed) * 0.8) * dt, D.MIN_D, 1500); }   /* 第 42 輪：最近 100、靠近最快 60/秒 */   /* 第 33 輪：你一直追；對方想保持 hold 的距離 */
@@ -411,16 +426,16 @@ sim.step = function (R, dt) {
     }
     if (en.wpns) {   /* 第 33 輪：掠奪對手每一門武器各自開火 */
       en.wpns.forEach(w => { w.t -= dt; if (Math.abs(en.d) > w.range || w.t > 0) return; w.t = w.cd * rnd(0.9, 1.1);
-        const hit = Math.random() < w.acc * (1 - st.eva / 100), mis = w.type === 'missile';
-        R.shots.push({ en: 1, src: en, from: en.d, to: 0, t: 0, dur: mis ? 1.5 : w.type === 'main' ? 0.4 : 0.22, wid: w.id, hit, dmg: w.dmg * (1 - Math.min(0.5, st.armor * 0.03)), kind: mis ? 'bmis' : 'laser', fxc: w.fxc }); });   /* 傷害已依你的 HP 校正：裝甲改成百分比減傷（每點 3%，最多 50%），沒有每發最少 1 點 */
+        const hit = Math.random() < Math.max(0.02, w.acc - (en.blind > 0 ? 0.15 : 0)) * (1 - st.eva / 100), mis = w.type === 'missile';   /* 第 47 輪：致盲 -15% */
+        R.shots.push({ en: 1, src: en, from: en.d, to: 0, t: 0, dur: mis ? 1.5 : w.type === 'main' ? 0.4 : 0.22, wid: w.id, hit, dmg: w.dmg * (1 - Math.min(0.5, st.armor * 0.03)) * (en.stun > 0 ? 0.8 : 1), kind: mis ? 'bmis' : 'laser', fxc: w.fxc }); });   /* 第 47 輪：震盪 -20% */   /* 傷害已依你的 HP 校正：裝甲改成百分比減傷（每點 3%，最多 50%），沒有每發最少 1 點 */
       return;
     }
     en.t -= dt;
     if (Math.abs(en.d) <= en.range && en.t <= 0) {
       en.t = en.cd * rnd(0.85, 1.15);
       const crit = !!en.boss && Math.random() < Math.max(0, D.BOSS_CRIT - (st.bossCrit || 0) / 100);   /* 第 31 輪：動物園長 */   // 第 15 輪：Boss 5% 暴擊＝必中、兩倍傷害
-      const hit = crit || Math.random() < en.acc * (1 - st.eva / 100), melee = en.type === 'alien' || en.kind === 'melee', mis = en.kind === 'ranged';
-      R.shots.push({ en: 1, src: en, from: en.d, to: 0, t: 0, dur: melee ? 0.18 : mis ? 0.9 : 0.35, hit, crit, dmg: Math.max(1, dmgAfterArmor(en.dmg, st.armor) * (crit ? 2 : 1) - (en.boss ? st.bossDef || 0 : 0)), kind: melee ? 'claw' : mis ? 'bmis' : 'laser' });
+      const hit = crit || Math.random() < Math.max(0.02, en.acc - (en.blind > 0 ? 0.15 : 0)) * (1 - st.eva / 100), melee = en.type === 'alien' || en.kind === 'melee', mis = en.kind === 'ranged';
+      R.shots.push({ en: 1, src: en, from: en.d, to: 0, t: 0, dur: melee ? 0.18 : mis ? 0.9 : 0.35, hit, crit, dmg: Math.max(1, dmgAfterArmor(en.dmg, st.armor) * (crit ? 2 : 1) - (en.boss ? st.bossDef || 0 : 0)) * (en.stun > 0 ? 0.8 : 1), kind: melee ? 'claw' : mis ? 'bmis' : 'laser' });
     }
   });
   // 隕石
@@ -479,6 +494,10 @@ sim.step = function (R, dt) {
     if (s.rock) { if (!s.hit) s.rock.aimed = 0; if (s.hit) { s.rock.hp = 0; R.fx.push({ k: 'boom', rk: 1, d: s.rock.d, y: s.rock.y, t: 0, s: 0.5 }); } return; }
     const en = s.tg;
     if (!en || !en.alive) return;
+    if (s.hit) {   /* 第 47 輪：震盪中受傷 +10%、好友裝甲（每點 3%，最多 50%）；夜鶯：飛彈 5% 震盪、主炮 5% 致盲、副炮 1% 出血，各 5 秒 */
+      if (en.stun > 0) s.dmg *= 1.1; if (en.armor) s.dmg *= 1 - Math.min(0.5, en.armor * 0.03);
+      if (R.st.nite && !s.acid) { const ST = (k, n, c) => { if (!(en[k] > 0)) R.fx.push({ k: 'txt', v: G.t(n), t: 0, c }); en[k] = 5; };
+        if (s.kind === 'missile' && Math.random() < 0.05) ST('stun', '震盪！', '#ffd23f'); else if (s.kind === 'main' && Math.random() < 0.05) ST('blind', '致盲！', '#b57bff'); else if (s.kind === 'gun' && Math.random() < 0.01) ST('bleed', '出血！', '#ff3b5c'); } }
     if (R.prac && s.tg && s.tg.prac) { const P = R.prac; if (s.hit) { P.dmg += s.dmg; P.hits++; P.ev.push([R.t, s.dmg]); R.fx.push({ k: 'num', d: s.tg.d, y: -30, v: '-' + Math.round(s.dmg), t: 0, c: '#f5e663' }); R.fx.push({ k: 'boom', d: s.tg.d, y: rnd(-15, 15), t: 0, s: 0.4 }); } else { P.miss++; R.fx.push({ k: 'num', d: s.tg.d, y: -30, v: 'MISS', t: 0, c: '#8890a8' }); } return; }   /* 第 39 輪：靶船打不死，只記傷害 */
     if (s.hit) {
       en.hp -= s.dmg; R.fx.push({ k: 'num', d: en.d, y: -30, v: '-' + Math.round(s.dmg), t: 0, c: '#f5e663' }); R.fx.push({ k: 'boom', d: en.d, y: rnd(-15, 15), t: 0, s: 0.4 });
@@ -488,6 +507,7 @@ sim.step = function (R, dt) {
   R.shots = R.shots.filter(s => !s.done);
   R.fx.forEach(f => { f.t += dt; }); R.fx = R.fx.filter(f => f.t < (f.life || 1.4));
   // 航行中維修
+  if (st.pal && R.hp > 0) { R.palCD = (R.palCD || 0) - dt; if (R.palCD <= 0 && R.hp <= st.hp * 0.5) { R.hp = Math.min(st.hp, R.hp + st.hp * 0.15); R.palCD = 30; R.fx.push({ k: 'txt', v: G.t('聖騎士修復 +{n}', { n: Math.round(st.hp * 0.15) }), t: 0, c: '#7cff4f' }); } }   /* 第 47 輪：聖騎士 */
   { const rp = st.repair + (st.lowRep && R.hp < st.hp * 0.5 ? st.lowRep : 0) + (st.lowRepG && R.hp < st.hp * 0.33 ? st.lowRepG : 0);   /* 第 39 輪：碎片 G */   /* 第 31 輪：不要睡起來嗨 */
     if (R.hp > 0 && R.hp < st.hp && rp) R.hp = Math.min(st.hp, R.hp + rp * dt); }
   if (R.result) return;
@@ -690,9 +710,12 @@ sim.farmUp = function (S, L) {
 // 研發：一次一項，照真實時間算（離線也會繼續）
 // 第 27 輪：無人機（第 28 輪：S.droneOff[id]＝做好了但卸下）
 sim.droneOn = (S, id) => !!((S.drones || {})[id] && !(S.droneOff || {})[id]);
-sim.droneToggle = (S, id) => { if (!(S.drones || {})[id]) return; S.droneOff = S.droneOff || {}; if (S.droneOff[id]) delete S.droneOff[id]; else S.droneOff[id] = 1; };
+// 第 47 輪：裝上的超過 2 台 → 多的自動卸下（造新無人機、讀舊存檔、密碼全拿時）
+sim.droneFix = S => { S.droneOff = S.droneOff || {}; Object.keys(D.DRONES).filter(id => sim.droneOn(S, id)).slice(D.DRONE_MAX).forEach(id => { S.droneOff[id] = 1; }); };
+sim.dronesOn = S => Object.keys(D.DRONES).filter(id => sim.droneOn(S, id)).slice(0, D.DRONE_MAX);
+sim.droneToggle = (S, id) => { if (!(S.drones || {})[id]) return false; S.droneOff = S.droneOff || {}; if (S.droneOff[id]) { if (sim.dronesOn(S).length >= D.DRONE_MAX) return false; delete S.droneOff[id]; } else S.droneOff[id] = 1; return true; };   /* 第 47 輪：最多同時 2 台 */
 sim.droneOk = (S, id) => { const d = D.DRONES[id]; return !!d && sim.hasBld(S, 'drone') && !(S.drones || {})[id] && S.cr >= d.cr && Object.entries(d.mat).every(([k, n]) => (S.col.bag[k] || 0) >= n); };
-sim.buildDrone = function (S, id) { if (!sim.droneOk(S, id)) return false; const d = D.DRONES[id]; S.cr -= d.cr; Object.entries(d.mat).forEach(([k, n]) => { S.col.bag[k] -= n; }); S.drones[id] = 1; S.nw.yard = 1; return true; };
+sim.buildDrone = function (S, id) { if (!sim.droneOk(S, id)) return false; const d = D.DRONES[id]; S.cr -= d.cr; Object.entries(d.mat).forEach(([k, n]) => { S.col.bag[k] -= n; }); S.drones[id] = 1; if (S.droneOff) delete S.droneOff[id]; if (sim.dronesOn(S).length > D.DRONE_MAX || Object.keys(D.DRONES).filter(k => sim.droneOn(S, k)).length > D.DRONE_MAX) { S.droneOff = S.droneOff || {}; S.droneOff[id] = 1; }; S.nw.yard = 1; return true; };
 sim.changeJob = function (S, id) { const me = S.crew[0]; if (!D.JOBS.find(j => j.id === id) || me.job === id || S.cr < D.JOB_CHANGE) return false; S.cr -= D.JOB_CHANGE; me.job = id; return true; };
 sim.canRes = (S, r) => r.rs && !S.col.bp[r.id] && !S.col.rs && sim.hasBld(S, 'lab') && S.cr >= r.rs[0];
 sim.research = function (S, id) {
@@ -766,7 +789,8 @@ sim.exportCode = function (S) {
   const st = sim.stats(S), me = S.crew[0];
   const o = { v: 1, n: S.name, lv: S.lv, cl: me.look, sp: me.sp, ship: { hull: S.ship.hull, bridge: S.ship.bridge, bow: S.ship.bow, engine: S.ship.engine, cargo: S.ship.cargo, wpn: S.ship.wpn.slice() },
     look: { hull: S.look.hull, trim: S.look.trim, glow: S.look.glow, stripe: S.look.stripe, decal: '' },
-    st: { hp: st.hp, armor: st.armor, eva: Math.round(st.eva * 10) / 10, speed: st.speed, fire: st.fire },
+    st: { hp: st.hp, armor: st.armor, eva: Math.round(st.eva * 10) / 10, speed: st.speed, fire: st.fire, rep: Math.round(st.repair * 100) / 100 },
+    dr: sim.dronesOn(S), rl: (S.col && S.col.rl && sim.hasBld(S, 'relab') ? S.col.rl.on : []).slice(0, D.RELIC_ON), job: me.job,   /* 第 47 輪：無人機、遠古碎片、職業 */
     w: st.wpns.map(w => [w.id, Math.round(w.range), Math.round(w.cd / (1 + st.rateB + (w.rate || 0)) * 100) / 100, Math.round(Math.min(0.98, w.acc + st.accB) * 100) / 100, Math.round(w.dmg * (1 + (w.jobDmg || 0)) * (1 + st.dmgP / 100) * (st.dmgX || 1) * 10) / 10]) };
   return 'SF1-' + btoa(unescape(encodeURIComponent(JSON.stringify(o))));
 };
@@ -782,7 +806,9 @@ sim.importCode = function (S, code) {
     const hex = c => (/^#[0-9a-f]{6}$/i.test(c || '') ? c : '');
     const f = { id: 'f' + (S.nextId++), friend: 1, n: String(o.n || '???').slice(0, 16), lv: clamp(+o.lv || 1, 1, D.LV_MAX), cl: o.cl && typeof o.cl === 'object' ? o.cl : {}, sp: ['human', 'droid', 'cat'].includes(o.sp) ? o.sp : 'human', ship,
       look: { hull: hex(o.look && o.look.hull), trim: hex(o.look && o.look.trim), glow: hex(o.look && o.look.glow), stripe: clamp(+(o.look && o.look.stripe) || 0, 0, 3), decal: '' },
-      st: { hp: clamp(+o.st.hp || 100, 10, 99999), eva: clamp(+o.st.eva || 2, 0, 25), speed: clamp(+o.st.speed || 80, 10, 999), fire: clamp(+o.st.fire || 1, 0.1, 99999) }, w, at: Date.now() };
+      st: { hp: clamp(+o.st.hp || 100, 10, 99999), eva: clamp(+o.st.eva || 2, 0, 25), speed: clamp(+o.st.speed || 80, 10, 999), fire: clamp(+o.st.fire || 1, 0.1, 99999), armor: clamp(+o.st.armor || 0, 0, 99), rep: clamp(+o.st.rep || 0, 0, 99) }, w, at: Date.now(),
+      dr: (Array.isArray(o.dr) ? o.dr : []).filter(id => D.DRONES[id]).slice(0, D.DRONE_MAX), rl: (Array.isArray(o.rl) ? o.rl : []).filter(k => D.RELICS[k]).slice(0, D.RELIC_ON), job: D.JOBS.some(j => j.id === o.job) ? o.job : '' };
+    ship.drones = Object.fromEntries(f.dr.map(id => [id, 1]));   /* 第 47 輪：好友的無人機也會畫出來 */
     f.strat = sim.stratOf(w); f.q = pick(D.RAID_TAUNT);
     F.push(f); return { f };
   } catch (e) { return { err: '代碼格式不對' }; }
@@ -799,7 +825,8 @@ sim.mkRaider = function (tgt, my) {
   wpns.forEach(w => { w.dmg *= want / rawDps; });
   const speed = tgt.friend ? tgt.st.speed : Math.round(raw.speed * SG.spd);
   return { raid: 1, type: 'raid', n: tgt.n, lv: tgt.lv, tier: tgt.tier, strat: tgt.strat, ship: tgt.ship, look: tgt.look, hp, max: hp, wpns, range: wpns.reduce((a, w) => Math.max(a, w.range), 0),
-    eva: tgt.friend ? Math.min(25, tgt.st.eva) : raw.eva, spd: speed, hold: holdFor(tgt.strat, wpns), d: 1300, time: D.RAID.TIME, loot: 0, alive: true, t: 0 };
+    eva: tgt.friend ? Math.min(25, tgt.st.eva) : raw.eva, spd: speed, hold: holdFor(tgt.strat, wpns), d: 1300, time: D.RAID.TIME, loot: 0, alive: true, t: 0,
+    ...(tgt.friend ? { armor: tgt.st.armor || 0, rep: (tgt.st.rep || 0) / Math.max(1, tgt.st.hp) * hp, pal: (tgt.dr || []).includes('pal') } : {}) };   /* 第 47 輪：好友的裝甲、維修（依 HP 比例換算）、聖騎士 */
 };
 sim.raidReward = (S, tgt) => Math.round(D.RAID.REWARD[tgt.friend ? sim.friendTier(S, tgt) : tgt.tier] * (1 + tgt.lv * 0.03) * (tgt.friend ? 2 : 1) / 10) * 10;
 sim.startRaid = function (S, tgt) {
