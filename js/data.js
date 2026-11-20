@@ -640,11 +640,11 @@ D.RAID = {
   LOSE_K: 0.4,                                                     // 打輸：扣「這艘的獎金」×40%
   // 策略：wt＝武器種類比重、hold＝想保持的距離、spd／hp／dps 倍率
   STRAT: {
-    kite:     { n: '風箏飛彈流', wt: { missile: 7, main: 3, gun: 0 }, spd: 1.2, hp: 0.4, dps: 0.8 },
-    brawl:    { n: '近身突擊', wt: { missile: 0, main: 3, gun: 7 }, spd: 1.15, hp: 1.0, dps: 1.4 },
-    fortress: { n: '鐵壁堡壘', wt: { missile: 0, main: 2, gun: 8 }, spd: 0.65, hp: 1.4, dps: 1.0 },
-    sniper:   { n: '主炮狙擊', wt: { missile: 3, main: 7, gun: 0 }, spd: 1, hp: 1, dps: 1 },
-    balanced: { n: '均衡配置', wt: { missile: 1, main: 1, gun: 1 }, spd: 1, hp: 1, dps: 1 },
+    kite:     { n: '風箏飛彈流', wt: { missile: 8, main: 2, gun: 0 }, spd: 1.2, hp: 0.4, dps: 0.8 },
+    brawl:    { n: '近身突擊', wt: { missile: 1, main: 3, gun: 7 }, spd: 1.15, hp: 1.0, dps: 1.4 },
+    fortress: { n: '鐵壁堡壘', wt: { missile: 1, main: 2, gun: 8 }, spd: 0.65, hp: 1.4, dps: 1.0 },
+    sniper:   { n: '主炮狙擊', wt: { missile: 4, main: 7, gun: 0 }, spd: 1, hp: 1, dps: 1 },
+    balanced: { n: '均衡配置', wt: { missile: 1.4, main: 1, gun: 1 }, spd: 1, hp: 1, dps: 1 },
   },
 };
 // ================= 第 33 輪：勳章盒（艦長室）=================

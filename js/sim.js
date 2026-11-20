@@ -394,7 +394,7 @@ sim.step = function (R, dt) {
   R.ens.forEach(en => {
     if (!en.alive) return;
     if (en.boss) bossMove(R, en, dt);
-    else if (en.raid) { const away = en.d < en.hold; en.d = clamp(en.d + ((away ? en.spd : -en.spd) - st.speed) * dt * 0.8, 40, 1500); }   /* 第 33 輪：你一直追；對方想保持 hold 的距離 */
+    else if (en.raid) { const away = en.d < en.hold; en.d = clamp(en.d + ((away ? en.spd : -en.spd) - st.speed) * dt * 0.8, 150, 1500); }   /* 第 35 輪：最近 150，兩艘船不會疊在一起 */   /* 第 33 輪：你一直追；對方想保持 hold 的距離 */
     else {
       if (en.d > 0) en.d = Math.max(en.hold, en.d - 150 * dt);                 // 前方：慢慢逼近到自己的射程
       else en.d += (en.spd - st.speed) * dt;                                    // 後方追兵：比速度
@@ -720,8 +720,8 @@ function holdFor(strat, wpns) {
 }
 sim.stratOf = wpns => { const n = { missile: 0, main: 0, gun: 0 }; wpns.forEach(w => { n[w.type]++; }); const tot = wpns.length || 1;
   return n.missile / tot >= 0.5 ? 'kite' : n.gun / tot >= 0.5 ? 'brawl' : n.main / tot >= 0.5 ? 'sniper' : 'balanced'; };
-sim.genRaider = function (S) {
-  const R = D.RAID, tier = wpick(R.TIER_W), pool = R.TIER_POOL[tier], strat = pick(Object.keys(R.STRAT)), SG = R.STRAT[strat];
+sim.genRaider = function (S, st0, q0) {
+  const R = D.RAID, tier = wpick(R.TIER_W), pool = R.TIER_POOL[tier], strat = st0 || pick(Object.keys(R.STRAT)), SG = R.STRAT[strat];
   const c = sim.genCrew(S, 1), lv = clamp(S.lv + ri(-15, 15), 1, D.LV_MAX);
   const ship = { wpn: [] };
   D.SLOTS.forEach(k => {
@@ -734,14 +734,17 @@ sim.genRaider = function (S) {
   const nW = ri(...R.TIER_WPN[tier]);
   for (let i = 0, g = 0; ship.wpn.length < nW && g < 80; g++) { const ty = wpick(SG.wt), id = fromPool(partPool('wpn', ty), pool); if (id && !ship.wpn.includes(id)) ship.wpn.push(id); }
   const look = { hull: pick(D.PAINT), trim: pick(D.NEON), glow: pick(D.NEON), stripe: ri(0, 3), decal: '' };
-  return { id: 'r' + (S.nextId++), n: c.n, cl: c.look, sp: c.sp, lv, tier, strat, ship, look, q: pick(D.RAID_TAUNT) };
+  return { id: 'r' + (S.nextId++), n: c.n, cl: c.look, sp: c.sp, lv, tier, strat, ship, look, q: q0 || pick(D.RAID_TAUNT) };
 };
 sim.raidState = S => { if (!S.raid) S.raid = { list: [], at: 0, win: 0, lose: 0, wt: {}, fw: 0 }; if (!S.friends) S.friends = []; return S.raid; };
 sim.raidRefresh = function (S, paid) {
   const RD = sim.raidState(S), free = Date.now() - RD.at >= D.RAID.FREE_CD;
   if (!free && !paid) return false;
   if (!free) { if (S.cr < D.RAID.REFRESH_CR) return false; S.cr -= D.RAID.REFRESH_CR; } else RD.at = Date.now();
-  RD.list = []; for (let i = 0; i < D.RAID.N; i++) RD.list.push(sim.genRaider(S));
+  /* 第 35 輪：戰術平均分配（5 種各 2 艘，順序打亂）；台詞 10 句都不一樣 */
+  const shuf = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const ks = Object.keys(D.RAID.STRAT), strats = shuf(Array.from({ length: D.RAID.N }, (_, i) => ks[i % ks.length])), qs = shuf(D.RAID_TAUNT);
+  RD.list = []; for (let i = 0; i < D.RAID.N; i++) RD.list.push(sim.genRaider(S, strats[i], qs[i % qs.length]));
   return true;
 };
 sim.raidFreeLeft = S => Math.max(0, Math.ceil((sim.raidState(S).at + D.RAID.FREE_CD - Date.now()) / 1000));

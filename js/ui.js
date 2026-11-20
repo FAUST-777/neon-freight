@@ -650,6 +650,8 @@ function raidRow(x, fr) {
     <span class="money small">💰 ${fmt(rw)}</span>
     <span class="rbtns">${cd ? `<button disabled>⏳ ${mmss(cd)}</button>` : `<button class="primary" data-raid="${x.id}" ${S.hp <= 1 ? 'disabled' : ''}>🏴‍☠️ ${t('掠奪這艘！')}</button>`}${fr ? `<button class="small" data-fdel="${x.id}">🗑 ${t('刪除')}</button>` : ''}</span></div>`;
 }
+// 第 35 輪：相鄰兩位船長的台詞不重複（舊名單、好友也照修）
+function fixTaunts(list) { list.forEach((x, i) => { const prev = i ? list[i - 1].q : null; if (!x.q || x.q === prev) { const pool = D.RAID_TAUNT.filter(q => q !== prev && q !== (list[i + 1] || {}).q); x.q = pool[Math.floor(Math.random() * pool.length)]; } }); return list; }
 function pRaid() {
   const RD = sim.raidState(S), st = sim.stats(S); if (!RD.list.length && sim.raidRefresh(S)) save();
   const left = sim.raidFreeLeft(S);
@@ -657,12 +659,12 @@ function pRaid() {
     <div class="row small" style="margin:6px 0"><span class="c-hp">🛡 ${t('船體HP')} ${Math.ceil(S.hp)}/${st.hp}</span><span class="c-fire">🎯 ${t('火力')} ${st.fire}</span><span class="c-spd">⚡ ${t('速度')} ${st.speed}</span><span class="sp"></span>${sim.repairCost(S) > 0 ? repairUI(true) : ''}</div>
     <div class="card"><h3>🏴‍☠️ ${t('掠奪名單')}<span class="sp"></span>${left ? `<button data-raidref>🔄 ${t('刷新')} 💰${fmt(D.RAID.REFRESH_CR)}</button><span class="muted small">${t('免費刷新')} <b data-raidfree>${mmss(left)}</b></span>` : `<button class="primary" data-raidref>🔄 ${t('免費刷新')}</button>`}</h3>
       <p class="muted small">${t('強度跟等級無關，看的是對方船上的零件和武器。打贏拿獎金和素材，還有機會搶到你沒有的零件；打輸會被扣「獎金 ×{p}」的星幣。每艘船的戰術都不一樣：有的跑很快一直丟飛彈、有的裝甲超厚滿身副炮等你靠近……', { p: Math.round(D.RAID.LOSE_K * 100) + '%' })}</p>
-      <div class="rlist">${RD.list.map(x => raidRow(x)).join('') || `<p class="muted">${t('名單是空的，刷新一下吧。')}</p>`}</div></div>
+      <div class="rlist">${fixTaunts(RD.list).map(x => raidRow(x)).join('') || `<p class="muted">${t('名單是空的，刷新一下吧。')}</p>`}</div></div>
     <div class="card"><h3>🤝 ${t('好友戰艦')}<span class="muted small">${(S.friends || []).length}/${D.RAID.FRIEND_MAX}</span></h3>
       <p class="muted small">${t('匯出自己的戰船代碼傳給朋友；貼上朋友的代碼就能掠奪他。掠奪好友成功：一定拿到一個你沒有的零件，獎金是一般掠奪的 2 倍（同一位好友打贏後要等 {n} 分鐘）。', { n: D.RAID.FRIEND_CD / 60000 })}</p>
       <div class="brow"><button data-rexport>📤 ${t('匯出我的戰船代碼')}</button></div>
       <div class="fimp"><textarea id="fcode" rows="2" placeholder="${t('貼上朋友的戰船代碼（SF1-…）')}"></textarea><button class="primary" data-rimport ${(S.friends || []).length >= D.RAID.FRIEND_MAX ? 'disabled' : ''}>📥 ${t('匯入')}</button></div>
-      <div class="rlist">${(S.friends || []).map(f => raidRow(f, 1)).join('')}</div></div>`;
+      <div class="rlist">${fixTaunts(S.friends || []).map(f => raidRow(f, 1)).join('')}</div></div>`;
 }
 function drawShipThumbs(root) {
   root.querySelectorAll('canvas[data-shipx]').forEach(cv => { const x = (UI.shipx || {})[cv.dataset.shipx]; if (!x) return; const c = cv.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height); c.imageSmoothingEnabled = false; c.save(); c.translate(cv.width / 2, cv.height / 2 + 4); c.scale(-0.5, 0.5); Dr.ship(c, x.ship, x.look, 0.2, { flame: 1 }); c.restore(); });
