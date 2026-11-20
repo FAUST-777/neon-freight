@@ -698,7 +698,7 @@ D.RELICS = {
   E: { n: '碎片 E・推力轉換裝甲', d: '引擎推力不再提供速度，改成加到船體 HP', cost: 2 },
   F: { n: '碎片 F・貨倉推進改裝', d: '貨倉容量不再提供容量，改成加到速度', cost: 2 },
 };
-D.BIO = { CR: 15000, MAT: { xeno: 3, plasma: 2, chip: 2 }, TIME: 30, MAX: 6, MIN: 3, MAXK: 0.45, WAGE: 150 };   // 能力：總點數＝目前最強★特殊船員的能力總和；每項最少 3、最多總點數 45%
+D.BIO = { CR: 15000, MAT: { xeno: 3, plasma: 2, chip: 2 }, TIME: 0, MAX: 6, MIN: 3, MAXK: 0.45, WAGE: 150 };   // 能力：總點數＝目前最強★特殊船員的能力總和；每項最少 3、最多總點數 45%
 D.PET_SWAP = 5000;
 D.PET_SK_OF = {}; [['hp', 'turtle'], ['arm', 'hedgehog'], ['spd', 'fox'], ['eva', 'jelly'], ['acc', 'owl'], ['cap', 'chick'], ['dmg', 'parrot'], ['rep', 'robodog'], ['rew', 'cat'], ['loot', 'hamster'], ['rate', 'octo'], ['rock', 'bunny'], ['low', 'jrt'], ['mis', 'starowl'], ['mrange', 'seahorse']].forEach(([k, p]) => { D.PET_SK_OF[p] = k; });
 // 掠奪名單船長的嘲諷台詞

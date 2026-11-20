@@ -544,9 +544,9 @@ function relabUI() {
 function bioUI() {
   const bios = S.crew.filter(c => c.bio), left = sim.bioLeft(S);
   return `<p>🧬 ${t('生化船員')} <b>${sim.bioCount(S)}/${D.BIO.MAX}</b>　<span class="muted small">${t('能力總點數 {n}（＝目前最強★特殊船員的能力總和，跟著艦長等級變多）；每項 {a}～{b}', { n: sim.bioBudget(S), a: D.BIO.MIN, b: sim.bioMaxSt(S) })}</span></p>
-    ${S.col.bioQ ? `<p>⏳ ${t('培養中…')} <b data-bioleft>${left}</b> ${t('秒')}</p>` : `<div class="row"><span class="mats">${matTxt(D.BIO.MAT)}</span><span class="sp"></span><button class="primary" data-biomake ${sim.bioOk(S) ? '' : 'disabled'}>🧬 ${t('培養生化船員')} 💰${fmt(D.BIO.CR)}（${D.BIO.TIME}${t('秒')}）</button></div>`}
+    ${S.col.bioQ ? `<p>⏳ ${t('培養中…')} <b data-bioleft>${left}</b> ${t('秒')}</p>` : `<div class="row"><span class="mats">${matTxt(D.BIO.MAT)}</span><span class="sp"></span><button class="primary" data-biomake ${sim.bioOk(S) ? '' : 'disabled'}>🧬 ${t('培養生化船員')} 💰${fmt(D.BIO.CR)}</button></div>`}
     ${S.crew.length >= sim.crewMax() ? `<p class="bad small">${t('船員已滿 {n} 人', { n: sim.crewMax() })}</p>` : ''}
-    <div class="bios">${bios.map(c => `<div class="bioc">${pt(c, 40)}<div><b>★ ${esc(c.n)}</b><small class="muted">${D.STATS.map(k => t(D.STAT_N[k]) + ' ' + c.st[k]).join('　')}</small></div><button data-bioed="${c.id}">✏️ ${t('編輯')}</button></div>`).join('')}</div>`;
+    <div class="bios">${bios.map(c => `<div class="bioc">${pt(c, 40)}<div><b>★ ${esc(c.n)}</b><small class="muted">${D.STATS.map(k => t(D.STAT_N[k]) + ' ' + c.st[k]).join('　')}</small></div><button data-bioed="${c.id}" class="${c.edOk ? '' : 'primary blink'}">✏️ ${t('編輯')}</button></div>`).join('')}</div>`;
 }
 function petTrainUI() {
   const own = Object.keys(D.PETS).concat(Object.keys(S.room.cp || {})).filter(id => S.room.pets[id]), A = UI.ptA, B = UI.ptB;
@@ -610,7 +610,7 @@ function pColony() {
     <div class="colony"><canvas id="colCv" width="${Dr.COL_W}" height="${Dr.COL_H}"></canvas></div>
     ${UI.colLook ? `<div class="card collook"><h3>🎨 ${t('星球外觀')}<span class="muted small">${t('免費切換，上面畫面即時預覽')}</span><span class="sp"></span><button class="primary" data-collook>✔ ${t('完成')}</button></h3>${envBtns('ground', D.COL_GROUND, A.ground)}${envBtns('far', D.COL_FAR, A.far)}${envBtns('wx', D.COL_WX, A.wx)}</div>` : `
     <div class="row small roomsum"><span>🌾 ${t('農莊產量')} <b class="money">+${fmt(rate)}</b> ${t('星幣／分鐘')}</span><span>${t('可收成')} <b class="money" data-farmtot>${fmt(tot)}</b></span><span class="sp"></span><button class="primary" data-harvest="all" ${tot ? '' : 'disabled'}>🌾 ${t('全部收成')}</button><button data-collook>🎨 ${t('星球外觀')}</button>${sim.hasBld(S, 'vault') ? `<button data-bag>🎒 ${t('倉庫')}</button>` : ''}${sim.hasBld(S, 'exch') ? `<button data-nav="stock" class="${sim.stkUp(S) ? 'dot' : ''}">📈 ${t('交易所')}</button>` : ''}</div>
-    <div class="lots">${A.lots.map((L, i) => `<button data-lot="${i}" class="${sel === i ? 'on' : ''}">${lotName(L)}</button>`).join('')}</div>
+    <div class="lots">${A.lots.map((L, i) => `<button data-lot="${i}" class="${sel === i ? 'on' : ''} ${L && L.b === 'bio' && S.crew.some(c => c.bio && !c.edOk) ? 'blink' : ''}">${lotName(L)}</button>`).join('')}</div>
     ${sel != null ? lotPanel(A, sel) : `<p class="muted small">👆 ${t('點畫面上的地基（或上面的按鈕）蓋建築、管理建築。')}</p>`}
     <p class="muted small">${t(AD.d)}</p>`}`;
 }
@@ -1130,8 +1130,8 @@ function onClick(e) {
   if ('skinall' in d) { const ids = skinTodo(), tot = ids.reduce((a, id) => a + D.SKIN_COST(D.PARTS[id]), 0); if (!ids.length || S.cr < tot) return; S.cr -= tot; ids.forEach(id => { S.skins[id] = 1; }); save(); topbar(); renderPanel(); toast(t('擷取了 {n} 個零件外觀！', { n: ids.length }), 'good'); return; }
   if (d.relun) { if (sim.relicUnlock(S, d.relun)) { save(); renderPanel(); toast(t('解鎖了 {n}！', { n: t(D.RELICS[d.relun].n) }), 'good'); } return; }
   if (d.relon) { if (sim.relicToggle(S, d.relon)) { const nh = sim.stats(S).hp; if (S.hp > nh) S.hp = nh; save(); topbar(); renderPanel(); } return; }
-  if ('biomake' in d) { if (sim.bioStart(S)) { save(); topbar(); renderPanel(); toast(t('開始培養生化船員！'), 'good'); } return; }
-  if (d.bioed) { const c = S.crew.find(x => x.id === d.bioed); if (!c) return; UI.bioEd = { id: c.id, d: { n: c.n, sp: c.sp, look: Object.assign({}, c.look), st: Object.assign({}, c.st) } }; bioModal(); return; }
+  if ('biomake' in d) { const c = sim.bioStart(S); if (c) { save(); topbar(); navs(); renderPanel(); toast(t('生化船員 {n} 誕生了！點閃爍的「編輯」設定名字、外觀和能力', { n: c.n }), 'good'); } return; }
+  if (d.bioed) { const c = S.crew.find(x => x.id === d.bioed); if (!c) return; if (!c.edOk) { c.edOk = 1; save(); renderPanel(); }   /* 第 36 輪：進去編輯過就不再閃爍 */ UI.bioEd = { id: c.id, d: { n: c.n, sp: c.sp, look: Object.assign({}, c.look), st: Object.assign({}, c.st) } }; bioModal(); return; }
   if (d.bl) { const E = UI.bioEd; if (!E) return; E.d.n = $('#bioName').value; E.d.look[d.bl] = ['hs', 'cy'].includes(d.bl) ? +d.v : d.v; const sc = $('#modalBody').scrollTop; bioModal(); $('#modalBody').scrollTop = sc; return; }
   if (d.bsp) { const E = UI.bioEd; if (!E) return; E.d.n = $('#bioName').value; E.d.sp = d.bsp; const sc = $('#modalBody').scrollTop; bioModal(); $('#modalBody').scrollTop = sc; return; }
   if (d.bst) { const E = UI.bioEd; if (!E) return; E.d.n = $('#bioName').value; const st = E.d.st, bud = sim.bioBudget(S), used = D.STATS.reduce((a, k) => a + st[k], 0), dv = +d.dv;

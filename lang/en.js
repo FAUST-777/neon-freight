@@ -1324,4 +1324,5 @@ G.I18N.en = {
 "開始培養生化船員！": "Bio crew growing!",
 "飛彈很貴，請省著點打": "Missiles are pricey, aim carefully",
 "驅散女王的幻影": "Queen's Phantom Dispelled",
+"生化船員 {n} 誕生了！點閃爍的「編輯」設定名字、外觀和能力": "Bio crew {n} is born! Tap the blinking \"Edit\" to set name, look and stats",
 };

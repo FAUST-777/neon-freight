@@ -853,7 +853,7 @@ sim.bioBase = S => { let best = null, bs = -1; Object.keys(D.HEROES).forEach(id 
 sim.bioMaxSt = S => Math.ceil(sim.bioBudget(S) * D.BIO.MAXK);
 sim.bioCount = S => S.crew.filter(c => c.bio).length + (S.col.bioQ ? 1 : 0);
 sim.bioOk = S => sim.hasBld(S, 'bio') && !S.col.bioQ && sim.bioCount(S) < D.BIO.MAX && S.crew.length < sim.crewMax() && S.cr >= D.BIO.CR && Object.entries(D.BIO.MAT).every(([k, n]) => (S.col.bag[k] || 0) >= n);
-sim.bioStart = function (S) { if (!sim.bioOk(S)) return false; S.cr -= D.BIO.CR; Object.entries(D.BIO.MAT).forEach(([k, n]) => { S.col.bag[k] -= n; }); S.col.bioQ = { end: Date.now() + D.BIO.TIME * 1000 }; return true; };
+sim.bioStart = function (S) { if (!sim.bioOk(S)) return null; S.cr -= D.BIO.CR; Object.entries(D.BIO.MAT).forEach(([k, n]) => { S.col.bag[k] -= n; }); S.col.bioQ = { end: 0 }; return sim.bioTick(S); };   /* 第 36 輪：不用等，直接產出 */
 sim.bioLeft = S => (S.col.bioQ ? Math.max(0, Math.ceil((S.col.bioQ.end - Date.now()) / 1000)) : 0);
 sim.bioTick = function (S) {
   const q = S.col.bioQ; if (!q || Date.now() < q.end) return null;

@@ -472,3 +472,6 @@ button.dot { position: relative; }
 .rq { display: block; font-style: normal; font-size: 12px; color: #ffb7d5; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #bioName { font: inherit; background: #05080a; color: #fff; border: 2px solid var(--line2); padding: 4px 6px; width: 12em; }
 @media (max-width: 760px) { .ptsel { grid-template-columns: 1fr 1fr; } .ptsel button { grid-column: 1 / -1; } .rq { white-space: normal; } .relics { grid-template-columns: 1fr; } }
+
+/* 第 36 輪：生化船員還沒編輯過 → 編輯按鈕、建築按鈕閃爍 */
+.bioc button.blink, .lots button.blink { animation: blinkGo 0.8s steps(2) infinite; }
