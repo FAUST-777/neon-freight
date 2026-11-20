@@ -184,7 +184,7 @@ Object.values(D.HW).forEach(h => { h.cost = Math.max(10, Math.round(h.cost / 10)
 // ---------------- 飛船優化（技能樹：同一排由左到右，要先開左邊那格）----------------
 // fx：hpP 船體%／armor 裝甲／acc 命中%／rate 射速%／dmgP 傷害%／stageAtk 每過一階段傷害%／cruiseDef 平穩航行後下一階段減傷%
 //     spdP 速度%／eva 閃避／rock 隕石減傷%／capP 容量%／repair 航行維修／loot 戰利品%／reward 任務報酬%
-D.PERK_ROWS = [{ n: '船體', i: '🛡' }, { n: '火力', i: '🎯' }, { n: '機動', i: '⚡' }, { n: '營運', i: '💰' }];
+D.PERK_ROWS = [{ n: '船體', i: '🛡' }, { n: '火力', i: '🎯' }, { n: '機動', i: '⚡' }, { n: '營運', i: '💰' }, { n: '星辰', i: '🌟' }];
 D.PERK_COST = [2000, 6000, 15000, 35000, 80000];
 D.PERKS = [
   { id: 'hp1', row: 0, tier: 0, n: '強化龍骨', d: '船體 +4%', fx: { hpP: 4 } },
@@ -207,6 +207,12 @@ D.PERKS = [
   { id: 'loot1', row: 3, tier: 2, n: '戰利品掃描', d: '遇到寵物的機率 +15%', fx: { petP: 15 } },
   { id: 'rew1', row: 3, tier: 3, n: '老字號招牌', d: '任務報酬 +6%', fx: { reward: 6 } },
   { id: 'rew2', row: 3, tier: 4, n: '女王的人脈', d: '任務報酬 +8%、容量 +4%', fx: { reward: 8, capP: 4 } },
+  // 第 31 輪：星辰系列（效果隨收藏／裝備數量變動，實際數值在 sim.starFx 算）
+  { id: 'st_hoard', row: 4, tier: 0, n: '囤貓症', d: '每擁有一種：船體 容量+5、駕駛艙 閃避+1%、引擎 速度+3、艦首 獲取金錢+1%、貨倉 全武器射程+10', fx: {} },
+  { id: 'st_volley', row: 4, tier: 1, n: '全彈發射', d: '每裝備一個同類型武器：飛彈 攻速+2%、傷害+1%／主炮 命中+2%、傷害+1%／副炮 射程+5、傷害+1%（只加給同類型）', fx: {} },
+  { id: 'st_face', row: 4, tier: 2, n: '外貌協會', d: '每擁有一種頭飾，船體HP +1%', fx: {} },
+  { id: 'st_zoo', row: 4, tier: 3, n: '動物園長', d: '船上每帶一隻寵物：Boss 每次攻擊傷害 -1、Boss 暴擊率 -1%', fx: {} },
+  { id: 'st_rave', row: 4, tier: 4, n: '不要睡起來嗨', d: '每裝上一台無人機：HP 50% 以下時，航行中維修額外 +1/秒', fx: {} },
 ];
 // ---------------- 艦長室（第 9 輪改版）：只養寵物，最多帶 5 隻上船 ----------------
 // 帶上船的寵物：特殊能力生效（重複的能力無效）＋離線時打工賺星幣（inc＝每分鐘）
@@ -525,7 +531,7 @@ Object.values(D.PARTS).forEach(p => { if (p.rep) p.rep = Math.ceil(p.rep / 2); }
 D.EASY_WINS = 10;   // 成功送達 10 次之前，一般任務都是「簡單」
 // 第 20 輪：先只賣一顆（最大的 Eden-3）；第 19 輪買過 a1／a2 的存檔由 sim.migrate 併進 Eden-3
 D.ASTEROIDS = [
-  { id: 'a3', n: '翡翠小行星 Eden-3', cost: 5000, lots: 10, ground: 'grass', far: 'neon', wx: 'rain', d: '有草地有雨水，10 塊地基。遠方是霓虹城市。' },
+  { id: 'a3', n: '翡翠小行星 Eden-3', cost: 1000, lots: 10, ground: 'grass', far: 'neon', wx: 'rain', d: '有草地有雨水，10 塊地基。遠方是霓虹城市。' },
 ];
 D.AST_OLD = { a1: 10000, a2: 32000 };   // 第 19 輪舊小行星的價格（合併時退款用）
 D.COL_GROUND = [{ id: 'grass', n: '草地' }, { id: 'snow', n: '雪原' }, { id: 'sand', n: '紅砂荒漠' }, { id: 'metal', n: '金屬地坪' }, { id: 'crystal', n: '紫晶岩地' }];
@@ -533,12 +539,12 @@ D.COL_FAR = [{ id: 'purple', n: '紫色天空' }, { id: 'neon', n: '霓虹城市
 D.COL_WX = [{ id: 'clear', n: '晴朗' }, { id: 'rain', n: '下雨' }, { id: 'snow', n: '下雪' }, { id: 'acid', n: '酸雨' }, { id: 'meteor', n: '流星雨' }, { id: 'dust', n: '沙塵' }];
 // 建築：farm 可以蓋很多座、可升級；其他每種只能蓋一座（全部小行星合計）
 D.BLD = {
-  farm:    { n: '自動農莊', i: '🌾', cost: 3000, inc: 25, max: 5, one: 1, d: '機器人自動種菜賣錢，每分鐘產出星幣、存在農莊裡，記得回來收成（最多存 {h} 小時）。只能蓋一座，可以升級。' },   // 第 27 輪：只能蓋一座
+  farm:    { n: '自動農莊', i: '🌾', cost: 2000, inc: 25, max: 5, one: 1, d: '機器人自動種菜賣錢，每分鐘產出星幣、存在農莊裡，記得回來收成（最多存 {h} 小時）。只能蓋一座，可以升級。' },   // 第 27 輪：只能蓋一座
   lab:     { n: '武器研究所', i: '🔬', cost: 7500, one: 1, d: '花星幣和時間研發新武器、新零件的設計圖，研發好的設計圖到製作工廠做出來。' },
-  vault:   { n: '戰利品倉庫', i: '📦', cost: 4000, one: 1, d: '蓋好之後，出任務打倒敵人會掉落素材（成功送達才帶得回來），存在這裡。' },
+  vault:   { n: '戰利品倉庫', i: '📦', cost: 66, one: 1, d: '蓋好之後，出任務打倒敵人會掉落素材（成功送達才帶得回來），存在這裡。' },
   factory: { n: '製作工廠', i: '🏭', cost: 6000, one: 1, d: '用戰利品素材＋星幣製作武器和零件。' },
   drone:   { n: '無人機建造場', i: '🛸', cost: 5000, one: 1, d: '花星幣和素材製造無人機。無人機會飄在飛船旁邊一起戰鬥，顏色可以在「外觀」自己調。' },
-  exch:    { n: '星際交易所', i: '📈', cost: 500, one: 1, d: '蓋好之後就可以買賣七大集團的股票賺錢。' },
+  exch:    { n: '星際交易所', i: '📈', cost: 77, one: 1, d: '蓋好之後就可以買賣七大集團的股票賺錢。' },
 };
 // ================= 第 27 輪：無人機（殖民地「無人機建造場」製造；做好就一直跟著飛船，攻擊型在左上、防禦型在右上）=================
 // 圖在 assets/drone/{id}_1~3.webp；第 29 輪：機身和噴火顏色在外觀獨立調整（look.dbody／look.dflame），紅燈、骷髏不變
@@ -568,7 +574,7 @@ D.ADV = {
   HARD: ['pirate', 'chase', 'alien', 'blockade', 'ghost', 'siege', 'siegeA', 'siegeP', 'aster', 'ghost', 'blockade'],
   BOSS_EARLY: ['robooct', 'mutant', 'smuggler', 'worm', 'chickmech', 'tanker', 'judge'],   // 第 7 輪前：陣營 Boss（比較弱）
 };
-D.FARM_UP = lv => Math.round(D.BLD.farm.cost * Math.pow(1.8, lv));   // Lv → Lv+1 的升級費
+D.FARM_UP = lv => 1000 * lv;   // Lv → Lv+1 的升級費（第 31 輪：1,000 起、每級 +1,000）
 D.FARM_CAP_H = 8;
 D.MATS = {
   scrap:  { n: '廢金屬', i: '🔩', d: '海盜船和各種船隻的殘骸。什麼都能拿來做。' },

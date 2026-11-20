@@ -412,3 +412,7 @@ button.repbtn { font-weight: 700; }
 .bjbet button { padding: 6px 8px; font-size: 13px; } .bjbet b { min-width: 70px; text-align: center; font-size: 16px; }
 .bjact button { flex: 1; font-size: 16px; padding: 10px 6px; }
 @media (max-width: 420px) { .bjnpcs { grid-template-columns: 1fr; } }
+
+/* 第 31 輪 */
+button.dot { position: relative; }
+.pnow { color: var(--green); font-size: 12px; }

@@ -1049,6 +1049,8 @@ Dr.run = function (ctx, W, H, R, S, time, T) {
       const big = en.boss ? 1.9 : 1, bw = Math.round(90 * k1 * big), bx = Math.round(ex - bw / 2), by = Math.round(ey - 62 * k1 * big), bh = en.boss ? 4 : 2;
       ctx.fillStyle = '#05080a'; ctx.fillRect(bx - 1, by - 1, bw + 2, bh + 2); ctx.fillStyle = en.boss ? '#ff2b4a' : '#ff3b5c'; ctx.fillRect(bx, by, Math.round(bw * Math.max(0, en.hp / en.max)), bh);
       if (!en.boss) tx(G.t(en.n), ex, ey - 68 * k1, port ? 13 : 16, '#ffffff');   // Boss 名字顯示在上方的計時框
+      { const dd = Math.round(Math.abs(en.d)), inR = R.st && dd <= R.st.range;   /* 第 31 輪：敵人頭上顯示距離（在射程內＝綠色） */
+        tx('↔ ' + dd, ex, en.boss ? by - 10 * k : ey + 56 * k1, port ? 12 : 14, inR ? '#7cff4f' : '#9aa4b8'); }
     }
   });
   // 自己的船

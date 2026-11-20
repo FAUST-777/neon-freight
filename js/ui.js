@@ -60,7 +60,7 @@ function placeDockMe() {
 const needRepair = () => S.hp < sim.stats(S).hp * 0.8;
 function navs() {
   const lowHp = needRepair();
-  const b = ([id, ic, n]) => `<button data-nav="${id}" class="${UI.panel === id ? 'on' : ''} ${id === 'missions' && !S.stats.runs ? 'blink' : ''} ${(id === 'missions' && (sim.storyMission(S) || sim.bossMissions(S).length)) || (S.nw && S.nw[id]) || (id === 'market' && lowHp) ? 'dot' : ''}"><span class="ic">${ic}</span>${t(n)}</button>`;
+  const b = ([id, ic, n]) => `<button data-nav="${id}" class="${UI.panel === id ? 'on' : ''} ${id === 'missions' && !S.stats.runs ? 'blink' : ''} ${(id === 'missions' && (sim.storyMission(S) || sim.bossMissions(S).length)) || (S.nw && S.nw[id]) || (id === 'market' && lowHp) || (id === 'colony' && sim.stkUp(S)) ? 'dot' : ''}"><span class="ic">${ic}</span>${t(n)}</button>`;
   $('#topnav').innerHTML = NAV_TOP.map(b).join('');
   $('#botnav').innerHTML = NAV_BOT.map(b).join('');
 }
@@ -353,8 +353,19 @@ function pPerk() {
   return `<p class="muted small">${t('花星幣點亮強化星盤。每一排由左到右，要先開左邊那一格才能開下一格。已開啟 {a}/{b}。', { a: n, b: D.PERKS.length })}</p>
     <div class="ptree">${D.PERK_ROWS.map((r, ri) => `<div class="prow"><div class="prh">${r.i}<b>${t(r.n)}</b></div>${D.PERKS.filter(p => p.row === ri).sort((a, b) => a.tier - b.tier).map(p => {
       const has = S.perks[p.id], open = sim.perkOpen(S, p), cost = D.PERK_COST[p.tier];
-      return `<div class="pnode ${has ? 'own' : open ? 'open' : 'lock'} ${p.tier ? 'linked' : ''}"><b>${t(p.n)}</b><small>${t(p.d)}</small>${has ? `<span class="good small">✔ ${t('已開啟')}</span>` : open ? `<button class="primary" data-perk="${p.id}" ${S.cr < cost ? 'disabled' : ''}>💰 ${fmt(cost)}</button>` : `<span class="muted small">🔒 ${fmt(cost)}</span>`}</div>`;
+      return `<div class="pnode ${has ? 'own' : open ? 'open' : 'lock'} ${p.tier ? 'linked' : ''}"><b>${t(p.n)}</b><small>${t(p.d)}</small>${has && p.row === 4 ? `<span class="pnow">${starNow(p.id)}</span>` : ''}${has ? `<span class="good small">✔ ${t('已開啟')}</span>` : open ? `<button class="primary" data-perk="${p.id}" ${S.cr < cost ? 'disabled' : ''}>💰 ${fmt(cost)}</button>` : `<span class="muted small">🔒 ${fmt(cost)}</span>`}</div>`;
     }).join('')}</div>`).join('')}</div>`;
+}
+// 第 31 輪：星辰系列目前實際加成
+function starNow(id) {
+  const f = sim.starFx(S)[id] || {}, j = a => a.filter(Boolean).join(' · ') || t('目前沒有加成');
+  const pre = t('目前') + '：';
+  if (id === 'st_hoard') return pre + j([f.capF && t('容量') + ' +' + f.capF, f.eva && t('閃避') + ' +' + f.eva + '%', f.spdF && t('速度') + ' +' + f.spdF, f.reward && t('任務報酬') + ' +' + f.reward + '%', f.rngAll && t('射程') + ' +' + f.rngAll]);
+  if (id === 'st_volley') return pre + j([f.vMis && t('飛彈') + ' ×' + f.vMis, f.vMain && t('主炮') + ' ×' + f.vMain, f.vGun && t('副炮') + ' ×' + f.vGun]);
+  if (id === 'st_face') return pre + j([f.hpP && t('船體HP') + ' +' + f.hpP + '%']);
+  if (id === 'st_zoo') return pre + j([f.bossDef && t('Boss 傷害') + ' -' + f.bossDef, f.bossCrit && t('Boss 暴擊率') + ' -' + f.bossCrit + '%']);
+  if (id === 'st_rave') return pre + j([f.lowRep && t('低血維修') + ' +' + f.lowRep + '/s']);
+  return '';
 }
 function buyPerk(id) {
   const p = D.PERKS.find(x => x.id === id), cost = p && D.PERK_COST[p.tier];
@@ -523,7 +534,7 @@ function lotPanel(A, li) {
   if (L.b === 'farm') { const up = L.lv < B.max ? D.FARM_UP(L.lv) : 0;
     return `<div class="card">${head}<div class="row"><span>${t('產量')} <b class="money">+${fmt(sim.farmRate(L))}</b> ${t('星幣／分鐘')}</span><span>${t('已存')} <b class="money" data-farmamt="${li}">${fmt(sim.farmAmt(L))}</b></span><span class="sp"></span><button class="primary" data-harvest="${li}">🌾 ${t('收成')}</button>${up ? `<button data-farmup="${li}" ${S.cr < up ? 'disabled' : ''}>⬆ Lv${L.lv + 1} 💰${fmt(up)}</button>` : `<span class="muted small">${t('已滿級')}</span>`}</div></div>`; }
   if (L.b === 'drone') return `<div class="card">${head}<div class="parts">${Object.entries(D.DRONES).map(([id, dd]) => `<div class="part"><canvas class="pthumb" width="96" height="64" data-dronei="${id}"></canvas><div class="pi"><b>${t(dd.n)}</b><span class="sxs">${chip('c-fire', t(dd.d))}</span><span class="mats">${matTxt(dd.mat)}</span></div>${S.drones[id] ? `<span class="good small">✔ ${t('已擁有')}</span>` : `<button class="primary" data-mkdrone="${id}" ${sim.droneOk(S, id) ? '' : 'disabled'}>🔨 ${fmt(dd.cr)}</button>`}</div>`).join('')}</div><p class="muted small">${t('做好的無人機會一直跟著飛船：攻擊型飄在左上、防禦型飄在右上。可以在「改造飛船」裝上／卸下、在「外觀」調整顏色。')}</p></div>`;
-  if (L.b === 'exch') return `<div class="card">${head}<button class="primary" data-nav="stock">📈 ${t('進入交易所')}</button></div>`;
+  if (L.b === 'exch') return `<div class="card">${head}<button class="primary ${sim.stkUp(S) ? 'dot' : ''}" data-nav="stock">📈 ${t('進入交易所')}</button></div>`;
   if (L.b === 'vault') return `<div class="card">${head}<button class="primary" data-bag>🎒 ${t('打開倉庫')}</button></div>`;
   if (L.b === 'lab') { const rs = S.col.rs;
     return `<div class="card">${head}${rs ? `<p>🔬 ${t('研發中：{n}', { n: pn(rs.id) })}　⏳ <b data-rsleft>${sim.resLeft(S)}</b> ${t('秒')}</p>` : ''}<div class="parts">${D.CRAFT.filter(r => r.rs).map(r => { const p = D.PARTS[r.id], done = S.col.bp[r.id];
@@ -540,7 +551,7 @@ function pColony() {
   const rate = sim.farms(S).reduce((a, L) => a + sim.farmRate(L), 0);
   return `<div class="tabs asts">${C.ast.map((a, i) => `<button data-ast="${i}" class="${i === C.cur ? 'on' : ''}">🪐 ${t(D.ASTEROIDS.find(x => x.id === a.id).n)}</button>`).join('')}${C.ast.length < D.ASTEROIDS.length ? `<button data-astbuy>🛒 ${t('買小行星')}</button>` : ''}</div>
     <div class="colony"><canvas id="colCv" width="${Dr.COL_W}" height="${Dr.COL_H}"></canvas></div>
-    <div class="row small roomsum"><span>🌾 ${t('農莊產量')} <b class="money">+${fmt(rate)}</b> ${t('星幣／分鐘')}</span><span>${t('可收成')} <b class="money" data-farmtot>${fmt(tot)}</b></span><span class="sp"></span><button class="primary" data-harvest="all" ${tot ? '' : 'disabled'}>🌾 ${t('全部收成')}</button>${sim.hasBld(S, 'vault') ? `<button data-bag>🎒 ${t('倉庫')}</button>` : ''}${sim.hasBld(S, 'exch') ? `<button data-nav="stock">📈 ${t('交易所')}</button>` : ''}</div>
+    <div class="row small roomsum"><span>🌾 ${t('農莊產量')} <b class="money">+${fmt(rate)}</b> ${t('星幣／分鐘')}</span><span>${t('可收成')} <b class="money" data-farmtot>${fmt(tot)}</b></span><span class="sp"></span><button class="primary" data-harvest="all" ${tot ? '' : 'disabled'}>🌾 ${t('全部收成')}</button>${sim.hasBld(S, 'vault') ? `<button data-bag>🎒 ${t('倉庫')}</button>` : ''}${sim.hasBld(S, 'exch') ? `<button data-nav="stock" class="${sim.stkUp(S) ? 'dot' : ''}">📈 ${t('交易所')}</button>` : ''}</div>
     <div class="lots">${A.lots.map((L, i) => `<button data-lot="${i}" class="${sel === i ? 'on' : ''}">${lotName(L)}</button>`).join('')}</div>
     ${sel != null ? lotPanel(A, sel) : `<p class="muted small">👆 ${t('點畫面上的地基（或上面的按鈕）蓋建築、管理建築。')}</p>`}
     <div class="card"><h3>🎨 ${t('星球外觀')}<span class="muted small">${t('免費切換')}</span></h3>${envBtns('ground', D.COL_GROUND, A.ground)}${envBtns('far', D.COL_FAR, A.far)}${envBtns('wx', D.COL_WX, A.wx)}</div>
@@ -1070,7 +1081,7 @@ function frame(now) {
     const ft = $('[data-freet]'); if (ft) { const l = freeLeft(); if (l) ft.textContent = l; else renderPanel(); }   // 第 18 輪：免費維修倒數
     const mr = $('#mRef'); if (mr) mr.textContent = t('{n} 秒後刷新', { n: Math.max(0, Math.ceil(D.MISSION_REFRESH - S.missionsT)) });
   }
-  stockT += dt; if (stockT >= D.STOCK_TICK) { stockT = 0; sim.stockTick(S); if (UI.panel === 'stock') renderPanel(); }
+  stockT += dt; if (stockT >= D.STOCK_TICK) { stockT = 0; sim.stockTick(S); if (UI.panel === 'stock') renderPanel(); const up = sim.stkUp(S); if (up !== UI.stkUp) { UI.stkUp = up; navs(); if (UI.panel === 'colony') renderPanel(); } }
   saveT += dt; if (saveT >= 10) { saveT = 0; save(); }
   requestAnimationFrame(frame);
 }
