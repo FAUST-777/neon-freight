@@ -845,6 +845,7 @@ function runHud(full) {
   const b = R.ens && R.ens[0] && (R.ens[0].boss || R.ens[0].raid) ? R.ens[0] : null, bt = $('#bosstime');
   if (bt) { bt.hidden = !b || !b.alive; if (b) { const left = Math.max(0, Math.ceil(b.time - R.st_t)); bt.innerHTML = `${b.raid ? '🏴‍☠️ ' + esc(b.n) : '👑 ' + t(b.n)}　⏱ <b class="${left <= 10 ? 'bad' : ''}">${left}</b>${t('秒')}`; } }
   const fight = (R.ens || []).some(e => e.alive); UI.mus = fight ? 'fight' : 'run';
+  const orr = $('#outrng'); if (orr) { const on = (R.outT || 0) > 1.2 && R.outN > 0; if (orr.hidden === on) orr.hidden = !on; if (on) { const tx = '⚠ ' + t('{n} 個武器距離打不到', { n: R.outN }) + `<small>${t('速度比敵人快才能慢慢逼近（最近 100）')}</small>`; if (orr.innerHTML !== tx) orr.innerHTML = tx; } }   /* 第 42 輪 */
 }
 function endRun() {
   if (UI.R && UI.R.raid) { raidFinish(); return; }   /* 第 33 輪 */

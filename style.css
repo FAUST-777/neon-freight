@@ -518,3 +518,9 @@ button.dot { position: relative; }
 .pldr:not(.big) .ldb span { font-size: 10px; line-height: 1.2; text-align: center; word-break: keep-all; }
 .ldb { position: relative; }
 .ldb em { position: absolute; left: 4px; top: 2px; font-style: normal; font-size: 14px; color: #ffd23f; text-shadow: 1px 1px 0 #000; z-index: 1; }
+/* 第 42 輪：武器打不到的提示 */
+#runui .outrng { position: absolute; top: calc(var(--toph, 56px) + 104px); left: 50%; transform: translateX(-50%); z-index: 4; padding: 4px 12px; background: #2a1a05; border: 2px solid #ff9a3c; box-shadow: 3px 3px 0 #000; color: #ffd23f; font-size: 15px; text-align: center; white-space: nowrap; animation: outrng 1s steps(2) infinite; }
+#runui .outrng small { display: block; font-size: 11px; color: var(--muted); }
+#runui .outrng[hidden] { display: none; }
+@keyframes outrng { 50% { border-color: #ffd23f; } }
+@media (max-width: 700px) { #runui .outrng { top: calc(var(--toph, 56px) + 84px); font-size: 13px; } }

@@ -307,7 +307,7 @@ function mkEnemy(R, type, front, mul) {
     A = pick(pool.length ? pool : D.ALIENS);
   }
   const hm = A ? A.hp : 1, dm = A ? A.dmg : 1;
-  const e = { type, sp: A && A.id, n: A ? A.n : E.n, hp: E.hp * ks * hm * mul, dmg: E.dmg * (0.7 + ks * 0.3) * dm * mul, cd: E.cd, acc: E.acc, range: E.range, eva: E.eva, spd: E.spd ? E.spd * (0.85 + ks * 0.15) : 0, hold: E.hold || 0, loot: E.loot || 1, t: rnd(0.5, 1), alive: true };
+  const e = { type, sp: A && A.id, n: A ? A.n : E.n, hp: E.hp * ks * hm * mul, dmg: E.dmg * (0.7 + ks * 0.3) * dm * mul, cd: E.cd, acc: E.acc, range: E.range, eva: E.eva, spd: E.spd ? E.spd * (0.85 + ks * 0.15) : 0, kspd: (E.kspd || 0) * (0.85 + ks * 0.15), hold: E.hold || 0, loot: E.loot || 1, t: rnd(0.5, 1), alive: true };
   e.max = e.hp;
   if (front) { e.d = 1400; if (type === 'alien') { e.hold = 90; e.spd = 0; } }
   else {
@@ -352,13 +352,15 @@ function hurt(R, d, why, cont, whyN) {
   if (R.hp <= 0 && !R.result) { R.hp = 0; R.result = 'fail'; R.why = why; R.whyN = whyN; }
 }
 // Boss 移動：近戰型從後面追（會衝刺，速度不夠會被追上）；高速型在前方遠遠繞（你越快越近）；重裝型慢慢逼近
+// 第 42 輪：到定點之後，比敵人快多少就慢慢往前逼（差越多越快，最快 60/秒）
+const pushIn = (my, ref) => Math.min(60, Math.max(0, (my - (ref || 0)) * 0.3));
 function bossMove(R, en, dt) {
   const sp = R.st.speed, osc = Math.sin(R.st_t * 0.9 + 1);
   if (en.kind === 'melee') {   // 近戰型：每 7 秒左右衝刺一次（2.8 倍速、約 2 秒），平常 0.85 倍速；最遠只落後到 500（主炮、飛彈打得到）
     en.lunge = osc > 0.62; en.d = clamp(en.d + (en.spd * (en.lunge ? 2.8 : 0.85) - sp) * dt, -500, -40);
   }
-  else if (en.kind === 'ranged') en.d = clamp(en.d + (en.spd * (1 + 0.3 * osc) - sp) * dt * 0.8, 260, 980);
-  else en.d = Math.max(en.hold, en.d - 160 * dt);
+  else if (en.kind === 'ranged') en.d = clamp(en.d + Math.max(-60, (en.spd * (1 + 0.3 * osc) - sp) * 0.8) * dt, D.MIN_D, 980);   /* 第 42 輪：最近 100，靠近最快 60/秒 */
+  else en.d = en.d > en.hold ? Math.max(en.hold, en.d - 160 * dt) : Math.max(D.MIN_D, en.d - pushIn(sp, en.kspd || ((D.BOSSES[en.boss] || {}).anc ? 130 : 100)) * dt);   /* 第 42 輪：到定點後，比牠快就慢慢逼近 */
 }
 const WHY = { alien: '被異形撕裂了', blockade: '被封鎖衛星擊沉了', ghost: '被鬼盜船擊沉了', boss: '被 {n} 擊沉了' };
 function dropMats(R, en) {
@@ -401,9 +403,9 @@ sim.step = function (R, dt) {
     if (!en.alive) return;
     if (en.boss) bossMove(R, en, dt);
     else if (en.prac) { const P = R.prac; if (P.mode) { const v = P.mode === 'int' ? st.speed + 160 : Math.max(40, st.speed * 0.45); const mn = Math.min(P.mode === 'int' ? 260 : 380, Math.min(...st.wpns.map(w => w.range), 9999) * 0.9); en.d = Math.sign(en.d) * Math.max(mn, Math.abs(en.d) - v * dt); } }   /* 第 39 輪：靶船從遠到近，最近 260（射程更短的武器就再靠近一點），不會疊在船上 */
-    else if (en.raid) { const away = en.d < en.hold; en.d = clamp(en.d + ((away ? en.spd : -en.spd) - st.speed) * dt * 0.8, 150, 1500); }   /* 第 35 輪：最近 150，兩艘船不會疊在一起 */   /* 第 33 輪：你一直追；對方想保持 hold 的距離 */
+    else if (en.raid) { const away = en.d < en.hold; en.d = clamp(en.d + Math.max(-60, ((away ? en.spd : -en.spd) - st.speed) * 0.8) * dt, D.MIN_D, 1500); }   /* 第 42 輪：最近 100、靠近最快 60/秒 */   /* 第 33 輪：你一直追；對方想保持 hold 的距離 */
     else {
-      if (en.d > 0) en.d = Math.max(en.hold, en.d - 150 * dt);                 // 前方：慢慢逼近到自己的射程
+      if (en.d > 0) en.d = en.d > en.hold || en.hold <= D.MIN_D ? Math.max(en.hold, en.d - 150 * dt) : Math.max(D.MIN_D, en.d - pushIn(st.speed, en.kspd) * dt);   /* 第 42 輪：到定點後，比牠快就慢慢逼近到 100 */                 // 前方：慢慢逼近到自己的射程
       else en.d += (en.spd - st.speed) * dt;                                    // 後方追兵：比速度
       if (en.d < -1150) { en.alive = false; en.gone = 1; R.fx.push({ k: 'txt', v: G.t('成功甩掉了！'), t: 0, c: '#7cff4f' }); return; }
       if (en.d < 0 && en.d > -40) en.d = -40;
@@ -437,7 +439,11 @@ sim.step = function (R, dt) {
     R.rocks = R.rocks.filter(r => !r.done && r.hp > 0);
   }
   // 我方開火：每一門武器各自冷卻；射程內有 Boss 先打 Boss，不然打最近的
-  const alive = R.ens.filter(e => e.alive && !(e.prac && !R.prac.mode));   /* 第 39 輪：靶場還沒按開始就不開火 */
+  const alive = R.ens.filter(e => e.alive && !(e.prac && !R.prac.mode));
+  /* 第 42 輪：距離卡住（不再靠近）時，算有幾門武器打不到最近的敵人 → 戰鬥畫面提示 */
+  if (alive.length) { const md = Math.min(...alive.map(e => Math.abs(e.d))), n = st.wpns.filter(w => w.range < md).length, still = R.lastMd != null && Math.abs(md - R.lastMd) < 25 * dt;
+    R.lastMd = md; R.outN = n; R.outT = n && still ? (R.outT || 0) + dt : 0; }
+  else { R.lastMd = null; R.outT = 0; R.outN = 0; }   /* 第 39 輪：靶場還沒按開始就不開火 */
   st.wpns.forEach((w, i) => {
     R.cds[i] -= dt;
     if (R.cds[i] > 0) return;

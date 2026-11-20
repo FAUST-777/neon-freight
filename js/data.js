@@ -314,12 +314,13 @@ D.STAGE_LEN = 1600;        // 每段的航行距離
 D.SPEED_SCALE = 1.0;       // 顯示速度 → 每秒前進距離
 D.DIFF_N = ['', '', '', '簡單', '普通', '中等', '困難', '地獄'];
 // 敵人（依難度放大）
+D.MIN_D = 100;   // 第 42 輪：跟敵人最近的距離（前方）；kspd＝牠停下來之後的「維持速度」，你比牠快才逼得近
 D.ENEMY = {
-  pirate:   { n: '海盜船', hp: 70, dmg: 6, cd: 1.1, acc: 0.6, range: 420, eva: 8, spd: 0, hold: 240 },
+  pirate:   { n: '海盜船', hp: 70, dmg: 6, cd: 1.1, acc: 0.6, range: 420, eva: 8, spd: 0, hold: 240, kspd: 80 },
   chase:    { n: '海盜快艇', hp: 55, dmg: 5, cd: 0.9, acc: 0.55, range: 380, eva: 12, spd: 110 },
   alien:    { n: '虛空異形', hp: 210, dmg: 16, cd: 1.6, acc: 0.7, range: 130, eva: 5, spd: 0 },   // 第 7 輪：血變多、速度跟你差不多（快的船甩得掉）、只有被追到很近才會被咬
-  blockade: { n: '封鎖衛星', hp: 200, dmg: 12, cd: 1.5, acc: 0.65, range: 650, eva: 0, spd: 0, hold: 300 },
-  ghost:    { n: '鬼盜船', hp: 320, dmg: 17, cd: 0.95, acc: 0.72, range: 540, eva: 14, spd: 0, hold: 260, loot: 2.2 },   // 高級海盜：更強更硬、戰利品多
+  blockade: { n: '封鎖衛星', hp: 200, dmg: 12, cd: 1.5, acc: 0.65, range: 650, eva: 0, spd: 0, hold: 300, kspd: 30 },
+  ghost:    { n: '鬼盜船', hp: 320, dmg: 17, cd: 0.95, acc: 0.72, range: 540, eva: 14, spd: 0, hold: 260, loot: 2.2, kspd: 120 },   // 高級海盜：更強更硬、戰利品多
 };
 // 第 7 輪：異形種類（每次異形階段隨機一種；hp／dmg 是倍率）
 D.ALIENS = [
