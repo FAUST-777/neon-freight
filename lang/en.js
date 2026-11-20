@@ -1325,4 +1325,10 @@ G.I18N.en = {
 "飛彈很貴，請省著點打": "Missiles are pricey, aim carefully",
 "驅散女王的幻影": "Queen's Phantom Dispelled",
 "生化船員 {n} 誕生了！點閃爍的「編輯」設定名字、外觀和能力": "Bio crew {n} is born! Tap the blinking \"Edit\" to set name, look and stats",
+"◆三叉分裂飛彈": "◆Trident Split Missile",
+"◆重核胖子飛彈": "◆Fat Core Missile",
+"升空後一分為三，三枚黃色細飛彈同時撲向目標。": "Splits in three after launch; three thin yellow missiles dive at the target together.",
+"又粗又胖的重型彈頭，塞了整顆 Boss 核心。飛得慢，炸得很大。": "A fat, heavy warhead stuffed with a whole Boss core. Slow to fly, huge to blow.",
+"彈體邊飛邊螺旋旋轉，很難攔截。": "Spirals as it flies, making it hard to intercept.",
+"藍旋渦輪飛彈": "Blue Vortex Turbo Missile",
 };

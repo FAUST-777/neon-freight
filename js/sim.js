@@ -55,7 +55,7 @@ sim.migrate = function (S, oldHair, pre11) {
   // 第 6 輪：武器數量上限、零件各自的顏色、艦長室
   S.ship.wpn = S.ship.wpn.filter((id, i, a) => (D.PARTS[id] || {}).type && a.indexOf(id) === i).slice(0, D.WPN_SLOTS);   // 第 14 輪：總共 11 格
   // 第 14 輪：外觀還是舊預設色的 → 改成美術圖原色；職業能力值全部 12（保留自己加的點數）
-  if (S.look.hull === '#3f5f5c') S.look.hull = ''; if (S.look.trim === '#ff4d5a') S.look.trim = ''; if (S.look.glow === '#2fe6ff') S.look.glow = '';
+  if (!S.job14) { if (S.look.hull === '#3f5f5c') S.look.hull = ''; if (S.look.trim === '#ff4d5a') S.look.trim = ''; if (S.look.glow === '#2fe6ff') S.look.glow = ''; }   // 第 38 輪：只對第 14 輪以前的存檔做一次（以前每次讀檔都跑，選紅色霓虹邊線／青色引擎光會被洗掉）
   const me = S.crew[0], OLDJ = { artist: [7, 7, 7, 7], pet: [5, 5, 4, 12], fund: [12, 5, 4, 5], necro: [5, 4, 12, 5], templar: [4, 12, 5, 5] };
   if (me && me.me && !S.job14 && OLDJ[me.job]) { D.STATS.forEach((k, i) => { me.st[k] = 12 + Math.max(0, (me.st[k] || 0) - OLDJ[me.job][i]); }); } S.job14 = 1;
   if (!S.look.pc) S.look.pc = {};

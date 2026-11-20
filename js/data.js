@@ -112,6 +112,7 @@ D.PARTS = {
   s_bio:   { slot: 'wpn', type: 'missile', n: '雨傘生化飛彈', w: 12, range: 950, cd: 4.5, dmg: 55, acc: 0.96, cost: 18000, fac: 'bio', rep: 30, d: '彈頭裡裝了什麼，生醫公司說是商業機密。' },
   s_drill: { slot: 'wpn', type: 'missile', n: '天空洞鑽地飛彈', w: 16, range: 1000, cd: 5, dmg: 72, acc: 0.97, cost: 25000, fac: 'rift', rep: 30, d: '本來是拿來炸礦坑的。拿來炸船也很好用。' },
   s_chick: { slot: 'wpn', type: 'missile', n: '炸雞追蹤飛彈', w: 8, range: 850, cd: 3.5, dmg: 34, acc: 0.97, cost: 15000, fac: 'tsmc', rep: 35, d: '用炸雞香味鎖定目標。沒有人逃得過炸雞。' },
+  s_spiral: { slot: 'wpn', type: 'missile', n: '藍旋渦輪飛彈', w: 15, range: 1000, cd: 4.6, dmg: 80, acc: 0.97, cost: 34000, d: '彈體邊飛邊螺旋旋轉，很難攔截。' },
 };
 D.WPN_SLOTS = 11;   // 第 14 輪：不再分主炮／飛彈／副炮的數量，總共 11 格自由配裝（同一款只能裝一個，容量要夠）
 // 第 13 輪：主炮砲彈（球）、副炮子彈（線段）各自的顏色＝零件的 fxc   // 第 6 輪：主炮最多 4 門、飛彈 3 個、副炮 4 門
@@ -607,6 +608,8 @@ Object.assign(D.PARTS, {
   c_xeno:   { slot: 'cargo', n: '◆異形晶體冷凍艙', v: 2, w: 12, cap: 72, cold: 1, cost: 0, gift: 1, craft: 1, as: 'c_cold', d: '異形晶體會自己降溫，拿來做冷凍艙剛好。' },
   m_plasma: { slot: 'wpn', type: 'main', fxc: '#2fe6ff', n: '◆電漿重砲', w: 18, range: 640, cd: 1.5, dmg: 64, acc: 0.84, cost: 0, gift: 1, craft: 1, as: 'm_beam', d: '把敵艦的電漿核心直接塞進砲管。' },
   s_xeno:   { slot: 'wpn', type: 'missile', n: '◆異形酸液飛彈', w: 12, range: 1000, cd: 4, dmg: 88, acc: 0.97, cost: 0, gift: 1, craft: 1, as: 's_bio', d: '彈頭裝滿異形的酸液，連裝甲都會融化。' },
+  s_fat:    { slot: 'wpn', type: 'missile', n: '◆重核胖子飛彈', w: 16, range: 1050, cd: 4.6, dmg: 122, acc: 0.97, cost: 0, gift: 1, craft: 1, d: '又粗又胖的重型彈頭，塞了整顆 Boss 核心。飛得慢，炸得很大。' },
+  s_tri:    { slot: 'wpn', type: 'missile', n: '◆三叉分裂飛彈', w: 13, range: 1050, cd: 3.8, dmg: 100, acc: 0.98, cost: 0, gift: 1, craft: 1, d: '升空後一分為三，三枚黃色細飛彈同時撲向目標。' },
   g_ghost:  { slot: 'wpn', type: 'gun', fxc: '#9dffcf', n: '◆幽靈相位機砲', w: 4, range: 420, cd: 0.13, dmg: 12, acc: 0.8, cost: 0, gift: 1, craft: 1, as: 'g_storm', d: '子彈會短暫穿過另一個維度，很難閃。' },
   e_plasma: { slot: 'engine', n: '◆電漿躍遷引擎', v: 3, w: 16, thrust: 250, cost: 0, gift: 1, craft: 1, as: 'e_super', d: '用 Boss 核心點火的引擎。' },
   w_core:   { slot: 'bow', n: '◆核心衝角艏', v: 1, w: 6, armor: 6, eva: 2, rock: 40, cost: 0, gift: 1, craft: 1, as: 'w_spike', d: '把 Boss 核心的外殼磨成衝角。' },
@@ -620,6 +623,8 @@ D.CRAFT = [
   { id: 'g_ghost', rs: [30000, 600], mat: { ecto: 6, chip: 6 }, cr: 16000 },
   { id: 'e_plasma', rs: [40000, 720], mat: { plasma: 10, core: 1 }, cr: 22000 },
   { id: 'w_core', rs: [50000, 900], mat: { core: 2, scrap: 10 }, cr: 25000 },
+  { id: 's_fat', rs: [45000, 720], mat: { plasma: 8, core: 1, scrap: 10 }, cr: 18000 },
+  { id: 's_tri', rs: [45000, 720], mat: { xeno: 6, ecto: 6, chip: 6 }, cr: 18000 },
 ];
 
 // ================= 第 33 輪：海盜掠奪（星際冒險的第二條路線）=================

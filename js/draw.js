@@ -211,7 +211,7 @@ function shipBody(ctx, ship, look, t, o) {
   const wp = (ship.wpn || []).map(id => Object.assign({}, P(id), { id: P(id).as || id }));   // 第 11 輪：獎勵武器沿用某款外觀（as）
   const mis = wp.filter(w => w.type === 'missile'), guns = wp.filter(w => w.type === 'main'), subs = wp.filter(w => w.type === 'gun'), wcol = PCL.wpn || shade(base, 0.12);
   // 飛彈發射塊：從指揮台後面往艦尾排
-  const MW = { s_swarm: 32, s_bio: 30, s_drill: 36, s_chick: 22 };
+  const MW = { s_swarm: 32, s_bio: 30, s_drill: 36, s_chick: 22, s_fat: 34, s_tri: 30, s_spiral: 34 };
   // 第 6 輪：飛彈最多 3 個，每層最多 2 個；第二層疊在支架上（往船尾錯開），每個都保持看得清楚的大小
   const availM = (-70) - (R + 16), misRows = [mis.slice(0, 2), mis.slice(2)];
   const drawMis = (list, lift, shift) => {
@@ -657,10 +657,49 @@ Dr.missile = function (ctx, id, s) {
   if (id === 's_bio') { F('#05080a', -6, -2.5, 13, 5); F('#d6ffb8', -5, -1.5, 9, 3); F('#ff3b3b', -2, -1.5, 2, 3); F('#7cff4f', 4, -1.5, 3, 3); F('#3c8a2a', -6, -3.5, 3, 2); F('#3c8a2a', -6, 1.5, 3, 2); }
   else if (id === 's_drill') { F('#05080a', -7, -3, 13, 6); F('#8f9aa6', -6, -2, 8, 4); F('#ff9a3c', -6, -2, 2, 4); poly(ctx, [[2, -3], [9, 0], [2, 3]]); ctx.fillStyle = '#c9d2db'; ctx.fill(); F('#3b3f48', 4, -1, 1, 2); F('#3b3f48', 6, -0.5, 1, 1); F('#55606c', -7, -4, 3, 2); F('#55606c', -7, 2, 3, 2); }
   else if (id === 's_chick') { F('#f4f0e6', -7, -1, 5, 2); F('#f4f0e6', -8, -2, 2, 1.5); F('#f4f0e6', -8, 0.5, 2, 1.5); ctx.fillStyle = '#05080a'; ctx.beginPath(); ctx.ellipse(1, 0, 5.5, 3.6, 0, 0, TAU); ctx.fill(); ctx.fillStyle = '#c8792a'; ctx.beginPath(); ctx.ellipse(1, 0, 4.6, 2.8, 0, 0, TAU); ctx.fill(); F('#f0b25a', -1, -2, 4, 1); }
+  else if (id === 's_fat') {   // 第 38 輪：重核胖子（粗短、紅色彈頭、黃黑警示帶）
+    ctx.fillStyle = '#05080a'; ctx.beginPath(); ctx.ellipse(0, 0, 8.5, 5, 0, 0, TAU); ctx.fill(); F('#05080a', -11, -6, 4, 12);
+    ctx.fillStyle = '#4a4f5a'; ctx.beginPath(); ctx.ellipse(-0.5, 0, 7.3, 3.9, 0, 0, TAU); ctx.fill();
+    F('#7a808c', -6, -3, 9, 1.5); ctx.fillStyle = '#d2283a'; ctx.beginPath(); ctx.ellipse(5, 0, 3.4, 3.2, 0, -Math.PI / 2, Math.PI / 2); ctx.fill();
+    F('#ffd23f', -3, -3.6, 1.5, 7.2); F('#05080a', -1.5, -3.6, 1.5, 7.2); F('#ffd23f', 0, -3.6, 1.5, 7.2);
+    F('#2b2f36', -10, -5, 3, 3); F('#2b2f36', -10, 2, 3, 3); F('#ff9a3c', -9, -1, 2, 2); }
+  else if (id === 's_tri') { F('#05080a', -7, -1.2, 13, 2.4); F('#ffd23f', -6, -0.6, 10, 1.2); F('#fff7b0', 4, -0.6, 2, 1.2); F('#c89a1a', -7, -2, 2, 1); F('#c89a1a', -7, 1, 2, 1); }   // 三叉：細長黃色小飛彈
+  else if (id === 's_tri0') { F('#05080a', -7, -2.5, 14, 5); F('#3a3f48', -6, -1.5, 9, 3); F('#ffd23f', 0, -2, 1.5, 4); F('#ffd23f', 3, -1.5, 1.5, 3); F('#d2283a', 5, -1, 2, 2); }   // 三叉：還沒分裂的母彈
+  else if (id === 's_spiral') { F('#05080a', -7, -2.5, 14, 5); F('#1d5fd6', -6, -1.5, 10, 3); F('#7fd8ff', -4, -1.5, 1.5, 3); F('#7fd8ff', -1, -1.5, 1.5, 3); F('#7fd8ff', 2, -1.5, 1.5, 3); F('#e6f6ff', 4, -1, 3, 2); F('#2fb8ff', -8, -3.5, 3, 2); F('#2fb8ff', -8, 1.5, 3, 2); }
   else { F('#05080a', -4, -1.5, 9, 3); F('#dfe6ee', -3, -1, 6, 2); F('#ff3b3b', 3, -1, 2, 2); F('#8f9aa6', -4, -2, 2, 1); F('#8f9aa6', -4, 1, 2, 1); }
   ctx.restore();
 };
-const MIS_TRAIL = { s_bio: '#7cff4f', s_drill: '#ff9a3c', s_chick: '#ffd23f', s_swarm: '#dfe6ee' };
+const MIS_TRAIL = { s_bio: '#7cff4f', s_drill: '#ff9a3c', s_chick: '#ffd23f', s_swarm: '#dfe6ee', s_fat: '#ff6b3d', s_tri: '#ffd23f', s_spiral: '#2fb8ff' };
+// 第 38 輪：飛彈飛行（我方、掠奪對手共用）：L 發射點 → A 升空頂點 → b 目標；p＝進度 0～1
+//   蜂群：3 枚錯開；三叉：升空時 1 枚母彈，過頂點後 Y 字分成 3 枚黃色細飛彈、最後收攏打中；藍旋：邊飛邊螺旋、雙股藍色尾煙；胖子：大一號、粗尾煙
+Dr.misFly = function (ctx, wid, L, A, b, p, k) {
+  const at = q => { if (q < 0.3) { const u = q / 0.3, e = 1 - (1 - u) * (1 - u); return [L[0] + (A[0] - L[0]) * e, L[1] + (A[1] - L[1]) * e]; } const v = (q - 0.3) / 0.7, e = v * v * 0.6 + v * 0.4; return [A[0] + (b[0] - A[0]) * e, A[1] + (b[1] - A[1]) * e]; };
+  const nrm = q => { const P0 = at(q), P1 = at(Math.max(0, q - 0.02)), dx = P0[0] - P1[0], dy = P0[1] - P1[1], dl = Math.hypot(dx, dy) || 1; return [-dy / dl, dx / dl]; };
+  const tri = wid === 's_tri', spi = wid === 's_spiral', fat = wid === 's_fat';
+  const n = wid === 's_swarm' || (tri && p >= 0.3) ? 3 : 1, ms = Math.max(1, k * 1.3) * (fat ? 1.25 : 1);
+  // 每一枚在進度 q 的位置（含側向偏移）
+  const pos = (q, j) => {
+    const P0 = at(q);
+    if (tri) { if (q < 0.3) return P0; const v = (q - 0.3) / 0.7, sp = (j - 1) * 26 * k * Math.pow(Math.sin(Math.min(1, v * 1.25) * Math.PI), 0.7), N = nrm(q); return [P0[0] + N[0] * sp, P0[1] + N[1] * sp]; }
+    if (spi) { const N = nrm(q), w = Math.sin(q * 26) * 7 * k * Math.min(1, q * 4); return [P0[0] + N[0] * w, P0[1] + N[1] * w]; }
+    const off = (j - (n - 1) / 2) * 5 * k; return [P0[0] + off * 0.4, P0[1] + off];
+  };
+  for (let j = 0; j < n; j++) {
+    const q = tri ? p : Math.max(0, p - j * 0.06); if (q <= 0) continue;
+    const P0 = pos(q, j), P1 = pos(Math.max(0, q - 0.015), j);
+    for (let i = 1; i <= (spi ? 12 : 7); i++) {   // 尾煙：沿著路徑往回取樣
+      const qq = Math.max(0, q - i * (spi ? 0.018 : 0.025)), tp = pos(qq, j), sz = Math.max(1, Math.round((fat ? 4 : wid === 's_drill' ? 3 : tri ? 1.5 : 2) * k));
+      ctx.globalAlpha = Math.max(0, (spi ? 0.8 : 0.7) - i * (spi ? 0.06 : 0.09));
+      ctx.fillStyle = spi && i % 2 ? '#bfe8ff' : MIS_TRAIL[wid] || '#fff';
+      if (spi) { const N = nrm(qq), w2 = Math.cos(qq * 26) * 4 * k; ctx.fillRect(Math.round(tp[0] + N[0] * w2 - sz / 2), Math.round(tp[1] + N[1] * w2 - sz / 2), sz, sz); ctx.fillStyle = '#1d5fd6'; ctx.fillRect(Math.round(tp[0] - N[0] * w2 - sz / 2), Math.round(tp[1] - N[1] * w2 - sz / 2), sz, sz); }
+      else ctx.fillRect(Math.round(tp[0] - sz / 2), Math.round(tp[1] - sz / 2), sz, sz);
+    }
+    ctx.globalAlpha = 1;
+    if (tri && j === 1 && q >= 0.3 && q < 0.36) { ctx.fillStyle = '#fff7b0'; ctx.globalAlpha = 1 - (q - 0.3) / 0.06; ctx.beginPath(); ctx.arc(P0[0], P0[1], 7 * k, 0, TAU); ctx.fill(); ctx.globalAlpha = 1; }   // 分裂的閃光
+    ctx.save(); ctx.translate(Math.round(P0[0]), Math.round(P0[1])); ctx.rotate(q < 0.3 ? -Math.PI / 2 : Math.atan2(P0[1] - P1[1], P0[0] - P1[0]));
+    Dr.missile(ctx, tri && q < 0.3 ? 's_tri0' : wid, ms); ctx.restore();
+  }
+};
 // ---------------- 船員大頭照（第 5 輪：像素紙娃娃）----------------
 // 64×64 像素格，每個人的頭、眼睛、嘴巴、耳朵位置都固定（Dr.FACE），頭飾才能對準：
 //   頭頂 y≈11、眼睛 y=28、嘴巴 y=37、耳朵 x=20／43、臉中線 x=32
@@ -1077,30 +1116,12 @@ Dr.run = function (ctx, W, H, R, S, time, T) {
     else { a = shipPt(s.to); b = EP(s.to); if ((R.st.wpns[s.wi] || {}).drone) a = [a[0] - 40 * k, a[1] - 40 * k]; }   // 第 27 輪：無人機的副炮從左上方射出
     if (s.en && s.wid && (D.PARTS[s.wid] || {}).type === 'missile') {   /* 第 34 輪：掠奪對手用跟我方一樣的飛彈動畫（從對方船升空、俯衝打過來）*/
       const wid = (D.PARTS[s.wid] || {}).as || s.wid, L = [a[0], a[1] - 10 * k],   /* 第 37 輪：特殊飛彈跟我方一樣借用造型（as） */ A = [L[0] - 6 * k, Math.max(6, L[1] - 70 * k)]; b = [sx - 10 * k, sy - 4 * k];   /* 第 35 輪：瞄準我方船身中央（以前瞄船頭，近戰時對方疊在船頭上，看起來像打自己） */
-      const at = q => { if (q < 0.3) { const u = q / 0.3, e = 1 - (1 - u) * (1 - u); return [L[0] + (A[0] - L[0]) * e, L[1] + (A[1] - L[1]) * e]; } const v = (q - 0.3) / 0.7, e = v * v * 0.6 + v * 0.4; return [A[0] + (b[0] - A[0]) * e, A[1] + (b[1] - A[1]) * e]; };
-      const n = wid === 's_swarm' ? 3 : 1, ms = Math.max(1, k * 1.3);
-      for (let j = 0; j < n; j++) {
-        const q = Math.max(0, p - j * 0.06); if (q <= 0) continue;
-        const off = (j - (n - 1) / 2) * 5 * k, P0 = at(q), P1 = at(Math.max(0, q - 0.02)), x = P0[0] + off * 0.4, y = P0[1] + off;
-        ctx.fillStyle = MIS_TRAIL[wid] || '#fff';
-        for (let i = 1; i <= 7; i++) { const tp = at(Math.max(0, q - i * 0.025)); ctx.globalAlpha = 0.7 - i * 0.09; const sz = Math.max(1, Math.round(2 * k)); ctx.fillRect(Math.round(tp[0] + off * 0.4 - sz / 2), Math.round(tp[1] + off - sz / 2), sz, sz); }
-        ctx.globalAlpha = 1;
-        ctx.save(); ctx.translate(Math.round(x), Math.round(y)); ctx.rotate(q < 0.3 ? -Math.PI / 2 : Math.atan2(P0[1] - P1[1], P0[0] - P1[0])); Dr.missile(ctx, wid, ms); ctx.restore();
-      }
+      Dr.misFly(ctx, wid, L, A, b, p, k);
       return;
     }
     if (s.kind === 'missile' && !s.en) {   // 飛彈：從後甲板垂直升空，再斜斜往下俯衝打目標
       const w0 = s.acid ? { id: 's_bio' } : R.st.wpns[s.wi] || {}, wid = w0.as || w0.id, L = [sx - 95 * 0.66 * k, shipY - 30 * 0.66 * k], A = [L[0] + 6 * k, Math.max(6, L[1] - 70 * k)];
-      const at = q => { if (q < 0.3) { const u = q / 0.3, e = 1 - (1 - u) * (1 - u); return [L[0] + (A[0] - L[0]) * e, L[1] + (A[1] - L[1]) * e]; } const v = (q - 0.3) / 0.7, e = v * v * 0.6 + v * 0.4; return [A[0] + (b[0] - A[0]) * e, A[1] + (b[1] - A[1]) * e]; };
-      const n = wid === 's_swarm' ? 3 : 1, ms = Math.max(1, k * 1.3);
-      for (let j = 0; j < n; j++) {
-        const q = Math.max(0, p - j * 0.06); if (q <= 0) continue;
-        const off = (j - (n - 1) / 2) * 5 * k, P0 = at(q), P1 = at(Math.max(0, q - 0.02)), x = P0[0] + off * 0.4, y = P0[1] + off;
-        ctx.fillStyle = MIS_TRAIL[wid] || '#fff';   // 尾煙：沿著路徑往回取樣
-        for (let i = 1; i <= 7; i++) { const tp = at(Math.max(0, q - i * 0.025)); ctx.globalAlpha = 0.7 - i * 0.09; const sz = Math.max(1, Math.round((wid === 's_drill' ? 3 : 2) * k)); ctx.fillRect(Math.round(tp[0] + off * 0.4 - sz / 2), Math.round(tp[1] + off - sz / 2), sz, sz); }
-        ctx.globalAlpha = 1;
-        ctx.save(); ctx.translate(Math.round(x), Math.round(y)); ctx.rotate(q < 0.3 ? -Math.PI / 2 : Math.atan2(P0[1] - P1[1], P0[0] - P1[0])); Dr.missile(ctx, wid, ms); ctx.restore();
-      }
+      Dr.misFly(ctx, wid, L, A, b, p, k);
       return;
     }
     const x = a[0] + (b[0] - a[0]) * p, y = a[1] + (b[1] - a[1]) * p, dl = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, ux = (b[0] - a[0]) / dl, uy = (b[1] - a[1]) / dl;
@@ -1392,7 +1413,7 @@ Dr.DRONE_POS = { atk: [-100, -94], def: [100, -94] };   // 相對飛船中心（
 Dr.drones = function (ctx, dr, look, t) {
   ['atk', 'def'].forEach((id, n) => {
     if (!dr[id]) return;
-    const fr = DRONE_IMG[id], fi = Math.floor(t * 8 + n) % 3, im = fr && fr[fi], [x, y] = Dr.DRONE_POS[id], bob = Math.sin(t * 2.2 + n * 1.7) * 4;
+    const fr = DRONE_IMG[id], fi = Math.floor(t * 6 + n) % 3, im = fr && fr[fi], [x, y] = Dr.DRONE_POS[id], bob = Math.sin(t * 1.1 + n * 1.7) * 4;   // 第 38 輪：漂浮放慢一半（2.2→1.1）、動畫格 8→6
     if (im && im.complete && im.naturalWidth) {
       const L = look || {}, paint = L.dbody || '', fc = L.dflame || '', cv = droneTint(im, paint, fc, id + fi + '|' + paint + '|' + fc), w = 84, h = w * cv.height / cv.width, sm = ctx.imageSmoothingEnabled;
       ctx.imageSmoothingEnabled = true; ctx.drawImage(cv, x - w / 2, y + bob - h / 2, w, h); ctx.imageSmoothingEnabled = sm;

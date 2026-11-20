@@ -132,7 +132,8 @@ function pMissions() {
 
 // ---------------- 改造飛船 ----------------
 // 第 15 輪：武器照 DPS（傷害÷冷卻×命中）排序，越下面越強；非武器維持原順序
-const dpsOf = id => { const p = D.PARTS[id]; return p.slot === 'wpn' ? p.dmg / p.cd * p.acc : 0; };
+// 第 38 輪：非武器零件也照強弱排序（越強越下面）：HP、裝甲、閃避、命中、推力、容量、碎石、冷凍各自換算成分數
+const dpsOf = id => { const p = D.PARTS[id]; return p.slot === 'wpn' ? p.dmg / p.cd * p.acc : (p.hp || 0) + (p.armor || 0) * 30 + (p.eva || 0) * 25 + (p.acc || 0) * 6 + (p.thrust || 0) + (p.cap || 0) * 2 + (p.rock || 0) * 0.5 + (p.cold ? 10 : 0) + ((p.spd || 1) - 1) * 200; };
 const byDps = (a, b) => dpsOf(a) - dpsOf(b);
 // 第 9 輪：數值改成彩色標籤（船體HP 綠、速度 青、裝甲 灰藍、容量 橘、火力 紅、閃避 紫、命中 黃）
 const chip = (c, txt) => `<span class="sx ${c}">${txt}</span>`;
@@ -200,9 +201,10 @@ function pYard() {
       <div class="card"><h3>${t('條紋')}</h3><div class="row">${[0, 1, 2].map(n => `<button data-look="stripe" data-v="${n}" class="${L.stripe === n ? 'on' : ''}">${[t('無'), t('單線'), t('雙線')][n]}</button>`).join('')}</div></div>
       <div class="card"><h3>${t('陣營徽章')}</h3><div class="row"><button data-look="decal" data-v="" class="${!L.decal ? 'on' : ''}">${t('無')}</button>${D.FACTIONS.map(f => `<button data-look="decal" data-v="${f.id}" class="${L.decal === f.id ? 'on' : ''}" title="${esc(t(f.n))}">${D.logoSVG(f.id, 22)}</button>`).join('')}</div></div>`;
   } else {
-    const ids = Object.keys(D.PARTS).filter(id => S.own[id] && D.PARTS[id].slot === UI.tab).sort(byDps);   // 第 15 輪：武器照 DPS 由弱到強
+    const wty = UI.tab === 'wpn' ? UI.wty || 'all' : 'all';   // 第 38 輪：武器分類（全部／主炮／副炮／飛彈）
+    const ids = Object.keys(D.PARTS).filter(id => S.own[id] && D.PARTS[id].slot === UI.tab && (wty === 'all' || D.PARTS[id].type === wty)).sort(byDps);   // 第 15 輪：武器照 DPS 由弱到強
     const wc = ty => S.ship.wpn.filter(x => (D.PARTS[x] || {}).type === ty).length;
-    list = (UI.tab === 'wpn' ? `<div class="row wcnt"><span class="tag">${t('武器')} ${S.ship.wpn.length}/${D.WPN_SLOTS}</span>${['main', 'missile', 'gun'].map(ty => `<span class="tag">${t(D.WTYPE_N[ty])} ${wc(ty)}</span>`).join('')}<span class="sp"></span><button data-wpnoff ${S.ship.wpn.length ? '' : 'disabled'}>${t('卸下全部武器')}</button></div><p class="muted small">${t('武器總共 11 格，主炮／飛彈／副炮自由搭配；同一款只能裝一個，容量要夠。飛彈＝射程遠、射速慢、命中超高；主炮＝射程中、射速中、命中高；副炮＝射速快、命中中低、傷害低（還能打碎隕石）。')}</p>` : '')
+    list = (UI.tab === 'wpn' ? `<div class="row wcnt"><span class="tag">${t('武器')} ${S.ship.wpn.length}/${D.WPN_SLOTS}</span>${['main', 'missile', 'gun'].map(ty => `<span class="tag">${t(D.WTYPE_N[ty])} ${wc(ty)}</span>`).join('')}<span class="sp"></span><button data-wpnoff ${S.ship.wpn.length ? '' : 'disabled'}>${t('卸下全部武器')}</button></div><div class="tabs mfilt">${[['all', '全部'], ['main', '主炮'], ['gun', '副炮'], ['missile', '飛彈']].map(([k, n]) => `<button data-wty="${k}" class="small ${wty === k ? 'on' : ''}">${t(n)}</button>`).join('')}</div><p class="muted small">${t('武器總共 11 格，主炮／飛彈／副炮自由搭配；同一款只能裝一個，容量要夠。飛彈＝射程遠、射速慢、命中超高；主炮＝射程中、射速中、命中高；副炮＝射速快、命中中低、傷害低（還能打碎隕石）。')}</p>` : '')
       + (UI.tab !== 'wpn' ? skinAllBtn() : '') + ids.map(id => partRow(id, 'yard')).join('') + `<p class="muted small">${t('更多零件請到「星球碼頭」購買；各陣營的星港賣自家零件，需要足夠的聲望。')}</p>`;
   }
   return `<div class="yard"><div><canvas class="pv" id="shipPv" width="320" height="180"></canvas><div class="card" style="margin-top:10px">${statsBox(st)}</div></div>
@@ -1015,6 +1017,7 @@ function onClick(e) {
   if (d.hwbuy) { const h = D.HW[d.hwbuy]; if (!h || S.hwOwn[d.hwbuy] || S.cr < h.cost) return; S.cr -= h.cost; S.hwOwn[d.hwbuy] = 1; save(); topbar(); renderPanel(); toast(t('買下了 {n}！', { n: t(h.n) }), 'good'); return; }
   if (d.mehw) { S.crew[0].look.hw = d.mehw; save(); renderPanel(); toast(t('戴上了 {n}', { n: t(D.HW[d.mehw].n) }), 'good'); return; }
   if (d.skin) { const p = D.PARTS[d.skin], c = D.SKIN_COST(p); if (!p || sim.hasSkin(S, d.skin) || S.cr < c) return; S.cr -= c; S.skins[d.skin] = 1; save(); topbar(); renderPanel(); toast(t('擷取了「{n}」的外觀！到「外觀」分頁套用', { n: t(p.n) }), 'good'); return; }
+  if (d.wty) { UI.wty = d.wty; renderPanel(); return; }
   if (d.lpart) { S.lookPart[d.lpart] = d.v || null; save(); renderPanel(); return; }
   if ('reraid' in d) { closeModal(); openPanel('adv'); UI.advMode = 'raid'; renderPanel(); return; }   /* 第 33 輪：掠奪完回到名單 */
   if ('close' in d) { closeModal(); return; }
