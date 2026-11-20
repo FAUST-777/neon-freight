@@ -845,6 +845,7 @@ function runHud(full) {
   const b = R.ens && R.ens[0] && (R.ens[0].boss || R.ens[0].raid) ? R.ens[0] : null, bt = $('#bosstime');
   if (bt) { bt.hidden = !b || !b.alive; if (b) { const left = Math.max(0, Math.ceil(b.time - R.st_t)); bt.innerHTML = `${b.raid ? '🏴‍☠️ ' + esc(b.n) : '👑 ' + t(b.n)}　⏱ <b class="${left <= 10 ? 'bad' : ''}">${left}</b>${t('秒')}`; } }
   const fight = (R.ens || []).some(e => e.alive); UI.mus = fight ? 'fight' : 'run';
+  { const sb = $('#surrender'); if (sb) { const hide = !!R.prac || !!R.result; if (sb.hidden !== hide) sb.hidden = hide; if (!sb.dataset.tx) { sb.dataset.tx = 1; sb.lastChild.textContent = t('投降'); } } }
   const orr = $('#outrng'); if (orr) { const on = (R.outT || 0) > 1.2 && R.outN > 0; if (orr.hidden === on) orr.hidden = !on; if (on) { const tx = '⚠ ' + t('{n} 個武器距離打不到', { n: R.outN }) + `<small>${t('速度比敵人快才能慢慢逼近（最近 100）')}</small>`; if (orr.innerHTML !== tx) orr.innerHTML = tx; } }   /* 第 42 輪 */
 }
 function endRun() {
@@ -1185,6 +1186,8 @@ function onClick(e) {
   if ('pracin' in d) { goPrac(); return; }
   if (d.pracgo) { if (UI.R && UI.R.prac) sim.pracGo(UI.R, d.pracgo); return; }
   if ('pracexit' in d) { pracExit(); return; }
+  if ('surrender' in d) { if (!UI.R || UI.R.result || UI.R.prac) return; modal(`<h2>🏳️ ${t('確定要投降嗎？')}</h2><p>${t('立刻離開這場戰鬥，結果算「失敗」。')}</p><div class="brow"><button data-close>${t('繼續戰鬥')}</button><button class="primary" data-surrok>🏳️ ${t('投降')}</button></div>`); return; }
+  if ('surrok' in d) { closeModal(); const R = UI.R; if (R && !R.result) { R.result = 'fail'; R.why = '投降了'; R.whyN = ''; } return; }   /* 第 44 輪：投降＝強制失敗 */
   if ('ldsave' in d) { ldSaveModal(); return; }
   if (d.ldput) { ldPut(d.ldput); return; }
   if (d.ldload) { ldLoad(d.ldload); return; }

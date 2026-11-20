@@ -524,3 +524,7 @@ button.dot { position: relative; }
 #runui .outrng[hidden] { display: none; }
 @keyframes outrng { 50% { border-color: #ffd23f; } }
 @media (max-width: 700px) { #runui .outrng { top: calc(var(--toph, 56px) + 84px); font-size: 13px; } }
+/* 第 44 輪：投降按鈕 */
+#runui .surrender { position: absolute; left: 12px; top: calc(var(--toph, 56px) + 8px); z-index: 4; padding: 6px 12px; font-size: 14px; background: #2a0a12; border: 2px solid var(--red, #ff3b5c); color: #ffb3c0; box-shadow: 3px 3px 0 #000; }
+#runui .surrender[hidden] { display: none; }
+@media (max-width: 700px) { #runui .surrender { top: calc(var(--toph, 56px) + 6px); left: 6px; padding: 4px 8px; font-size: 12px; } }

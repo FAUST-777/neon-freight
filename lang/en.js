@@ -1400,4 +1400,10 @@ G.I18N.en = {
 "速度比敵人快才能慢慢逼近（最近 100）": "Be faster than the enemy to slowly close in (min 100)",
 "全武器射程直接變成 350、自身裝甲＝0、最大 HP -10%、速度 -30%，但是全部傷害 ×2": "All weapon range becomes 350, own armor = 0, max HP -10%, speed -30%, but all damage ×2",
 "飛彈射速 +12%": "Missile fire rate +12%",
+"投降": "Surrender",
+"投降了": "You surrendered",
+"確定要投降嗎？": "Surrender?",
+"立刻離開這場戰鬥，結果算「失敗」。": "Leave this battle immediately. It counts as a loss.",
+"繼續戰鬥": "Keep Fighting",
+"自身裝甲＝0、最大 HP -80%、容量 -60%、速度 -50%、航行中維修 -60%，但是全部傷害 ×2": "Own armor = 0, max HP -80%, capacity -60%, speed -50%, in-flight repair -60%, but all damage ×2",
 };
