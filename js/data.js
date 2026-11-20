@@ -97,12 +97,12 @@ D.PARTS = {
   c_kitchen:{ slot: 'cargo', n: '中央廚房貨艙', v: 2, w: 12, cap: 55, cold: 1, cost: 12000, fac: 'tsmc', rep: 20, d: '自帶冷凍和油炸設備，送到的時候炸雞還是熱的。' },
   c_mega:  { slot: 'cargo', n: '天空洞巨型礦艙', v: 3, w: 22, cap: 95, cost: 19000, fac: 'rift', rep: 30, d: '可以裝下一整座小山。' },
   // 武器：副炮
-  g_pulse: { slot: 'wpn', type: 'gun', fxc: '#ffd23f', n: '7.7mm 脈衝機砲', w: 1, range: 160, cd: 0.5, dmg: 3, acc: 0.55, cost: 0, d: '祖母退休後唯一沒賣掉的武器。她說「留一門，防身就好」。' },
-  g_laser: { slot: 'wpn', type: 'gun', fxc: '#ff3b3b', n: '雙聯雷射副炮', w: 1, range: 180, cd: 0.4, dmg: 4, acc: 0.6, cost: 2600, d: '便宜好用的雷射副炮，能把小隕石打碎。' },
-  g_cat:   { slot: 'wpn', type: 'gun', fxc: '#ff4fd8', n: '逗貓雷射點', w: 1, range: 140, cd: 0.25, dmg: 2, acc: 0.68, cost: 6000, fac: 'cat', rep: 10, d: '原本是拿來逗貓的。結果海盜也會分心。' },
-  g_fab:   { slot: 'wpn', type: 'gun', fxc: '#ff9a3c', n: 'TSMC 3奈米速射砲', w: 1, range: 170, cd: 0.2, dmg: 5, acc: 0.62, cost: 14000, fac: 'tsmc', rep: 25, d: '一秒五發，每發都有晶圓等級的精度。' },
-  g_hose:  { slot: 'wpn', type: 'gun', fxc: '#2fe6ff', n: '馬爾地夫高壓水砲', w: 1, range: 110, cd: 0.3, dmg: 4, acc: 0.72, cost: 9000, fac: 'eco', rep: 20, d: '用淨化過的海水沖人。環保，而且很痛。' },
-  g_mini:  { slot: 'wpn', type: 'gun', fxc: '#ff4fd8', n: '霓虹轉管機砲', w: 1, range: 130, cd: 0.18, dmg: 6, acc: 0.62, cost: 26000, d: '六根槍管轉起來會發出粉紅色的光。很吵，但很有效。' },   // 第 39 輪
+  g_pulse: { slot: 'wpn', type: 'gun', fxc: '#ffd23f', n: '7.7mm 脈衝機砲', w: 1, range: 300, cd: 0.5, dmg: 3, acc: 0.55, cost: 0, d: '祖母退休後唯一沒賣掉的武器。她說「留一門，防身就好」。' },
+  g_laser: { slot: 'wpn', type: 'gun', fxc: '#ff3b3b', n: '雙聯雷射副炮', w: 1, range: 300, cd: 0.4, dmg: 4, acc: 0.6, cost: 2600, d: '便宜好用的雷射副炮，能把小隕石打碎。' },
+  g_cat:   { slot: 'wpn', type: 'gun', fxc: '#ff4fd8', n: '逗貓雷射點', w: 1, range: 300, cd: 0.25, dmg: 2, acc: 0.68, cost: 6000, fac: 'cat', rep: 10, d: '原本是拿來逗貓的。結果海盜也會分心。' },
+  g_fab:   { slot: 'wpn', type: 'gun', fxc: '#ff9a3c', n: 'TSMC 3奈米速射砲', w: 1, range: 300, cd: 0.2, dmg: 5, acc: 0.62, cost: 14000, fac: 'tsmc', rep: 25, d: '一秒五發，每發都有晶圓等級的精度。' },
+  g_hose:  { slot: 'wpn', type: 'gun', fxc: '#2fe6ff', n: '馬爾地夫高壓水砲', w: 1, range: 300, cd: 0.3, dmg: 4, acc: 0.72, cost: 9000, fac: 'eco', rep: 20, d: '用淨化過的海水沖人。環保，而且很痛。' },
+  g_mini:  { slot: 'wpn', type: 'gun', fxc: '#ff4fd8', n: '霓虹轉管機砲', w: 1, range: 300, cd: 0.18, dmg: 6, acc: 0.62, cost: 26000, d: '六根槍管轉起來會發出粉紅色的光。很吵，但很有效。' },   // 第 39 輪
   // 主炮
   m_rail:  { slot: 'wpn', type: 'main', fxc: '#ff3b3b', n: '120mm 磁軌主炮', w: 12, range: 520, cd: 1.6, dmg: 22, acc: 0.8, cost: 6500, d: '標準的磁軌主炮，中距離的主力。' },
   m_gold:  { slot: 'wpn', type: 'main', fxc: '#ffd23f', n: '荒闆黃金加農', w: 14, range: 540, cd: 1.4, dmg: 30, acc: 0.82, cost: 16000, fac: 'boss', rep: 25, d: '砲彈是實心黃金。打中誰，誰就破產。' },
@@ -116,7 +116,7 @@ D.PARTS = {
   s_chick: { slot: 'wpn', type: 'missile', n: '炸雞追蹤飛彈', w: 8, range: 850, cd: 3.5, dmg: 34, acc: 0.97, cost: 15000, fac: 'tsmc', rep: 35, d: '用炸雞香味鎖定目標。沒有人逃得過炸雞。' },
   s_spiral: { slot: 'wpn', type: 'missile', n: '藍旋渦輪飛彈', w: 15, range: 1000, cd: 4.6, dmg: 80, acc: 0.97, cost: 34000, d: '彈體邊飛邊螺旋旋轉，很難攔截。' },
 };
-// 第 41 輪：副炮全面改版：佔容量全部 1、傷害全部 -1、射程 100～200（水砲 110 最短、線性加速 200 最長）
+// 第 41 輪：副炮全面改版：佔容量全部 1、傷害全部 -1；第 43 輪：射程統一 300
 D.WPN_SLOTS = 11;   // 第 14 輪：不再分主炮／飛彈／副炮的數量，總共 11 格自由配裝（同一款只能裝一個，容量要夠）
 // 第 13 輪：主炮砲彈（球）、副炮子彈（線段）各自的顏色＝零件的 fxc   // 第 6 輪：主炮最多 4 門、飛彈 3 個、副炮 4 門
 D.START_PARTS = ['h_haul', 'h_dart', 'h_old', 'b_cab', 'w_blunt', 'e_ion', 'c_small', 'g_pulse', 'm_rail', 's_swarm'];   // 第 18 輪：開場送最基本的主炮＋飛彈
@@ -238,7 +238,7 @@ D.PETS = {
   octo:     { n: '花神水母', fx: { rate: 5 }, d: '射速 +5%', inc: 5, fly: 1 },
   bunny:    { n: '粉色月兔', fx: { rock: 10 }, d: '隕石傷害 -10%', inc: 5, fly: 0 },
   jrt:      { n: '太空傑克羅素犬', fx: { lowDef: 20 }, d: 'HP 降到 20% 以下，受到的傷害 -20%', inc: 5, fly: 0 },
-  starowl:  { n: '星辰貓頭鷹', fx: { misRate: 5 }, d: '飛彈射速 +5%', inc: 5, fly: 1 },
+  starowl:  { n: '星辰貓頭鷹', fx: { misRate: 12 }, d: '飛彈射速 +12%', inc: 5, fly: 1 },   // 第 43 輪：5% → 12%
   seahorse: { n: '天使海馬', fx: { mainRange: 70 }, d: '全部主炮射程 +70', inc: 5, fly: 1 },
 };
 D.PET_ST = 3;   // 寵物給全體船員的能力加值
@@ -516,8 +516,8 @@ Object.assign(D.PARTS, {
   s_hive:  { slot: 'wpn', type: 'missile', n: '蜂后集束飛彈', w: 10, range: 1000, cd: 2.8, dmg: 72, acc: 0.98, cost: 0, gift: 1, as: 's_swarm', d: '一次放出整群追蹤小飛彈，遮住對方的整片天空。' },
   m_rail2: { slot: 'wpn', type: 'main', fxc: '#2fe6ff', n: '藍海超導磁軌炮', w: 15, range: 660, cd: 1.25, dmg: 58, acc: 0.88, cost: 0, gift: 1, as: 'm_rail', d: '用淨化塔的超導線圈改造的磁軌炮。又快又準。' },
   m_v:     { slot: 'wpn', type: 'main', fxc: '#ff4fd8', n: '不夜城光矛主炮', w: 18, range: 720, cd: 1.4, dmg: 82, acc: 0.86, cost: 0, gift: 1, as: 'm_beam', d: 'V 留下的軍火。她說：「在不夜城，你要嘛成為傳奇，要嘛成為廢鐵。」' },
-  g_storm: { slot: 'wpn', type: 'gun', fxc: '#b57bff', n: '季夜離子連射砲', w: 1, range: 170, cd: 0.14, dmg: 8, acc: 0.74, cost: 0, gift: 1, as: 'g_fab', d: '季夜傭兵團的制式副炮。像離子風暴一樣停不下來。' },
-  g_huang: { slot: 'wpn', type: 'gun', fxc: '#76ff03', n: '老黃 GPU 加速速射砲', w: 1, range: 160, cd: 0.12, dmg: 9, acc: 0.76, cost: 0, gift: 1, as: 'g_hose', d: '一萬個核心同時開火。老黃說：「買越多，省越多。」' },
+  g_storm: { slot: 'wpn', type: 'gun', fxc: '#b57bff', n: '季夜離子連射砲', w: 1, range: 300, cd: 0.14, dmg: 8, acc: 0.74, cost: 0, gift: 1, as: 'g_fab', d: '季夜傭兵團的制式副炮。像離子風暴一樣停不下來。' },
+  g_huang: { slot: 'wpn', type: 'gun', fxc: '#76ff03', n: '老黃 GPU 加速速射砲', w: 1, range: 300, cd: 0.12, dmg: 9, acc: 0.76, cost: 0, gift: 1, as: 'g_hose', d: '一萬個核心同時開火。老黃說：「買越多，省越多。」' },
 });
 D.STORY_WPN = ['s_nova', 's_hive', 'm_rail2', 'm_v', 'g_storm', 'g_huang'];   // 第 1～6 個主線任務各給一把
 // ---------------- ★ 陣營 Boss 進階零件（每個部位一個，多的給指揮艦橋、艦首）----------------
@@ -608,18 +608,18 @@ D.DROPS = {
 };
 // 製作零件（不在商店販售；外觀沿用 as 那一款）：rs＝要先研發（研發費、秒數）；mat＝素材；cr＝製作費
 Object.assign(D.PARTS, {
-  g_scrap:  { slot: 'wpn', type: 'gun', fxc: '#ff9a3c', n: '◆廢鐵連射砲', w: 1, range: 150, cd: 0.32, dmg: 5, acc: 0.64, cost: 0, gift: 1, craft: 1, as: 'g_laser', d: '用廢金屬敲出來的連射砲。醜，但很能打。' },
+  g_scrap:  { slot: 'wpn', type: 'gun', fxc: '#ff9a3c', n: '◆廢鐵連射砲', w: 1, range: 300, cd: 0.32, dmg: 5, acc: 0.64, cost: 0, gift: 1, craft: 1, as: 'g_laser', d: '用廢金屬敲出來的連射砲。醜，但很能打。' },
   h_scrap:  { slot: 'hull', n: '◆拼裝裝甲船殼', v: 1, hp: 320, armor: 4, cap: 66, spd: 1, cost: 0, gift: 1, craft: 1, as: 'h_std', d: '把撿來的裝甲板一塊一塊焊上去的船殼。' },
   c_xeno:   { slot: 'cargo', n: '◆異形晶體冷凍艙', v: 2, w: 12, cap: 72, cold: 1, cost: 0, gift: 1, craft: 1, as: 'c_cold', d: '異形晶體會自己降溫，拿來做冷凍艙剛好。' },
   m_plasma: { slot: 'wpn', type: 'main', fxc: '#2fe6ff', n: '◆電漿重砲', w: 18, range: 640, cd: 1.5, dmg: 64, acc: 0.84, cost: 0, gift: 1, craft: 1, as: 'm_beam', d: '把敵艦的電漿核心直接塞進砲管。' },
   s_xeno:   { slot: 'wpn', type: 'missile', n: '◆異形酸液飛彈', w: 12, range: 1000, cd: 4, dmg: 88, acc: 0.97, cost: 0, gift: 1, craft: 1, as: 's_bio', d: '彈頭裝滿異形的酸液，連裝甲都會融化。' },
-  g_rail:   { slot: 'wpn', type: 'gun', fxc: '#7fe8ff', n: '◆線性加速副炮', w: 1, range: 200, cd: 0.18, dmg: 13, acc: 0.8, cost: 0, gift: 1, craft: 1, d: '長長的加速軌道一路亮燈，子彈還沒出膛就已經超音速。' },
-  g_twin:   { slot: 'wpn', type: 'gun', fxc: '#ff3b8a', n: '◆雙管霓虹速射砲', w: 1, range: 120, cd: 0.12, dmg: 10, acc: 0.78, cost: 0, gift: 1, craft: 1, d: '兩根炮管輪流開火，幾乎沒有停頓。' },
+  g_rail:   { slot: 'wpn', type: 'gun', fxc: '#7fe8ff', n: '◆線性加速副炮', w: 1, range: 300, cd: 0.18, dmg: 13, acc: 0.8, cost: 0, gift: 1, craft: 1, d: '長長的加速軌道一路亮燈，子彈還沒出膛就已經超音速。' },
+  g_twin:   { slot: 'wpn', type: 'gun', fxc: '#ff3b8a', n: '◆雙管霓虹速射砲', w: 1, range: 300, cd: 0.12, dmg: 10, acc: 0.78, cost: 0, gift: 1, craft: 1, d: '兩根炮管輪流開火，幾乎沒有停頓。' },
   m_steam:  { slot: 'wpn', type: 'main', fxc: '#ffb347', n: '◆蒸汽雙管巨炮', w: 20, range: 620, cd: 1.5, dmg: 76, acc: 0.85, cost: 0, gift: 1, craft: 1, d: '齒輪、銅管、壓力錶——用廢鐵和電漿拼出來的老派巨炮，一次轟兩發。' },
   m_snipe:  { slot: 'wpn', type: 'main', fxc: '#5fd0ff', n: '◆狙擊轉管主炮', w: 18, range: 760, cd: 1.3, dmg: 70, acc: 0.92, cost: 0, gift: 1, craft: 1, d: '架了一支星際望遠鏡的轉管炮。很遠，很準。' },
   s_fat:    { slot: 'wpn', type: 'missile', n: '◆重核胖子飛彈', w: 16, range: 1050, cd: 4.6, dmg: 122, acc: 0.97, cost: 0, gift: 1, craft: 1, d: '又粗又胖的重型彈頭，塞了整顆 Boss 核心。飛得慢，炸得很大。' },
   s_tri:    { slot: 'wpn', type: 'missile', n: '◆三叉分裂飛彈', w: 13, range: 1050, cd: 3.8, dmg: 100, acc: 0.98, cost: 0, gift: 1, craft: 1, d: '升空後一分為三，三枚黃色細飛彈同時撲向目標。' },
-  g_ghost:  { slot: 'wpn', type: 'gun', fxc: '#9dffcf', n: '◆幽靈相位機砲', w: 1, range: 190, cd: 0.13, dmg: 11, acc: 0.8, cost: 0, gift: 1, craft: 1, as: 'g_storm', d: '子彈會短暫穿過另一個維度，很難閃。' },
+  g_ghost:  { slot: 'wpn', type: 'gun', fxc: '#9dffcf', n: '◆幽靈相位機砲', w: 1, range: 300, cd: 0.13, dmg: 11, acc: 0.8, cost: 0, gift: 1, craft: 1, as: 'g_storm', d: '子彈會短暫穿過另一個維度，很難閃。' },
   e_plasma: { slot: 'engine', n: '◆電漿躍遷引擎', v: 3, w: 16, thrust: 250, cost: 0, gift: 1, craft: 1, as: 'e_super', d: '用 Boss 核心點火的引擎。' },
   w_core:   { slot: 'bow', n: '◆核心衝角艏', v: 1, w: 6, armor: 6, eva: 2, rock: 40, cost: 0, gift: 1, craft: 1, as: 'w_spike', d: '把 Boss 核心的外殼磨成衝角。' },
 });
@@ -712,7 +712,7 @@ D.RELICS = {
   A: { n: '碎片 A・超距瞄準陣列', d: '全武器射程 +50%（依各武器自己的射程）', cost: 1 },   // 第 39 輪：+500 → +50%
   B: { n: '碎片 B・異形酸液反擊', d: '每次成功閃避，額外發射一枚「異形酸液飛彈」打回去（傷害＝閃掉的那一發）', cost: 2 },
   C: { n: '碎片 C・緊急再生組織', d: '速度砍掉 50%，砍掉的速度轉成船體 HP', cost: 2 },   // 第 39 輪：原本閃避回血 3%
-  D: { n: '碎片 D・狂戰士協議', d: '全武器射程直接變成 100、自身裝甲＝0、最大 HP -10%，但是全部傷害 ×2', cost: 2 },
+  D: { n: '碎片 D・狂戰士協議', d: '全武器射程直接變成 350、自身裝甲＝0、最大 HP -10%、速度 -30%，但是全部傷害 ×2', cost: 2 },   // 第 43 輪：射程 100→350、加速度 -30%
   E: { n: '碎片 E・推力轉換裝甲', d: '引擎推力不再提供速度，改成加到船體 HP', cost: 2 },
   F: { n: '碎片 F・貨倉推進改裝', d: '貨倉容量不再提供容量，改成加到速度', cost: 2 },
   // 第 39 輪：G～J

@@ -182,7 +182,7 @@ sim.stats = function (S) {
   // 艦長：四項能力都微幅影響；領航長：速度、閃避
   const wty = [...new Set(S.ship.wpn.map(id => P(id).type))], only = ty => wty.length === 1 && wty[0] === ty, oI = RL.I && only('gun');   /* 第 39 輪：碎片 I 只裝副炮（無人機副炮不算）；第 40 輪：H、J 改成無條件 */
   const speed00 = (RL.F ? cg.cap || 0 : 0) + Math.round((40 + (RL.E ? 0 : eng.thrust || 0)) * (hull.spd || 1) * (1 + v(nav, 'pil') * 0.015 + v(cap, 'pil') * 0.004 + bv('spdP') / 100 + (job.spdP || 0) / 100)) + bv('spdF');   /* 第 41 輪：專業遛狗師 速度 +15% */   // 第 31 輪：囤貓症（引擎）
-  const speed0 = Math.round(speed00 * (RL.H ? 0.8 : 1) * (RL.J ? 1.07 : 1));   /* 第 40 輪：碎片 H 速度 -20%、J 速度 +7% */
+  const speed0 = Math.round(speed00 * (RL.H ? 0.8 : 1) * (RL.J ? 1.07 : 1) * (RL.D ? 0.7 : 1));   /* 第 43 輪：碎片 D 速度 -30% */   /* 第 40 輪：碎片 H 速度 -20%、J 速度 +7% */
   const accB = (br.acc || 0) / 100 + v(wp, 'gun') * 0.012 + v(cap, 'gun') * 0.003 + bv('acc') / 100 + (job.acc || 0) / 100, rateB = v(wp, 'gun') * 0.01 + v(cap, 'gun') * 0.002 + bv('rate') / 100;
   const wpns = S.ship.wpn.map(id => Object.assign({ id }, D.PARTS[id]));
   if (sim.droneOn(S, 'atk')) wpns.push(Object.assign({ id: D.DRONES.atk.gun, drone: 1 }, D.PARTS[D.DRONES.atk.gun]));   // 第 27 輪：攻擊無人機多一門最弱的副炮
@@ -193,7 +193,7 @@ sim.stats = function (S) {
   if (RL.H) wpns.forEach(w => { if (w.type === 'missile') w.jobDmg += 0.4; });   /* 第 41 輪：碎片 H 飛彈傷害 +40% */
   if (RL.J) wpns.forEach(w => { if (w.type === 'main') { w.jobDmg += 0.12; w.acc += 0.1; } });   /* 第 40 輪：碎片 J 主炮傷害 +12%、命中 +10% */
   if (RL.A) wpns.forEach(w => { w.range = Math.round(w.range * 1.5); });   /* 第 39 輪：碎片 A 改成 +50%（加完其他射程後） */
-  if (RL.D) wpns.forEach(w => { w.range = 100; });   /* 碎片 D：射程固定 100（最後才套用） */
+  if (RL.D) wpns.forEach(w => { w.range = 350; });   /* 第 43 輪：100 → 350 */   /* 碎片 D：射程固定 100（最後才套用） */
   const dmgX = RL.D ? 2 : 1;
   const speedCut = RL.C ? Math.round(speed0 * 0.5) : 0, speed = speed0 - speedCut;   /* 第 39 輪：碎片 C 速度 50% 轉 HP */
   const fire = wpns.reduce((a, w) => a + w.dmg * (1 + w.jobDmg) / (w.cd / (1 + rateB + w.rate)) * Math.min(0.98, w.acc + accB), 0);

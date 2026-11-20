@@ -1398,4 +1398,6 @@ G.I18N.en = {
 "飛船速度 -20%、容量 -20%，但是飛彈傷害 +40%": "Ship speed -20%, capacity -20%, but missile damage +40%",
 "{n} 個武器距離打不到": "{n} weapons out of range",
 "速度比敵人快才能慢慢逼近（最近 100）": "Be faster than the enemy to slowly close in (min 100)",
+"全武器射程直接變成 350、自身裝甲＝0、最大 HP -10%、速度 -30%，但是全部傷害 ×2": "All weapon range becomes 350, own armor = 0, max HP -10%, speed -30%, but all damage ×2",
+"飛彈射速 +12%": "Missile fire rate +12%",
 };
