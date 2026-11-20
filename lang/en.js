@@ -1391,4 +1391,9 @@ G.I18N.en = {
 "覆蓋裝備組 {k}": "Overwrite Loadout {k}",
 "讀取裝備組 {k}": "Load Loadout {k}",
 "飛船速度 -20%，但是飛彈傷害 +20%": "Ship speed -20%, but missile damage +20%",
+"一次牽十隻狗都不會打結，跑得比狗還快。": "Walks ten dogs at once without tangling, and runs faster than all of them.",
+"每裝備一個同類型武器：飛彈 攻速+5%、傷害+2%／主炮 命中+2%、傷害+1%／副炮 射程+5、傷害+1%（只加給同類型）": "For each weapon of the same type: missiles fire rate +5%, damage +2% / main accuracy +2%, damage +1% / guns range +5, damage +1% (same type only)",
+"飛彈射速 +50%": "Missile fire rate +50%",
+"飛船速度 +15%": "Ship speed +15%",
+"飛船速度 -20%、容量 -20%，但是飛彈傷害 +40%": "Ship speed -20%, capacity -20%, but missile damage +40%",
 };
