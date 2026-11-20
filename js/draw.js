@@ -579,13 +579,14 @@ const SPR = {
   a_nautilus: -1, a_squid: -1, a_hydra: -1, a_clam: 0, a_crab: 0, a_eye: 1, a_dragon: 1, a_jelly: 0,
   b_robooct: 0, b_mutant: -1, b_smuggler: 1, b_worm: -1, b_chickmech: -1, b_tanker: 1, b_judge: -1,
   b_nautilus: 1, b_angler: 1, b_leviathan: -1, b_isopod: -1, b_squid2: -1, b_lavacrab: 0, b_mantis: -1, e_blockade: 1,
+  b_relic: -1, b_qghost: 1, b_whale: -1,   // 第 34 輪：古代 Boss
 };
 const SPR_IMG = {};
 const PET_IMG = {}, ARM_IMG = [], DRONE_IMG = {}, BLD_IMG = {};
 Dr.loadSprites = function () {
   Object.keys(D.PETS).forEach(id => { if (!PET_IMG[id]) PET_IMG[id] = [1, 2, 3].map(n => { const im = new Image(); im.src = 'assets/pet/' + id + '_' + n + '.webp'; return im; }); });   // 第 25 輪：寵物美術圖
   ['atk', 'def'].forEach(id => { if (!DRONE_IMG[id]) DRONE_IMG[id] = [1, 2, 3].map(n => { const im = new Image(); im.src = 'assets/drone/' + id + '_' + n + '.webp'; return im; }); });   // 第 27 輪：無人機
-  ['farm', 'lab', 'factory', 'exch', 'drone', 'vault'].forEach(id => { if (!BLD_IMG[id]) BLD_IMG[id] = [1, 2, 3, 4, 5, 6].map(n => { const im = new Image(); im.src = 'assets/bld/' + id + '_' + n + '.webp'; return im; }); });   // 第 28 輪：殖民地建築動畫
+  ['farm', 'lab', 'factory', 'exch', 'drone', 'vault', 'relab', 'bio', 'pettrain'].forEach(id => { if (!BLD_IMG[id]) BLD_IMG[id] = [1, 2, 3, 4, 5, 6].map(n => { const im = new Image(); im.src = 'assets/bld/' + id + '_' + n + '.webp'; return im; }); });   // 第 28 輪：殖民地建築動畫
   if (!ARM_IMG.length) for (let n = 1; n <= 6; n++) { const im = new Image(); im.src = 'assets/col/arm_' + n + '.webp'; ARM_IMG.push(im); }      // 第 25 輪：殖民地維修吊臂
   Object.keys(SPR).forEach(k => { if (SPR_IMG[k]) return; SPR_IMG[k] = [1, 2, 3].map(n => { const im = new Image(); im.src = 'assets/enemy/' + k + '_' + n + '.webp'; return im; }); });
 };
@@ -1074,8 +1075,22 @@ Dr.run = function (ctx, W, H, R, S, time, T) {
     if (s.en) { a = EP(s.from); b = shipPt(s.from); }
     else if (s.rock) { a = shipPt(1); b = [RX(s.to), sy + s.ty * k]; }
     else { a = shipPt(s.to); b = EP(s.to); if ((R.st.wpns[s.wi] || {}).drone) a = [a[0] - 40 * k, a[1] - 40 * k]; }   // 第 27 輪：無人機的副炮從左上方射出
+    if (s.en && s.wid && (D.PARTS[s.wid] || {}).type === 'missile') {   /* 第 34 輪：掠奪對手用跟我方一樣的飛彈動畫（從對方船升空、俯衝打過來）*/
+      const wid = s.wid, L = [a[0], a[1] - 10 * k], A = [L[0] - 6 * k, Math.max(6, L[1] - 70 * k)];
+      const at = q => { if (q < 0.3) { const u = q / 0.3, e = 1 - (1 - u) * (1 - u); return [L[0] + (A[0] - L[0]) * e, L[1] + (A[1] - L[1]) * e]; } const v = (q - 0.3) / 0.7, e = v * v * 0.6 + v * 0.4; return [A[0] + (b[0] - A[0]) * e, A[1] + (b[1] - A[1]) * e]; };
+      const n = wid === 's_swarm' ? 3 : 1, ms = Math.max(1, k * 1.3);
+      for (let j = 0; j < n; j++) {
+        const q = Math.max(0, p - j * 0.06); if (q <= 0) continue;
+        const off = (j - (n - 1) / 2) * 5 * k, P0 = at(q), P1 = at(Math.max(0, q - 0.02)), x = P0[0] + off * 0.4, y = P0[1] + off;
+        ctx.fillStyle = MIS_TRAIL[wid] || '#fff';
+        for (let i = 1; i <= 7; i++) { const tp = at(Math.max(0, q - i * 0.025)); ctx.globalAlpha = 0.7 - i * 0.09; const sz = Math.max(1, Math.round(2 * k)); ctx.fillRect(Math.round(tp[0] + off * 0.4 - sz / 2), Math.round(tp[1] + off - sz / 2), sz, sz); }
+        ctx.globalAlpha = 1;
+        ctx.save(); ctx.translate(Math.round(x), Math.round(y)); ctx.rotate(q < 0.3 ? -Math.PI / 2 : Math.atan2(P0[1] - P1[1], P0[0] - P1[0])); Dr.missile(ctx, wid, ms); ctx.restore();
+      }
+      return;
+    }
     if (s.kind === 'missile' && !s.en) {   // 飛彈：從後甲板垂直升空，再斜斜往下俯衝打目標
-      const w0 = R.st.wpns[s.wi] || {}, wid = w0.as || w0.id, L = [sx - 95 * 0.66 * k, shipY - 30 * 0.66 * k], A = [L[0] + 6 * k, Math.max(6, L[1] - 70 * k)];
+      const w0 = s.acid ? { id: 's_bio' } : R.st.wpns[s.wi] || {}, wid = w0.as || w0.id, L = [sx - 95 * 0.66 * k, shipY - 30 * 0.66 * k], A = [L[0] + 6 * k, Math.max(6, L[1] - 70 * k)];
       const at = q => { if (q < 0.3) { const u = q / 0.3, e = 1 - (1 - u) * (1 - u); return [L[0] + (A[0] - L[0]) * e, L[1] + (A[1] - L[1]) * e]; } const v = (q - 0.3) / 0.7, e = v * v * 0.6 + v * 0.4; return [A[0] + (b[0] - A[0]) * e, A[1] + (b[1] - A[1]) * e]; };
       const n = wid === 's_swarm' ? 3 : 1, ms = Math.max(1, k * 1.3);
       for (let j = 0; j < n; j++) {
@@ -1090,7 +1105,12 @@ Dr.run = function (ctx, W, H, R, S, time, T) {
     }
     const x = a[0] + (b[0] - a[0]) * p, y = a[1] + (b[1] - a[1]) * p, dl = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, ux = (b[0] - a[0]) / dl, uy = (b[1] - a[1]) / dl;
     ctx.save();
-    if (s.en && s.kind === 'bmis') {   // Boss 飛彈：拋物線飛過來
+    if (s.en && s.wid) {   /* 第 34 輪：掠奪對手的主炮／副炮＝我方同款的砲彈和雷射顏色 */
+      const c = (D.PARTS[s.wid] || {}).fxc || '#f5e663';
+      if ((D.PARTS[s.wid] || {}).type === 'main') { ctx.beginPath(); ctx.arc(x, y, 4.5 * k, 0, TAU); ctx.fillStyle = c; ctx.shadowColor = c; ctx.shadowBlur = 14 * Dr.GL; ctx.fill(); ctx.shadowBlur = 0; ctx.beginPath(); ctx.arc(x - ux * k, y - uy * k, 1.8 * k, 0, TAU); ctx.fillStyle = '#fff'; ctx.fill(); }
+      else { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - ux * 18 * k, y - uy * 18 * k); glowStroke(ctx, c, 2, 10); }
+    }
+    else if (s.en && s.kind === 'bmis') {   // Boss 飛彈：拋物線飛過來
       const yy = y - Math.sin(p * Math.PI) * 50 * k, nx = a[0] + (b[0] - a[0]) * Math.min(1, p + 0.03), ny = a[1] + (b[1] - a[1]) * Math.min(1, p + 0.03) - Math.sin(Math.min(1, p + 0.03) * Math.PI) * 50 * k;
       ctx.fillStyle = '#ff6b3d'; for (let i = 1; i <= 5; i++) { const q = Math.max(0, p - i * 0.03), qx = a[0] + (b[0] - a[0]) * q, qy = a[1] + (b[1] - a[1]) * q - Math.sin(q * Math.PI) * 50 * k; ctx.globalAlpha = 0.6 - i * 0.1; ctx.fillRect(Math.round(qx - k), Math.round(qy - k), Math.max(1, Math.round(2 * k)), Math.max(1, Math.round(2 * k))); }
       ctx.globalAlpha = 1; ctx.translate(Math.round(x), Math.round(yy)); ctx.rotate(Math.atan2(ny - yy, nx - x)); Dr.missile(ctx, 's_bio', Math.max(1, k * 1.4));

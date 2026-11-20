@@ -6,6 +6,7 @@ const UI = G.UI = { panel: null, tab: 'hull', mus: 'dock', speed: 1, R: null };
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const fmt = n => Math.round(n).toLocaleString('en-US');
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));   // 第 34 輪
 const fn = id => t(D.FAC[id].n);
 const pn = id => t(D.PARTS[id].n);
 const cname = c => (c.me ? S.name : c.nk ? (G.settings.lang === 'en' ? t(c.nk[1]) + ' ' + t(c.nk[0]) : t(c.nk[0]) + t(c.nk[1])) : t(c.n));
@@ -83,7 +84,7 @@ function renderPanel() {
   $('#pbody').innerHTML = body; $('#pbody').scrollTop = sc;
   drawPortraits($('#pbody'));
   if (UI.panel === 'stock') drawSparks();
-  if (UI.panel === 'room') drawRoomIcons($('#pbody'));
+  if (UI.panel === 'room' || UI.panel === 'colony') drawRoomIcons($('#pbody'));
   if (UI.panel === 'colony' || UI.panel === 'yard') drawDroneIcons($('#pbody'));
   if (UI.panel === 'adv') { drawShipThumbs($('#pbody')); setTimeout(() => { if (UI.panel === 'adv') drawShipThumbs($('#pbody')); }, 700); }
 }
@@ -171,6 +172,9 @@ function statsBox(st) {
   </div><p class="muted small">${t('主船身和貨倉提供容量，其他零件（艦橋、艦首、引擎、武器）會佔用容量，剩下的才能裝貨。船員不佔容量。速度＝(40＋引擎推力)×船身速度×領航長加成。')}</p>`;
 }
 const PC_SLOTS = ['hull', 'bridge', 'bow', 'engine', 'cargo', 'wpn'];
+// 第 34 輪：一次擷取全部外觀（擁有、還沒擷取的非武器零件）
+const skinTodo = () => Object.keys(D.PARTS).filter(id => S.own[id] && D.PARTS[id].slot !== 'wpn' && !sim.hasSkin(S, id));
+function skinAllBtn() { const ids = skinTodo(), tot = ids.reduce((a, id) => a + D.SKIN_COST(D.PARTS[id]), 0); return ids.length ? `<div class="row"><button class="primary" data-skinall ${S.cr < tot ? 'disabled' : ''}>🎨 ${t('購買全部外觀')}（${ids.length}${t('個')}，💰${fmt(tot)}）</button></div>` : `<p class="muted small">✔ ${t('擁有的零件外觀都擷取了')}</p>`; }
 function pYard() {
   const st = sim.stats(S), tabs = [...D.SLOTS, 'wpn', 'drone', 'look'];   // 第 28 輪：無人機格
   // 第 18 輪：新零件 → 分類按鈕紅點；看了那個分類就清掉（這次打開期間零件旁邊留「NEW」）
@@ -186,7 +190,7 @@ function pYard() {
     const L = S.look, sw = (k, arr) => `<button class="${!L[k] ? 'on' : ''}" data-look="${k}" data-v="">${t('原色')}</button>` + arr.map(c => `<button class="swatch ${L[k] === c ? 'on' : ''}" style="background:${c}" data-look="${k}" data-v="${c}"></button>`).join('');   // 第 14 輪：原色＝美術圖不染
     const lp = S.lookPart || {};
     const skins = D.SLOTS.map(k => { const ids = Object.keys(D.PARTS).filter(id => D.PARTS[id].slot === k && sim.hasSkin(S, id)); return `<div class="row skrow"><span class="skl">${t(D.SLOT_N[k])}</span><button data-lpart="${k}" data-v="" class="${!lp[k] ? 'on' : ''}">${t('跟著裝備')}</button>${ids.map(id => `<button data-lpart="${k}" data-v="${id}" class="${lp[k] === id ? 'on' : ''}">${t(D.PARTS[id].n)}</button>`).join('')}</div>`; }).join('');
-    list = `<div class="card"><h3>🧩 ${t('零件外觀')}</h3><p class="muted small">${t('買到的零件可以在「改造飛船」付錢擷取外觀，之後不管裝什麼零件，都能在這裡選喜歡的外觀。只改樣子，不影響數值。')}</p>${skins}</div>
+    list = `<div class="card"><h3>🧩 ${t('零件外觀')}</h3>${skinAllBtn()}<p class="muted small">${t('買到的零件可以在「改造飛船」付錢擷取外觀，之後不管裝什麼零件，都能在這裡選喜歡的外觀。只改樣子，不影響數值。')}</p>${skins}</div>
       <div class="card"><h3>${t('船身塗裝')}</h3><div class="row">${sw('hull', D.PAINT)}<input type="color" data-lookc="hull" value="${L.hull || '#3f5f5c'}"></div></div>
       <div class="card"><h3>🖌 ${t('各部位顏色')}</h3><p class="muted small">${t('每個部位都可以自己選顏色；選「跟船身」就用上面的船身塗裝。')}</p>${PC_SLOTS.map(k => { const pc = (L.pc || {})[k]; return `<div class="row skrow"><span class="skl">${t(k === 'wpn' ? '武器' : D.SLOT_N[k])}</span><button data-pc="${k}" data-v="" class="${!pc ? 'on' : ''}">${t('跟船身')}</button>${D.PAINT.map(c => `<button class="swatch ${pc === c ? 'on' : ''}" style="background:${c}" data-pc="${k}" data-v="${c}"></button>`).join('')}<input type="color" data-pcc="${k}" value="${pc || L.hull || '#3f5f5c'}"></div>`; }).join('')}</div>
       <div class="card"><h3>🛸 ${t('無人機顏色')}</h3><div class="row skrow"><span class="skl">${t('機身')}</span><button class="${!L.dbody ? 'on' : ''}" data-look="dbody" data-v="">${t('原色')}</button>${D.PAINT.map(c => `<button class="swatch ${L.dbody === c ? 'on' : ''}" style="background:${c}" data-look="dbody" data-v="${c}"></button>`).join('')}<input type="color" data-lookc="dbody" value="${L.dbody || '#4a5160'}"></div>
@@ -199,7 +203,7 @@ function pYard() {
     const ids = Object.keys(D.PARTS).filter(id => S.own[id] && D.PARTS[id].slot === UI.tab).sort(byDps);   // 第 15 輪：武器照 DPS 由弱到強
     const wc = ty => S.ship.wpn.filter(x => (D.PARTS[x] || {}).type === ty).length;
     list = (UI.tab === 'wpn' ? `<div class="row wcnt"><span class="tag">${t('武器')} ${S.ship.wpn.length}/${D.WPN_SLOTS}</span>${['main', 'missile', 'gun'].map(ty => `<span class="tag">${t(D.WTYPE_N[ty])} ${wc(ty)}</span>`).join('')}<span class="sp"></span><button data-wpnoff ${S.ship.wpn.length ? '' : 'disabled'}>${t('卸下全部武器')}</button></div><p class="muted small">${t('武器總共 11 格，主炮／飛彈／副炮自由搭配；同一款只能裝一個，容量要夠。飛彈＝射程遠、射速慢、命中超高；主炮＝射程中、射速中、命中高；副炮＝射速快、命中中低、傷害低（還能打碎隕石）。')}</p>` : '')
-      + ids.map(id => partRow(id, 'yard')).join('') + `<p class="muted small">${t('更多零件請到「星球碼頭」購買；各陣營的星港賣自家零件，需要足夠的聲望。')}</p>`;
+      + (UI.tab !== 'wpn' ? skinAllBtn() : '') + ids.map(id => partRow(id, 'yard')).join('') + `<p class="muted small">${t('更多零件請到「星球碼頭」購買；各陣營的星港賣自家零件，需要足夠的聲望。')}</p>`;
   }
   return `<div class="yard"><div><canvas class="pv" id="shipPv" width="320" height="180"></canvas><div class="card" style="margin-top:10px">${statsBox(st)}</div></div>
     <div><div class="tabs">${tabs.map(k => `<button data-ytab="${k}" class="${UI.tab === k ? 'on' : ''} ${newSlot[k] && UI.tab !== k ? 'dot' : ''}">${k === 'look' ? '🎨 ' + t('外觀') : k === 'drone' ? '🛸 ' + t('無人機') : t(D.SLOT_N[k])}</button>`).join('')}</div>${list}</div></div>`;
@@ -218,7 +222,7 @@ function crewCard(c, mode) {
   let ctrl = '';
   if (mode === 'crew') ctrl = `<div class="row" style="margin-top:4px">${roleTag(c)}<span class="sp"></span><button data-talk="${c.id}">💬</button><button data-cinfo="${c.id}">${t('詳細')}</button></div>`;
   else ctrl = `<div class="row" style="margin-top:4px"><span class="money">💰 ${fmt(c.fee)}</span><button class="primary" data-hire="${c.id}" ${S.cr < c.fee || S.crew.length >= sim.crewMax(S) ? 'disabled' : ''}>${t('招募')}</button></div>`;
-  return `<div class="cc">${pt(c)}<div class="ci"><b>${esc(cname(c))}</b>${c.hero ? ' <span class="tag warn">★</span>' : ''}${c.me ? ` <span class="tag">Lv.${S.lv}</span>` : ''} <span class="muted">${c.me ? t(jobN(c)) : t(sp ? sp.n : '') + '・' + t(tr.n)}</span>
+  return `<div class="cc">${pt(c)}<div class="ci"><b>${esc(cname(c))}</b>${c.hero || c.bio ? ' <span class="tag warn">★</span>' : ''}${c.me ? ` <span class="tag">Lv.${S.lv}</span>` : ''} <span class="muted">${c.me ? t(jobN(c)) : t(sp ? sp.n : '') + '・' + t(tr.n)}</span>
     <div class="st5">${D.STATS.map(k => `<span>${t(D.STAT_N[k])}<em>${c.st[k]}</em></span>`).join('')}</div>
     <span class="muted">${c.me ? t('老闆（不支薪）') : t('薪水 {n}／趟', { n: c.wage })}</span>${ctrl}</div></div>`;
 }
@@ -277,7 +281,7 @@ function crewInfo(id) {
   const c = S.crew.find(x => x.id === id); if (!c) return;
   if (c.me) { profile(); return; }
   const tr = D.TRAITS[c.trait] || D.TRAITS[0], sp = D.SPECIES.find(s => s.id === c.sp), own = Object.keys(D.HW).filter(k => S.hwOwn[k]);
-  modal(`<div class="prof"><div class="pbig">${pt(c, 64)}</div><div><h2>${esc(cname(c))}${c.hero ? ' ★' : ''}</h2><p class="muted">${t(sp ? sp.n : '')}・${t(tr.n)}・${t(D.ROLE_N[c.role] || '待命')}</p>
+  modal(`<div class="prof"><div class="pbig">${pt(c, 64)}</div><div><h2>${esc(cname(c))}${c.hero || c.bio ? ' ★' : ''}</h2><p class="muted">${t(sp ? sp.n : '')}・${t(tr.n)}・${t(D.ROLE_N[c.role] || '待命')}</p>
     <div class="st5">${D.STATS.map(k => `<span>${t(D.STAT_N[k])}<em>${c.st[k]}</em></span>`).join('')}</div><p class="muted small">${t('薪水 {n}／趟', { n: c.wage })}</p></div></div>
     <div class="sgroup"><div class="slabel">🎩 ${t('頭飾')}</div><div class="wrow"><button data-chw="${c.id}" data-v="" class="${!c.look.hw ? 'on' : ''}">${t('無')}</button>${own.map(k => `<button data-chw="${c.id}" data-v="${k}" class="${c.look.hw === k ? 'on' : ''}">${t(D.HW[k].n)}</button>`).join('') || `<span class="muted small">${t('到「星球碼頭」的頭飾店買頭飾')}</span>`}</div></div>
     <div class="brow"><button data-talk="${c.id}">💬 ${t('聊天')}</button><button class="danger" data-fire="${c.id}">${t('解雇')}</button><button class="primary" data-close>${t('關閉')}</button></div>`);
@@ -530,6 +534,52 @@ function astShop() {
   return `<p class="muted small">${t('買一顆小行星當家園，在上面蓋農莊、研究所、倉庫和工廠。地表、遠景、天氣買了之後都可以免費換。')}</p>` + D.ASTEROIDS.map(A => { const own = sim.astOwned(S, A.id);
     return `<div class="card"><h3>🪐 ${t(A.n)}<span class="tag">${t('{n} 塊地基', { n: A.lots })}</span><span class="sp"></span>${own ? `<span class="good small">✔ ${t('已擁有')}</span>` : `<button class="primary" data-buyast="${A.id}" ${S.cr < A.cost ? 'disabled' : ''}>💰 ${fmt(A.cost)}</button>`}</h3><p class="muted small">${t(A.d)}</p></div>`; }).join('');
 }
+// ---------------- 第 34 輪：古代遺跡實驗室／生化培養皿／寵物訓練所 ----------------
+function relabUI() {
+  const rl = sim.relicSt(S), have = S.col.bag.relic || 0;
+  return `<p>🧿 ${t('外星遺跡碎片')} <b>${have}</b>　${t('已裝備')} <b>${rl.on.length}/${D.RELIC_ON}</b></p><p class="muted small">${t('碎片只有星際冒險第 {n} 輪之後的古代 Boss 會掉。解鎖後可以隨時裝上／卸下。', { n: D.ANC.W })}</p>
+    <div class="relics">${Object.entries(D.RELICS).map(([k, r]) => { const own = rl.own[k], on = rl.on.includes(k);
+      return `<div class="relic ${on ? 'on' : own ? 'own' : ''}"><b>${t(r.n)}</b><small>${t(r.d)}</small>${!own ? `<button class="primary" data-relun="${k}" ${have >= r.cost ? '' : 'disabled'}>🔓 ${t('解鎖')} 🧿×${r.cost}</button>` : `<button class="${on ? 'on' : 'primary'}" data-relon="${k}" ${!on && rl.on.length >= D.RELIC_ON ? 'disabled' : ''}>${on ? '✔ ' + t('裝備中（點一下卸下）') : t('裝上')}</button>`}</div>`; }).join('')}</div>`;
+}
+function bioUI() {
+  const bios = S.crew.filter(c => c.bio), left = sim.bioLeft(S);
+  return `<p>🧬 ${t('生化船員')} <b>${sim.bioCount(S)}/${D.BIO.MAX}</b>　<span class="muted small">${t('能力總點數 {n}（＝目前最強★特殊船員的能力總和，跟著艦長等級變多）；每項 {a}～{b}', { n: sim.bioBudget(S), a: D.BIO.MIN, b: sim.bioMaxSt(S) })}</span></p>
+    ${S.col.bioQ ? `<p>⏳ ${t('培養中…')} <b data-bioleft>${left}</b> ${t('秒')}</p>` : `<div class="row"><span class="mats">${matTxt(D.BIO.MAT)}</span><span class="sp"></span><button class="primary" data-biomake ${sim.bioOk(S) ? '' : 'disabled'}>🧬 ${t('培養生化船員')} 💰${fmt(D.BIO.CR)}（${D.BIO.TIME}${t('秒')}）</button></div>`}
+    ${S.crew.length >= sim.crewMax() ? `<p class="bad small">${t('船員已滿 {n} 人', { n: sim.crewMax() })}</p>` : ''}
+    <div class="bios">${bios.map(c => `<div class="bioc">${pt(c, 40)}<div><b>★ ${esc(c.n)}</b><small class="muted">${D.STATS.map(k => t(D.STAT_N[k]) + ' ' + c.st[k]).join('　')}</small></div><button data-bioed="${c.id}">✏️ ${t('編輯')}</button></div>`).join('')}</div>`;
+}
+function petTrainUI() {
+  const own = Object.keys(D.PETS).concat(Object.keys(S.room.cp || {})).filter(id => S.room.pets[id]), A = UI.ptA, B = UI.ptB;
+  const nm = id => { const p = sim.pet(S, id); return p ? (p.star ? '★' : '') + t(p.n) : ''; };
+  return `<p class="muted small">${t('先點寵物 A，再點寵物 B，按「交換能力」。每次 {n} 星幣。', { n: fmt(D.PET_SWAP) })}</p>
+    <div class="ptsel"><div><span class="tag">A</span> ${A ? `<b>${nm(A)}</b> <small>${t(sim.pet(S, A).d)}</small>` : `<span class="muted">${t('未選擇')}</span>`}</div><div><span class="tag">B</span> ${B ? `<b>${nm(B)}</b> <small>${t(sim.pet(S, B).d)}</small>` : `<span class="muted">${t('未選擇')}</span>`}</div>
+    <button class="primary" data-petswap ${A && B && S.cr >= D.PET_SWAP ? '' : 'disabled'}>🔁 ${t('交換能力')} 💰${fmt(D.PET_SWAP)}</button></div>
+    <div class="ptlist">${own.map(id => `<button data-ptpick="${id}" class="${id === A || id === B ? 'on' : ''}"><canvas width="64" height="48" data-petic="${sim.petSp(S, id)}"></canvas><b>${nm(id)}${sim.pet(S, id).sw ? ' 🔁' : ''}</b><small>${t(sim.pet(S, id).d)}</small></button>`).join('') || `<span class="muted">${t('還沒有寵物')}</span>`}</div>`;
+}
+// 生化船員編輯
+function bioModal() {
+  const E = UI.bioEd; if (!E) return; const c = S.crew.find(x => x.id === E.id); if (!c) { UI.bioEd = null; return; }
+  const d = E.d, L = d.look, bud = sim.bioBudget(S), mx = sim.bioMaxSt(S), used = D.STATS.reduce((a, k) => a + d.st[k], 0), own = Object.keys(D.HW).filter(k => S.hwOwn[k]);
+  const opt = (k, list, lab) => list.map((v, i) => `<button data-bl="${k}" data-v="${v}" class="${String(L[k]) === String(v) ? 'on' : ''}">${lab ? lab(v, i) : v}</button>`).join('');
+  const sw = (k, list) => list.map(col => `<button class="swatch ${L[k] === col ? 'on' : ''}" style="background:${col}" data-bl="${k}" data-v="${col}"></button>`).join('');
+  modal(`<h2>🧬 ${t('編輯生化船員')}</h2>
+    <div class="creator"><div class="pbig"><canvas width="64" height="64" id="bioPrev"></canvas></div><div class="copts">
+      <div class="crow"><span>${t('名稱')}</span><input id="bioName" maxlength="12" value="${esc(d.n)}"></div>
+      <div class="crow"><span>${t('種族')}</span>${D.SPECIES.map(x => `<button data-bsp="${x.id}" class="${d.sp === x.id ? 'on' : ''}">${t(x.n)}</button>`).join('')}</div>
+      <div class="crow"><span>${t('性別')}</span>${opt('g', ['m', 'f'], v => t(D.GENDER_N[v]))}</div>
+      <div class="crow"><span>${t('髮型')}</span>${opt('hs', D.HAIRSTYLES.map((_, i) => i), (v, i) => t(D.HAIRSTYLES[i]))}</div>
+      <div class="crow"><span>${t('髮色')}</span>${sw('hair', D.HAIR)}</div>
+      <div class="crow"><span>${t('膚色')}</span>${sw('skin', D.SKIN)}</div>
+      <div class="crow"><span>${t('眼睛')}</span>${sw('eye', D.NEON)}</div>
+      <div class="crow"><span>${t('外套光')}</span>${sw('out', D.NEON)}</div>
+      <div class="crow"><span>${t('義體')}</span>${opt('cy', [0, 1, 2, 3, 4], v => v)}</div>
+      <div class="crow"><span>${t('頭飾')}</span>${opt('hw', [''].concat(own), v => (v ? t(D.HW[v].n) : t('無')))}</div>
+    </div></div>
+    <div class="slabel">${t('能力值')}　${t('剩餘點數')} <b class="${used > bud ? 'bad' : 'good'}">${bud - used}</b> / ${bud}　<span class="muted small">${t('每項 {a}～{b}', { a: D.BIO.MIN, b: mx })}</span></div>
+    <div class="biost">${D.STATS.map(k => `<div class="row"><span class="skl">${t(D.STAT_N[k])}</span><button data-bst="${k}" data-dv="-5">-5</button><button data-bst="${k}" data-dv="-1">-1</button><b class="bsv">${d.st[k]}</b><button data-bst="${k}" data-dv="1">+1</button><button data-bst="${k}" data-dv="5">+5</button></div>`).join('')}</div>
+    <div class="brow"><button data-close>${t('取消')}</button><button class="primary" data-biosave>${t('儲存')}</button></div>`);
+  Dr.portrait($('#bioPrev'), { id: c.id, sp: d.sp, look: L });
+}
 function lotPanel(A, li) {
   const L = A.lots[li];
   if (!L) return `<div class="card"><h3>🏗 ${t('空地基')} #${li + 1}</h3><div class="blds">${Object.entries(D.BLD).map(([id, B]) => { const at = B.one && sim.findBld(S, id);
@@ -537,6 +587,9 @@ function lotPanel(A, li) {
   const B = D.BLD[L.b], head = `<h3>${lotName(L)}<span class="sp"></span><span class="muted small">#${li + 1}</span></h3><p class="muted small">${t(B.d, { h: D.FARM_CAP_H })}</p>`;
   if (L.b === 'farm') { const up = L.lv < B.max ? D.FARM_UP(L.lv) : 0;
     return `<div class="card">${head}<div class="row"><span>${t('產量')} <b class="money">+${fmt(sim.farmRate(L))}</b> ${t('星幣／分鐘')}</span><span>${t('已存')} <b class="money" data-farmamt="${li}">${fmt(sim.farmAmt(L))}</b></span><span class="sp"></span><button class="primary" data-harvest="${li}">🌾 ${t('收成')}</button>${up ? `<button data-farmup="${li}" ${S.cr < up ? 'disabled' : ''}>⬆ Lv${L.lv + 1} 💰${fmt(up)}</button>` : `<span class="muted small">${t('已滿級')}</span>`}</div></div>`; }
+  if (L.b === 'relab') return `<div class="card">${head}${relabUI()}</div>`;   /* 第 34 輪 */
+  if (L.b === 'bio') return `<div class="card">${head}${bioUI()}</div>`;
+  if (L.b === 'pettrain') return `<div class="card">${head}${petTrainUI()}</div>`;
   if (L.b === 'drone') return `<div class="card">${head}<div class="parts">${Object.entries(D.DRONES).map(([id, dd]) => `<div class="part"><canvas class="pthumb" width="96" height="64" data-dronei="${id}"></canvas><div class="pi"><b>${t(dd.n)}</b><span class="sxs">${chip('c-fire', t(dd.d))}</span><span class="mats">${matTxt(dd.mat)}</span></div>${S.drones[id] ? `<span class="good small">✔ ${t('已擁有')}</span>` : `<button class="primary" data-mkdrone="${id}" ${sim.droneOk(S, id) ? '' : 'disabled'}>🔨 ${fmt(dd.cr)}</button>`}</div>`).join('')}</div><p class="muted small">${t('做好的無人機會一直跟著飛船：攻擊型飄在左上、防禦型飄在右上。可以在「改造飛船」裝上／卸下、在「外觀」調整顏色。')}</p></div>`;
   if (L.b === 'exch') return `<div class="card">${head}<button class="primary ${sim.stkUp(S) ? 'dot' : ''}" data-nav="stock">📈 ${t('進入交易所')}</button></div>`;
   if (L.b === 'vault') return `<div class="card">${head}<button class="primary" data-bag>🎒 ${t('打開倉庫')}</button></div>`;
@@ -591,7 +644,7 @@ function raidRow(x, fr) {
   (UI.ptx = UI.ptx || {})[x.id] = { id: x.id, sp: x.sp, look: x.cl || {} }; (UI.shipx = UI.shipx || {})[x.id] = x;
   const tier = fr ? sim.friendTier(S, x) : x.tier, rw = sim.raidReward(S, x), cd = fr && x.cd && x.cd > Date.now() ? Math.ceil((x.cd - Date.now()) / 1000) : 0;
   return `<div class="rrow ${fr ? 'fr' : ''}"><canvas class="rpt" width="56" height="56" data-ptx="${x.id}"></canvas>
-    <div class="rnm"><b>${fr ? '🤝 ' : ''}${esc(x.n)}</b><small>Lv.${x.lv}</small></div>
+    <div class="rnm"><b>${fr ? '🤝 ' : ''}${esc(x.n)}</b><small>Lv.${x.lv}</small><i class="rq">💬 ${t(x.q || (x.q = D.RAID_TAUNT[x.id.length % D.RAID_TAUNT.length]))}</i></div>
     <span class="rtier ${TIER_CLS[tier]}">${t(D.RAID.TIER_N[tier])}</span>
     <canvas class="rship" width="210" height="84" data-shipx="${x.id}"></canvas>
     <span class="money small">💰 ${fmt(rw)}</span>
@@ -638,10 +691,10 @@ function exportModal() {
   modal(`<h2>📤 ${t('我的戰船代碼')}</h2><p class="muted small">${t('把這串代碼傳給朋友，他貼到「好友戰艦」就能掠奪你的船（代碼是你現在的裝備和數值）。')}</p><textarea id="mycode" class="codebox" rows="5" readonly>${code}</textarea><div class="brow"><button class="primary" data-copycode>📋 ${t('複製')}</button><button data-close>${t('關閉')}</button></div>`);
 }
 // ---------------- 第 33 輪：勳章盒 ----------------
-const ACH_D = { wins: '完成 {v} 趟任務', boss: '打倒 {v} 隻 Boss', adv: '星際冒險撐過 {v} 輪', raid: '掠奪成功 {v} 次', rmid: '打贏「中」以上強度 {v} 次', rstrong: '打贏「強」以上強度 {v} 次', rlegend: '擊沉「傳說」戰艦 {v} 次', fw: '掠奪好友成功 {v} 次', friends: '匯入 {v} 位好友', pets: '收集 {v} 隻寵物', lv: '艦長等級達到 {v}', earned: '累計賺進 {v} 星幣', bj: '21 點玩 {v} 局' };
+const ACH_D = { wins: '完成 {v} 趟任務', boss: '打倒 {v} 隻 Boss', adv: '星際冒險撐過 {v} 輪', raid: '掠奪成功 {v} 次', rmid: '打贏「中」以上強度 {v} 次', rstrong: '打贏「強」以上強度 {v} 次', rlegend: '擊沉「傳說」戰艦 {v} 次', fw: '掠奪好友成功 {v} 次', friends: '匯入 {v} 位好友', pets: '收集 {v} 隻寵物', lv: '艦長等級達到 {v}', earned: '累計賺進 {v} 星幣', bj: '21 點玩 {v} 局', anc_relic: '擊倒「遠古外星科技遺跡」', anc_qghost: '擊倒「海盜女王的虛影」', anc_whale: '擊倒「遠古蟲族利維坦巨鯨」' };
 function medalModal() {
   const got = S.ach || {}, n = D.ACH.filter(a => got[a.id]).length;
-  modal(`<h2>🏅 ${t('勳章盒')}<span class="muted small">　${n}/${D.ACH.length}</span></h2><p class="muted small">${t('達成條件就能領取勳章和獎金。')}</p>
+  modal(`<h2>🏅 ${t('勳章盒')}<span class="muted small">　${n}/${D.ACH.length}</span></h2><p class="muted small">${t('達成條件就能領取勳章和獎金。')}</p>${sim.achReady(S) ? `<div class="brow"><button class="primary" data-achall>🏅 ${t('全部領取')}（💰${fmt(D.ACH.filter(a => !got[a.id] && sim.achDone(S, a)).reduce((q, a) => q + a.cr, 0))}）</button></div>` : ''}
     <div class="medals">${D.ACH.map(a => { const v = sim.achVal(S, a.k), done = v >= a.v, own = got[a.id];
       return `<div class="medal ${own ? 'own' : done ? 'ready' : ''}"><canvas width="72" height="72" data-medal="${a.id}"></canvas><b>${t(a.n)}</b><small class="muted">${t(ACH_D[a.k], { v: fmt(a.v) })}</small>
         <small>${own ? `<span class="good">✔ ${t('已領取')}</span>` : `${fmt(Math.min(v, a.v))}/${fmt(a.v)}`}</small>${own ? '' : `<button class="${done ? 'primary' : ''}" data-achget="${a.id}" ${done ? '' : 'disabled'}>💰 ${fmt(a.cr)}</button>`}</div>`; }).join('')}</div>
@@ -653,7 +706,7 @@ function pAdvExplore() {
   return `<div class="row small" style="margin-bottom:8px"><span class="c-hp">🛡 ${t('船體HP')} ${Math.ceil(S.hp)}/${st.hp}</span><span class="c-fire">🎯 ${t('火力')} ${st.fire}</span><span class="c-spd">⚡ ${t('速度')} ${st.speed}</span><span class="sp"></span>${sim.repairCost(S) > 0 ? repairUI(true) : ''}</div>
     <div class="card"><h3>⚔️ ${t('星際冒險')}<span class="sp"></span>${S.advBest ? `<span class="tag">🏆 ${t('最佳紀錄：撐過 {n} 輪', { n: S.advBest })}</span>` : ''}</h3>
       <p>${t('不載貨，自由出擊！每一輪隨機遇到 3 段敵人（海盜攔截、包圍戰、異形、鬼盜船……運氣不好會抽到 Boss）。打完一輪可以選擇回港領錢，或繼續往深處打。')}</p>
-      <ul class="small advrules"><li>${t('打越多輪：報酬倍率越高、掉寶率越高、寵物越容易拿到，但敵人也越強。')}</li><li>${t('前幾輪報酬很少，越後面越多；Boss 越來越常出現，第 {n} 輪起每一段都是 Boss。', { n: A.ALL_BOSS })}</li><li>${t('打倒 Boss 一定拿到寵物；寵物當場就給，不會因為失敗被收回。')}</li><li class="bad">${t('被打沉或 Boss 逃走＝冒險失敗：累積的星幣只拿回 {p}，素材全部掉光。', { p: pct(A.FAIL_KEEP) })}</li><li>${t('船體HP 會延續到下一輪，輪與輪之間不會回血（航行維修還是有效）。')}</li></ul>
+      <ul class="small advrules"><li>${t('打越多輪：報酬倍率越高、掉寶率越高、寵物越容易拿到，但敵人也越強。')}</li><li>${t('前幾輪報酬很少，越後面越多；Boss 越來越常出現，第 {n} 輪起每一段都是 Boss。', { n: A.ALL_BOSS })}</li><li>${t('打倒 Boss 一定拿到寵物；寵物當場就給，不會因為失敗被收回。')}</li><li class="good">🗿 ${t('第 {n} 輪起，Boss 很常是三隻古代 Boss（遠古外星科技遺跡／海盜女王的虛影／遠古蟲族利維坦巨鯨）：超硬、超痛，打倒直接拿 {c} 星幣＋外星遺跡碎片（冒險失敗也不會被收走）。', { n: D.ANC.W, c: fmt(D.ANC.CR.relic) })}</li><li class="bad">${t('被打沉或 Boss 逃走＝冒險失敗：累積的星幣只拿回 {p}，素材全部掉光。', { p: pct(A.FAIL_KEEP) })}</li><li>${t('船體HP 會延續到下一輪，輪與輪之間不會回血（航行維修還是有效）。')}</li></ul>
       <div class="brow"><button class="primary" data-advgo ${S.hp <= 1 ? 'disabled' : ''}>🚀 ${t('出發冒險')}</button></div></div>
     <div class="card"><table class="advt"><tr><th>${t('輪數')}</th><th>${t('敵人強度')}</th><th>${t('報酬倍率')}</th><th>${t('每段 Boss 機率')}</th><th>${t('掉寶率')}</th></tr>${rows}</table></div>`;
 }
@@ -671,7 +724,7 @@ function advTop() { const A = UI.R.adv; $('#runtop').innerHTML = `⚔️ <b>${t(
 function advWave() {
   const R = UI.R, o = sim.advBank(S, R), A = R.adv, nx = A.w + 1, ml = matsLine(o.mats);
   modal(`<h2>✅ ${t('第 {n} 輪完成！', { n: o.w })}</h2><div class="sum"><span>${t('本輪基本報酬')}</span><b class="money">+${fmt(o.base)}</b><span>${t('擊破戰利品')}</span><b class="money">+${fmt(o.loot)}</b><span>${t('報酬倍率')}</span><b>×${o.mult}</b><span>${t('本輪獲得')}</span><b class="money">+${fmt(o.earn)}</b><span>${t('累積獎金')}</span><b class="money big">${fmt(A.pot)}</b><span>${t('船體HP')}</span><b class="${R.hp < R.st.hp * 0.35 ? 'bad' : 'good'}">${Math.ceil(R.hp)} / ${R.st.hp}</b></div>
-    ${o.pets.map(giftLine).join('')}${ml ? `<p class="gift">🎒 ${t('撿到素材（回港才入庫）：')}${ml}</p>` : ''}
+    ${(o.anc || []).map(g => `<p class="gift">🗿 ${t('擊倒古代 Boss「{n}」！獎金 {c} 星幣、外星遺跡碎片 ×{f}（已直接入帳）', { n: t(D.BOSSES[g.id].n), c: fmt(g.cr), f: g.n })}</p>`).join('')}${o.pets.map(giftLine).join('')}${ml ? `<p class="gift">🎒 ${t('撿到素材（回港才入庫）：')}${ml}</p>` : ''}
     <p class="muted small">${t('下一輪（第 {n} 輪）：敵人強度 {d}、報酬倍率 ×{m}、每段 Boss 機率 {b}。', { n: nx, d: t(D.DIFF_N[D.ADV.diff(nx)]), m: D.ADV.mult(nx), b: pct(D.ADV.bossP(nx)) })}</p>
     <p class="bad small">${t('被打沉的話，累積獎金只拿回 {p}，素材全部掉光。', { p: pct(D.ADV.FAIL_KEEP) })}</p>
     <div class="brow"><button data-advhome>🏠 ${t('回港領取 {n}', { n: fmt(A.pot) })}</button><button class="primary" data-advnext>⚔️ ${t('繼續第 {n} 輪', { n: nx })}</button></div>`, true);
@@ -684,7 +737,7 @@ function advFinish(ok) {
   const ml = matsLine(out.mats);
   const head = ok ? `<h2>🏠 ${t('平安回港！')}</h2>` : `<h2 class="bad">💥 ${t('冒險失敗')}</h2><p>${t(out.why || '飛船被打沉了', { n: t(out.whyN || '') })}。${t('飛船被拖回港口，累積獎金只拿回 {p}，素材全部掉光。', { p: pct(D.ADV.FAIL_KEEP) })}</p>`;
   modal(`${head}<div class="sum"><span>${t('撐過的輪數')}</span><b>${out.waves}</b><span>${t('累積獎金')}</span><b class="money">${fmt(out.pot)}</b>${ok ? '' : `<span>${t('拿回')}</span><b class="money">${fmt(out.got)}</b>`}<span>${t('船員薪水')}</span><b class="bad">-${fmt(out.wage)}</b><span>${t('淨賺')}</span><b class="money">${fmt(out.cr)}</b><span>${t('擊破')}</span><b>${out.kills}</b><span>${t('打倒 Boss')}</span><b>${out.bosses}</b><span>${t('經驗')}</span><b class="good">+${out.xp}</b><span>${t('最佳紀錄')}</span><b>${t('{n} 輪', { n: out.best })}</b></div>
-    ${out.pets.length ? `<p class="small">${t('這趟拿到的寵物：')}${out.pets.map(g => (g.k === 'pet' ? '🐾' + t(D.PETS[g.id].n) : '🎁' + fmt(g.n))).join('、')}</p>` : ''}${ml ? `<p class="gift">🎒 ${t('素材存進戰利品倉庫：')}${ml}</p>` : ''}
+    ${(out.anc || []).map(g => `<p class="gift">🗿 ${t('擊倒古代 Boss「{n}」！獎金 {c} 星幣、外星遺跡碎片 ×{f}（已直接入帳）', { n: t(D.BOSSES[g.id].n), c: fmt(g.cr), f: g.n })}</p>`).join('')}${out.pets.length ? `<p class="small">${t('這趟拿到的寵物：')}${out.pets.map(g => (g.k === 'pet' ? '🐾' + t(D.PETS[g.id].n) : '🎁' + fmt(g.n))).join('、')}</p>` : ''}${ml ? `<p class="gift">🎒 ${t('素材存進戰利品倉庫：')}${ml}</p>` : ''}
     ${out.lvUp ? `<p class="lvup">⭐ ${t('升級！Lv.{n}，獲得 {p} 點能力點（點左上名字分配）', { n: S.lv, p: out.lvUp * D.LV_PTS })}</p>` : ''}<div class="brow"><button class="primary" data-close>${t('繼續')}</button></div>`, true);
 }
 
@@ -1070,6 +1123,20 @@ function onClick(e) {
   if ('rimport' in d) { const r = sim.importCode(S, $('#fcode').value); if (r.err) toast(t(r.err, { n: D.RAID.FRIEND_MAX })); else { save(); renderPanel(); toast(t('加入好友：{n}', { n: r.f.n }), 'good'); } return; }
   if (d.fdel) { if (b.classList.contains('arm')) { S.friends = S.friends.filter(f => f.id !== d.fdel); save(); renderPanel(); } else { b.classList.add('arm'); b.textContent = t('確定？'); } return; }
   if ('medals' in d) { medalModal(); return; }
+  /* 第 34 輪 */
+  if ('achall' in d) { let n = 0; D.ACH.forEach(a => { n += sim.achClaim(S, a.id); }); if (n) { save(); topbar(); navs(); medalModal(); if (UI.panel === 'room') renderPanel(); toast(t('領取勳章獎金 {n} 星幣！', { n: fmt(n) }), 'good'); } return; }
+  if ('skinall' in d) { const ids = skinTodo(), tot = ids.reduce((a, id) => a + D.SKIN_COST(D.PARTS[id]), 0); if (!ids.length || S.cr < tot) return; S.cr -= tot; ids.forEach(id => { S.skins[id] = 1; }); save(); topbar(); renderPanel(); toast(t('擷取了 {n} 個零件外觀！', { n: ids.length }), 'good'); return; }
+  if (d.relun) { if (sim.relicUnlock(S, d.relun)) { save(); renderPanel(); toast(t('解鎖了 {n}！', { n: t(D.RELICS[d.relun].n) }), 'good'); } return; }
+  if (d.relon) { if (sim.relicToggle(S, d.relon)) { const nh = sim.stats(S).hp; if (S.hp > nh) S.hp = nh; save(); topbar(); renderPanel(); } return; }
+  if ('biomake' in d) { if (sim.bioStart(S)) { save(); topbar(); renderPanel(); toast(t('開始培養生化船員！'), 'good'); } return; }
+  if (d.bioed) { const c = S.crew.find(x => x.id === d.bioed); if (!c) return; UI.bioEd = { id: c.id, d: { n: c.n, sp: c.sp, look: Object.assign({}, c.look), st: Object.assign({}, c.st) } }; bioModal(); return; }
+  if (d.bl) { const E = UI.bioEd; if (!E) return; E.d.n = $('#bioName').value; E.d.look[d.bl] = ['hs', 'cy'].includes(d.bl) ? +d.v : d.v; const sc = $('#modalBody').scrollTop; bioModal(); $('#modalBody').scrollTop = sc; return; }
+  if (d.bsp) { const E = UI.bioEd; if (!E) return; E.d.n = $('#bioName').value; E.d.sp = d.bsp; const sc = $('#modalBody').scrollTop; bioModal(); $('#modalBody').scrollTop = sc; return; }
+  if (d.bst) { const E = UI.bioEd; if (!E) return; E.d.n = $('#bioName').value; const st = E.d.st, bud = sim.bioBudget(S), used = D.STATS.reduce((a, k) => a + st[k], 0), dv = +d.dv;
+    st[d.bst] = clamp(st[d.bst] + (dv > 0 ? Math.min(dv, bud - used) : dv), D.BIO.MIN, sim.bioMaxSt(S)); const sc = $('#modalBody').scrollTop; bioModal(); $('#modalBody').scrollTop = sc; return; }
+  if ('biosave' in d) { const E = UI.bioEd, c = E && S.crew.find(x => x.id === E.id); if (!c) return; c.n = ($('#bioName').value || '').trim().slice(0, 12) || c.n; c.sp = E.d.sp; c.look = Object.assign({}, E.d.look); c.st = sim.bioFix(S, E.d.st); UI.bioEd = null; closeModal(); save(); topbar(); renderPanel(); toast(t('{n} 的資料已更新！', { n: c.n }), 'good'); return; }
+  if (d.ptpick) { if (UI.ptA === d.ptpick) UI.ptA = null; else if (UI.ptB === d.ptpick) UI.ptB = null; else if (!UI.ptA) UI.ptA = d.ptpick; else UI.ptB = d.ptpick; renderPanel(); return; }
+  if ('petswap' in d) { const a = UI.ptA, b = UI.ptB; if (sim.petSwap(S, a, b)) { UI.ptA = UI.ptB = null; save(); topbar(); renderPanel(); toast(t('交換完成！{a} ⇄ {b}', { a: t(sim.pet(S, a).n), b: t(sim.pet(S, b).n) }), 'good'); } return; }
   if (d.achget) { const n = sim.achClaim(S, d.achget); if (n) { save(); topbar(); navs(); medalModal(); if (UI.panel === 'room') renderPanel(); toast(t('領取勳章獎金 {n} 星幣！', { n: fmt(n) }), 'good'); } return; }
   if ('collook' in d) { UI.colLook = !UI.colLook; renderPanel(); return; }   /* 第 33 輪：外觀模式（畫面＋選項在一起） */
   if (d.cenv) { const [k, v] = d.cenv.split(':'), A = sim.ast(S); if (A) { A[k] = v; save(); renderPanel(); } return; }
@@ -1162,6 +1229,8 @@ function frame(now) {
   secT += dt;
   if (secT >= 1) {
     secT -= 1;
+    const bc = sim.bioTick(S); if (bc) { toast(t('生化船員 {n} 誕生了！到船內安排崗位', { n: bc.n }), 'good'); save(); navs(); if (UI.panel === 'colony') renderPanel(); }   /* 第 34 輪 */
+    { const bl = $('[data-bioleft]'); if (bl) bl.textContent = sim.bioLeft(S); }
     const rsd = sim.resTick(S); if (rsd) { toast(t('研發完成：{n}！到製作工廠製作', { n: pn(rsd) }), 'good'); navs(); if (UI.panel === 'colony') renderPanel(); }
     if (UI.panel === 'colony') { const A = sim.ast(S); document.querySelectorAll('[data-farmamt]').forEach(x => { const L = A && A.lots[+x.dataset.farmamt]; if (L) x.textContent = fmt(sim.farmAmt(L)); }); const ft2 = $('[data-farmtot]'); if (ft2) ft2.textContent = fmt(sim.farmTotal(S)); const rl = $('[data-rsleft]'); if (rl) rl.textContent = sim.resLeft(S); }
     S.missionsT += 1; S.barT += 1;

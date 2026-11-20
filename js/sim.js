@@ -139,7 +139,7 @@ sim.parts = S => D.SLOTS.map(s => S.ship[s]).concat(S.ship.wpn);
 // 飛船優化＋寵物能力加總（寵物：同樣的能力只算一次）
 // 第 11 輪：自選寵物（陣營 Boss 獎勵）存在 S.room.cp[id]＝{ sp 外型, sk 技能 }
 sim.pet = (S, id) => {
-  if (D.PETS[id]) return D.PETS[id];
+  if (D.PETS[id]) { const k = S.room && S.room.psk && S.room.psk[id]; if (!k || k === D.PET_SK_OF[id]) return D.PETS[id]; const sk = D.PET_SKILLS.find(x => x.id === k); return sk ? Object.assign({}, D.PETS[id], { fx: sk.fx, d: sk.d, sw: 1 }) : D.PETS[id]; }   /* 第 34 輪：寵物訓練所換過能力 */
   const c = S.room && S.room.cp && S.room.cp[id]; if (!c) return null;
   const b = D.PETS[c.sp] || D.PETS.cat, sk = D.PET_SKILLS.find(x => x.id === c.sk) || D.PET_SKILLS[0];
   return { n: b.n, star: 1, fx: sk.fx, d: sk.d, inc: D.PET_BOSS_INC, fly: b.fly, sp: c.sp };
@@ -176,23 +176,27 @@ sim.stats = function (S) {
   const labSum = sim.cargoCrew(S).reduce((a, c) => a + v(c, 'lab'), 0);
   const sum = k => all.reduce((a, p) => a + (p[k] || 0), 0);
   // 容量：主船身＋貨倉（搬運加成）；其他零件佔用容量；船員不佔
-  const total = Math.round(((hull.cap || 0) + (cg.cap || 0)) * (1 + labSum * 0.02 + v(cap, 'lab') * 0.006 + bv('capP') / 100)) + bv('capF');   // 第 31 輪：囤貓症（船體）
+  const RL = sim.relicOn(S);   /* 第 34 輪：古代遺跡科技 */
+  const total = Math.round(((hull.cap || 0) + (RL.F ? 0 : cg.cap || 0)) * (1 + labSum * 0.02 + v(cap, 'lab') * 0.006 + bv('capP') / 100)) + bv('capF');   // 第 31 輪：囤貓症（船體）
   const used = all.reduce((a, p) => a + (p.slot === 'hull' || p.slot === 'cargo' ? 0 : p.w || 0), 0);
   // 艦長：四項能力都微幅影響；領航長：速度、閃避
-  const speed = Math.round((40 + (eng.thrust || 0)) * (hull.spd || 1) * (1 + v(nav, 'pil') * 0.015 + v(cap, 'pil') * 0.004 + bv('spdP') / 100)) + bv('spdF');   // 第 31 輪：囤貓症（引擎）
+  const speed = (RL.F ? cg.cap || 0 : 0) + Math.round((40 + (RL.E ? 0 : eng.thrust || 0)) * (hull.spd || 1) * (1 + v(nav, 'pil') * 0.015 + v(cap, 'pil') * 0.004 + bv('spdP') / 100)) + bv('spdF');   // 第 31 輪：囤貓症（引擎）
   const accB = (br.acc || 0) / 100 + v(wp, 'gun') * 0.012 + v(cap, 'gun') * 0.003 + bv('acc') / 100 + (job.acc || 0) / 100, rateB = v(wp, 'gun') * 0.01 + v(cap, 'gun') * 0.002 + bv('rate') / 100;
   const wpns = S.ship.wpn.map(id => Object.assign({ id }, D.PARTS[id]));
   if (sim.droneOn(S, 'atk')) wpns.push(Object.assign({ id: D.DRONES.atk.gun, drone: 1 }, D.PARTS[D.DRONES.atk.gun]));   // 第 27 輪：攻擊無人機多一門最弱的副炮
   wpns.forEach(w => { w.range += w.type === 'main' ? bv('mainRange') + bv('rngMain') : w.type === 'missile' ? bv('rngMis') : bv('rngGun'); w.rate = w.type === 'missile' ? (bv('misRate') + (job.mrate || 0)) / 100 : 0; });   // 第 25 輪寵物、第 27 輪無人機射程、對沖基金飛彈射速   // 第 25 輪：天使海馬（主炮射程）、星辰貓頭鷹（飛彈射速）
   wpns.forEach(w => { w.jobDmg = (wd[w.type] || 0) / 100; });
   /* 第 31 輪：囤貓症（貨倉）全武器射程；全彈發射：同類型武器數量 N（無人機的機砲不算數量，但一樣吃加成） */
-  wpns.forEach(w => { w.range += bv('rngAll'); const n = w.type === 'missile' ? bv('vMis') : w.type === 'main' ? bv('vMain') : bv('vGun'); if (!n) return; w.jobDmg += n / 100; if (w.type === 'missile') w.rate += n * 0.02; else if (w.type === 'main') w.acc += n * 0.02; else w.range += n * 5; });
+  if (RL.A) wpns.forEach(w => { w.range += 500; });
+  wpns.forEach(w => { w.range += RL.D ? 0 : bv('rngAll'); const n = w.type === 'missile' ? bv('vMis') : w.type === 'main' ? bv('vMain') : bv('vGun'); if (!n) return; w.jobDmg += n / 100; if (w.type === 'missile') w.rate += n * 0.02; else if (w.type === 'main') w.acc += n * 0.02; else w.range += n * 5; });
+  if (RL.D) wpns.forEach(w => { w.range = 100; });   /* 碎片 D：射程固定 100（最後才套用） */
+  const dmgX = RL.D ? 2 : 1;
   const fire = wpns.reduce((a, w) => a + w.dmg * (1 + w.jobDmg) / (w.cd / (1 + rateB + w.rate)) * Math.min(0.98, w.acc + accB), 0);
   return {
-    hp: Math.round((hull.hp || 1) * (1 + bv('hpP') / 100)), armor: sum('armor') + bv('armor'), total, used, free: total - used, speed,
+    hp: Math.round(((hull.hp || 1) + (RL.E ? eng.thrust || 0 : 0)) * (1 + bv('hpP') / 100) * (RL.D ? 0.9 : 1)), armor: RL.D ? 0 : sum('armor') + bv('armor'), dmgX, acidB: !!RL.B, healC: !!RL.C, total, used, free: total - used, speed,
     eva: Math.min(25, 2 + sum('eva') + v(nav, 'pil') * 0.3 + v(cap, 'pil') * 0.06 + bv('eva')),   // 第 12 輪：閃避再降（基礎 3→2、領航長 ×0.45→×0.3、上限 40→25）
     accB, rateB, repair: v(en, 'eng') * 0.06 + v(cap, 'eng') * 0.015 + bv('repair'), cold: !!cg.cold,
-    rock: Math.min(80, sum('rock') + bv('rock')), fire: Math.round(fire * (1 + bv('dmgP') / 100) * 10) / 10, wpns,
+    rock: Math.min(80, sum('rock') + bv('rock')), fire: Math.round(fire * (1 + bv('dmgP') / 100) * dmgX * 10) / 10, wpns,
     dmgP: bv('dmgP'), lowDef: bv('lowDef'), lowDef15: bv('lowDef15'), lowRep: bv('lowRep'), bossDef: bv('bossDef'), bossCrit: bv('bossCrit'), stageAtk: bv('stageAtk'), cruiseDef: bv('cruiseDef'), loot: bv('loot'), reward: bv('reward') + (job.reward || 0),
     seats: D.CRG_SEATS, range: wpns.reduce((a, w) => Math.max(a, w.range), 0),
   };
@@ -360,6 +364,7 @@ function dropMats(R, en) {
 function killEnemy(R, en) {
   en.alive = false; R.kills++;
   if (en.type === 'alien') { R.alienKills = (R.alienKills || 0) + 1; if (!R.adv) R.fx.push({ k: 'txt', v: G.t('打倒異形！艦長室會多一隻動物'), t: 0, life: 2.5, c: '#7cff4f' }); }
+  if (en.boss && D.BOSSES[en.boss].anc) { (R.anc = R.anc || []).push(en.boss); R.fx.push({ k: 'txt', v: G.t('古代 Boss 倒下了！掉落外星遺跡碎片'), t: 0, life: 3, c: '#9dffcf' }); }   /* 第 34 輪 */
   if (en.boss) { R.bossKills = (R.bossKills || 0) + 1; R.fx.push({ k: 'txt', v: G.t('擊倒 {n}！', { n: G.t(en.n) }), t: 0, life: 2.5, c: '#ffd23f' }); }
   if (en.raid) { R.fx.push({ k: 'boom', d: en.d, y: 0, t: 0, s: 3 }); R.fx.push({ k: 'txt', v: G.t('擊沉 {n}！', { n: en.n }), t: 0, life: 2.5, c: '#ffd23f' }); return; }   /* 第 33 輪 */
   if (R.vault) dropMats(R, en);   // 第 19 輪：有戰利品倉庫才會掉素材
@@ -399,7 +404,7 @@ sim.step = function (R, dt) {
     if (en.wpns) {   /* 第 33 輪：掠奪對手每一門武器各自開火 */
       en.wpns.forEach(w => { w.t -= dt; if (Math.abs(en.d) > w.range || w.t > 0) return; w.t = w.cd * rnd(0.9, 1.1);
         const hit = Math.random() < w.acc * (1 - st.eva / 100), mis = w.type === 'missile';
-        R.shots.push({ en: 1, src: en, from: en.d, to: 0, t: 0, dur: mis ? 0.9 : w.type === 'main' ? 0.35 : 0.2, hit, dmg: w.dmg * (1 - Math.min(0.5, st.armor * 0.03)), kind: mis ? 'bmis' : 'laser', fxc: w.fxc }); });   /* 傷害已依你的 HP 校正：裝甲改成百分比減傷（每點 3%，最多 50%），沒有每發最少 1 點 */
+        R.shots.push({ en: 1, src: en, from: en.d, to: 0, t: 0, dur: mis ? 1.5 : w.type === 'main' ? 0.4 : 0.22, wid: w.id, hit, dmg: w.dmg * (1 - Math.min(0.5, st.armor * 0.03)), kind: mis ? 'bmis' : 'laser', fxc: w.fxc }); });   /* 傷害已依你的 HP 校正：裝甲改成百分比減傷（每點 3%，最多 50%），沒有每發最少 1 點 */
       return;
     }
     en.t -= dt;
@@ -439,7 +444,7 @@ sim.step = function (R, dt) {
     if (tg) {
       const hit = Math.random() < acc * (1 - tg.eva / 100);
       const mul = (1 + (st.dmgP || 0) / 100) * (1 + (st.stageAtk || 0) / 100 * Math.max(0, R.si));   // 飛船優化：傷害、每過一階段 +N%
-      R.shots.push({ wi: i, kind: w.type, from: 0, to: tg.d, tg, t: 0, dur: w.type === 'missile' ? 1.5 : w.type === 'main' ? 0.4 : 0.22, hit, dmg: w.dmg * mul * (1 + (w.jobDmg || 0)) });
+      R.shots.push({ wi: i, kind: w.type, from: 0, to: tg.d, tg, t: 0, dur: w.type === 'missile' ? 1.5 : w.type === 'main' ? 0.4 : 0.22, hit, dmg: w.dmg * mul * (1 + (w.jobDmg || 0)) * (st.dmgX || 1) });
     } else {
       rock.aimed = 1;
       R.shots.push({ wi: i, kind: w.type, from: 0, to: rock.d, ty: rock.y, t: 0, dur: 0.2, rock, hit: Math.random() < acc });
@@ -453,7 +458,10 @@ sim.step = function (R, dt) {
     if (s.en) {
       if (!s.src.alive && !s.src.boss) return;   // 開火的敵人已經被打倒：子彈作廢
       if (s.crit) R.fx.push({ k: 'txt', v: G.t('Boss 暴擊！'), t: 0, c: '#ff3b3b' });
-      if (s.hit) hurt(R, s.dmg, s.src.boss || s.src.raid ? WHY.boss : WHY[s.src.type] || '被海盜擊沉了', 0, s.src.boss || s.src.raid ? s.src.n : null); else R.fx.push({ k: 'txt', v: G.t('閃避'), t: 0, c: '#00f0ff' });
+      if (s.hit) hurt(R, s.dmg, s.src.boss || s.src.raid ? WHY.boss : WHY[s.src.type] || '被海盜擊沉了', 0, s.src.boss || s.src.raid ? s.src.n : null); else { R.fx.push({ k: 'txt', v: G.t('閃避'), t: 0, c: '#00f0ff' });
+        if (R.st.healC && R.hp > 0) { R.hp = Math.min(R.st.hp, R.hp + R.st.hp * 0.03); R.fx.push({ k: 'num', x: 0, y: -60, v: '+' + Math.round(R.st.hp * 0.03), t: 0, c: '#7cff4f' }); }   /* 第 34 輪：碎片 C */
+        if (R.st.acidB && s.src.alive) R.shots.push({ acid: 1, kind: 'missile', from: 0, to: s.src.d, tg: s.src, t: 0, dur: 1.2, hit: true, dmg: s.dmg });   /* 碎片 B：異形酸液飛彈 */
+      }
       return;
     }
     if (s.rock) { if (!s.hit) s.rock.aimed = 0; if (s.hit) { s.rock.hp = 0; R.fx.push({ k: 'boom', rk: 1, d: s.rock.d, y: s.rock.y, t: 0, s: 0.5 }); } return; }
@@ -549,7 +557,7 @@ sim.finish = function (S, R) {
 sim.advStages = function (w) {
   const A = D.ADV, out = [];
   for (let i = 0; i < 3; i++) {
-    if (Math.random() < A.bossP(w)) { const pool = w < 7 ? A.BOSS_EARLY : Object.keys(D.BOSSES); let b; do { b = pick(pool); } while (out.includes('b_' + b) && pool.length > 3); out.push('b_' + b); }
+    if (Math.random() < A.bossP(w)) { const anc = Object.keys(D.BOSSES).filter(k => D.BOSSES[k].anc), pool = w >= D.ANC.W && Math.random() < D.ANC.P ? anc : w < 7 ? A.BOSS_EARLY : Object.keys(D.BOSSES).filter(k => !D.BOSSES[k].anc); let b;   /* 第 34 輪：第 10 輪起高機率古代 Boss */ do { b = pick(pool); } while (out.includes('b_' + b) && pool.length > 3); out.push('b_' + b); }
     else out.push(pick(w <= 4 ? A.EASY : A.HARD));
   }
   return out;
@@ -567,7 +575,7 @@ sim.advBank = function (S, R) {
   const pets = [], tries = 1 + (R.alienKills || 0) + (R.bossKills || 0);
   for (let i = 0; i < tries; i++) { const boss = i > (R.alienKills || 0); if (boss || Math.random() < D.ADV.petP(w)) { const g = sim.roomGift(S, 1); if (g) pets.push(g); } }   // 打倒 Boss 必給、異形和每輪結束看機率
   Object.entries(R.mats).forEach(([k, n]) => { A.mats[k] = (A.mats[k] || 0) + n; });
-  const o = { w, mult, base: D.ADV.base(w), loot: R.loot, earn, kills: R.kills, bosses: R.bossKills || 0, mats: R.mats, pets };
+  const o = { w, mult, base: D.ADV.base(w), loot: R.loot, earn, kills: R.kills, bosses: R.bossKills || 0, mats: R.mats, pets, anc: sim.ancBank(S, R) };
   S.stats.boss = (S.stats.boss || 0) + o.bosses;   /* 第 33 輪 */
   A.pot += earn; A.kills += R.kills; A.bosses += o.bosses; A.pets = A.pets.concat(pets); A.xp += 20 + R.m.diff * 8 + R.kills * 6 + o.bosses * 60; A.hist.push(o);
   return o;
@@ -585,7 +593,7 @@ sim.advEnd = function (S, R, ok) {
   const out = { adv: 1, win: ok, w: A.w, waves: ok ? A.w : A.w - 1, pot: A.pot, got, wage: pay, cr: got - pay, kills: A.kills + (ok ? 0 : R.kills), bosses: A.bosses, pets: A.pets, mats: ok ? A.mats : {}, why: R.why, whyN: R.whyN };
   S.cr += out.cr; S.stats.earned += Math.max(0, out.cr); S.stats.runs++; S.stats.kills += out.kills;
   if (ok) { Object.entries(A.mats).forEach(([k, n]) => { S.col.bag[k] = (S.col.bag[k] || 0) + n; }); S.hp = Math.max(1, Math.round(R.hp)); }
-  else { S.stats.fails++; S.hp = Math.max(1, Math.round(R.st.hp * 0.1)); S.stats.boss = (S.stats.boss || 0) + (R.bossKills || 0); }
+  else { S.stats.fails++; S.hp = Math.max(1, Math.round(R.st.hp * 0.1)); S.stats.boss = (S.stats.boss || 0) + (R.bossKills || 0); out.anc = sim.ancBank(S, R); }
   S.advBest = Math.max(S.advBest || 0, out.waves);
   out.best = S.advBest;
   out.xp = ok ? A.xp : Math.round(A.xp * 0.5) + 10;
@@ -726,7 +734,7 @@ sim.genRaider = function (S) {
   const nW = ri(...R.TIER_WPN[tier]);
   for (let i = 0, g = 0; ship.wpn.length < nW && g < 80; g++) { const ty = wpick(SG.wt), id = fromPool(partPool('wpn', ty), pool); if (id && !ship.wpn.includes(id)) ship.wpn.push(id); }
   const look = { hull: pick(D.PAINT), trim: pick(D.NEON), glow: pick(D.NEON), stripe: ri(0, 3), decal: '' };
-  return { id: 'r' + (S.nextId++), n: c.n, cl: c.look, sp: c.sp, lv, tier, strat, ship, look };
+  return { id: 'r' + (S.nextId++), n: c.n, cl: c.look, sp: c.sp, lv, tier, strat, ship, look, q: pick(D.RAID_TAUNT) };
 };
 sim.raidState = S => { if (!S.raid) S.raid = { list: [], at: 0, win: 0, lose: 0, wt: {}, fw: 0 }; if (!S.friends) S.friends = []; return S.raid; };
 sim.raidRefresh = function (S, paid) {
@@ -743,7 +751,7 @@ sim.exportCode = function (S) {
   const o = { v: 1, n: S.name, lv: S.lv, cl: me.look, sp: me.sp, ship: { hull: S.ship.hull, bridge: S.ship.bridge, bow: S.ship.bow, engine: S.ship.engine, cargo: S.ship.cargo, wpn: S.ship.wpn.slice() },
     look: { hull: S.look.hull, trim: S.look.trim, glow: S.look.glow, stripe: S.look.stripe, decal: '' },
     st: { hp: st.hp, armor: st.armor, eva: Math.round(st.eva * 10) / 10, speed: st.speed, fire: st.fire },
-    w: st.wpns.map(w => [w.id, Math.round(w.range), Math.round(w.cd / (1 + st.rateB + (w.rate || 0)) * 100) / 100, Math.round(Math.min(0.98, w.acc + st.accB) * 100) / 100, Math.round(w.dmg * (1 + (w.jobDmg || 0)) * (1 + st.dmgP / 100) * 10) / 10]) };
+    w: st.wpns.map(w => [w.id, Math.round(w.range), Math.round(w.cd / (1 + st.rateB + (w.rate || 0)) * 100) / 100, Math.round(Math.min(0.98, w.acc + st.accB) * 100) / 100, Math.round(w.dmg * (1 + (w.jobDmg || 0)) * (1 + st.dmgP / 100) * (st.dmgX || 1) * 10) / 10]) };
   return 'SF1-' + btoa(unescape(encodeURIComponent(JSON.stringify(o))));
 };
 sim.importCode = function (S, code) {
@@ -759,7 +767,7 @@ sim.importCode = function (S, code) {
     const f = { id: 'f' + (S.nextId++), friend: 1, n: String(o.n || '???').slice(0, 16), lv: clamp(+o.lv || 1, 1, D.LV_MAX), cl: o.cl && typeof o.cl === 'object' ? o.cl : {}, sp: ['human', 'droid', 'cat'].includes(o.sp) ? o.sp : 'human', ship,
       look: { hull: hex(o.look && o.look.hull), trim: hex(o.look && o.look.trim), glow: hex(o.look && o.look.glow), stripe: clamp(+(o.look && o.look.stripe) || 0, 0, 3), decal: '' },
       st: { hp: clamp(+o.st.hp || 100, 10, 99999), eva: clamp(+o.st.eva || 2, 0, 25), speed: clamp(+o.st.speed || 80, 10, 999), fire: clamp(+o.st.fire || 1, 0.1, 99999) }, w, at: Date.now() };
-    f.strat = sim.stratOf(w);
+    f.strat = sim.stratOf(w); f.q = pick(D.RAID_TAUNT);
     F.push(f); return { f };
   } catch (e) { return { err: '代碼格式不對' }; }
 };
@@ -769,7 +777,7 @@ sim.raidRatio = (S, f) => { const st = sim.stats(S); return clamp(Math.sqrt((f.s
 sim.mkRaider = function (tgt, my) {
   const SG = D.RAID.STRAT[tgt.strat] || D.RAID.STRAT.balanced, raw = tgt.friend ? null : sim.shipRaw(tgt.ship);
   const r = tgt.friend ? clamp(Math.sqrt((tgt.st.fire * tgt.st.hp) / Math.max(1, my.fire * my.hp)), 0.2, 5) : D.RAID.TIER_R[tgt.tier], sr = Math.sqrt(r);
-  const wpns = (tgt.friend ? tgt.w : raw.wpns).map(w => ({ type: w.type, fxc: w.fxc, range: w.range, cd: w.cd, acc: Math.min(0.95, w.acc + (tgt.friend ? 0 : tgt.lv * 0.003)), dmg: w.dmg, t: rnd(0.3, 1.2) }));
+  const wpns = (tgt.friend ? tgt.w : raw.wpns).map(w => ({ id: w.id, type: w.type, fxc: w.fxc, range: w.range, cd: w.cd, acc: Math.min(0.95, w.acc + (tgt.friend ? 0 : tgt.lv * 0.003)), dmg: w.dmg, t: rnd(0.3, 1.2) }));
   const hp = Math.max(60, Math.max(5, my.fire) * 20 * sr * SG.hp);
   const want = my.hp / (30 / sr) * SG.dps, rawDps = wpns.reduce((a, w) => a + w.dmg / w.cd * w.acc, 0) || 1;
   wpns.forEach(w => { w.dmg *= want / rawDps; });
@@ -789,7 +797,7 @@ sim.raidEnd = function (S, R) {
   if (win) {
     out.cr = X.reward; S.cr += out.cr; S.stats.earned += out.cr; S.hp = Math.max(1, Math.round(R.hp));
     RD.win++; RD.wt[X.tier] = (RD.wt[X.tier] || 0) + 1;
-    const ks = Object.keys(D.MATS), [a, b] = D.RAID.MATS[X.tier], hi = X.tier === 'legend' ? 5 : 3;
+    const ks = Object.keys(D.MATS).filter(k => !D.MATS[k].noCraft), [a, b] = D.RAID.MATS[X.tier], hi = X.tier === 'legend' ? 5 : 3;
     for (let i = 0, n = ri(a, b); i < n; i++) { const k = pick(ks), q = ri(X.tier === 'legend' ? 2 : 1, hi); out.mats[k] = (out.mats[k] || 0) + q; }
     Object.entries(out.mats).forEach(([k, n]) => { S.col.bag[k] = (S.col.bag[k] || 0) + n; });
     const theirs = D.SLOTS.map(k => tgt.ship[k]).concat(tgt.ship.wpn || []).filter(id => id && D.PARTS[id] && !S.own[id]);
@@ -817,6 +825,7 @@ sim.achVal = function (S, k) {
     case 'wins': return S.stats.wins || 0; case 'boss': return S.stats.boss || 0; case 'adv': return S.advBest || 0;
     case 'raid': return RD.win || 0; case 'rmid': return (wt.mid || 0) + (wt.strong || 0) + (wt.legend || 0); case 'rstrong': return (wt.strong || 0) + (wt.legend || 0); case 'rlegend': return wt.legend || 0;
     case 'fw': return RD.fw || 0; case 'friends': return (S.friends || []).length; case 'pets': return Object.keys(S.room.pets).filter(k2 => S.room.pets[k2]).length;
+    case 'anc_relic': case 'anc_qghost': case 'anc_whale': return ((S.stats.anc || {})[k.slice(4)]) || 0;
     case 'lv': return S.lv; case 'earned': return S.stats.earned || 0; case 'bj': return (S.bj && S.bj.n) || 0;
   }
   return 0;
@@ -824,4 +833,40 @@ sim.achVal = function (S, k) {
 sim.achDone = (S, a) => sim.achVal(S, a.k) >= a.v;
 sim.achReady = S => D.ACH.some(a => !(S.ach || {})[a.id] && sim.achDone(S, a));
 sim.achClaim = function (S, id) { const a = D.ACH.find(x => x.id === id); if (!a || !sim.achDone(S, a)) return 0; S.ach = S.ach || {}; if (S.ach[id]) return 0; S.ach[id] = 1; S.cr += a.cr; return a.cr; };
+// ================= 第 34 輪 =================
+// 古代 Boss 結算：星幣直接入帳、碎片直接進倉庫（冒險失敗也不會被收走）
+sim.ancBank = function (S, R) {
+  const got = (R.anc || []).map(id => { const n = ri(D.ANC.FRAG[0], D.ANC.FRAG[1]), cr = D.ANC.CR[id] || 0; S.cr += cr; S.stats.earned += cr; S.col.bag.relic = (S.col.bag.relic || 0) + n; S.stats.anc = S.stats.anc || {}; S.stats.anc[id] = (S.stats.anc[id] || 0) + 1; return { id, n, cr }; });
+  R.anc = []; return got;
+};
+// 古代遺跡實驗室
+sim.relicSt = S => { const c = S.col; if (!c.rl) c.rl = { own: {}, on: [] }; return c.rl; };
+sim.relicOn = S => { const o = {}; if (!S.col || !S.col.rl || !sim.hasBld(S, 'relab')) return o; S.col.rl.on.forEach(k => { o[k] = 1; }); return o; };
+sim.relicUnlock = function (S, k) { const R0 = D.RELICS[k], rl = sim.relicSt(S); if (!R0 || rl.own[k] || (S.col.bag.relic || 0) < R0.cost) return false; S.col.bag.relic -= R0.cost; rl.own[k] = 1; return true; };
+sim.relicToggle = function (S, k) { const rl = sim.relicSt(S); if (!rl.own[k]) return false; if (rl.on.includes(k)) rl.on = rl.on.filter(x => x !== k); else { if (rl.on.length >= D.RELIC_ON) return false; rl.on.push(k); } return true; };
+// 生化培養皿
+sim.bioBudget = S => Object.keys(D.HEROES).reduce((a, id) => Math.max(a, D.STATS.reduce((q, k) => q + sim.heroSt(S, id)[k], 0)), 0);
+sim.bioBase = S => { let best = null, bs = -1; Object.keys(D.HEROES).forEach(id => { const st = sim.heroSt(S, id), sm = D.STATS.reduce((q, k) => q + st[k], 0); if (sm > bs) { bs = sm; best = st; } }); return Object.assign({}, best); };
+sim.bioMaxSt = S => Math.ceil(sim.bioBudget(S) * D.BIO.MAXK);
+sim.bioCount = S => S.crew.filter(c => c.bio).length + (S.col.bioQ ? 1 : 0);
+sim.bioOk = S => sim.hasBld(S, 'bio') && !S.col.bioQ && sim.bioCount(S) < D.BIO.MAX && S.crew.length < sim.crewMax() && S.cr >= D.BIO.CR && Object.entries(D.BIO.MAT).every(([k, n]) => (S.col.bag[k] || 0) >= n);
+sim.bioStart = function (S) { if (!sim.bioOk(S)) return false; S.cr -= D.BIO.CR; Object.entries(D.BIO.MAT).forEach(([k, n]) => { S.col.bag[k] -= n; }); S.col.bioQ = { end: Date.now() + D.BIO.TIME * 1000 }; return true; };
+sim.bioLeft = S => (S.col.bioQ ? Math.max(0, Math.ceil((S.col.bioQ.end - Date.now()) / 1000)) : 0);
+sim.bioTick = function (S) {
+  const q = S.col.bioQ; if (!q || Date.now() < q.end) return null;
+  S.col.bioQ = null; const n = S.crew.filter(c => c.bio).length + 1;
+  const c = { id: 'bio' + (S.nextId++), bio: 1, n: G.t('生化人') + '-' + String(n).padStart(2, '0'), sp: 'droid', st: sim.bioBase(S), trait: ri(0, D.TRAITS.length - 1), role: 'none', wage: D.BIO.WAGE,
+    look: { g: Math.random() < 0.5 ? 'f' : 'm', hw: '', hair: pick(D.HAIR), hs: ri(0, D.HAIRSTYLES.length - 1), cy: 2, out: pick(D.NEON), skin: '#b9c4d6', eye: pick(D.NEON) } };
+  S.crew.push(c); S.nw.crew = 1; return c;
+};
+// 生化船員能力：每項 MIN～上限，總和不超過總點數
+sim.bioFix = function (S, st) { const mx = sim.bioMaxSt(S), bud = sim.bioBudget(S), o = {}; D.STATS.forEach(k => { o[k] = clamp(Math.round(+st[k] || 0), D.BIO.MIN, mx); });
+  let over = D.STATS.reduce((a, k) => a + o[k], 0) - bud; while (over > 0) { const k = D.STATS.reduce((a, q) => (o[q] > o[a] ? q : a), D.STATS[0]); if (o[k] <= D.BIO.MIN) break; o[k]--; over--; } return o; };
+// 寵物訓練所：交換兩隻寵物的能力（一般寵物記在 S.room.psk，自選寵物直接換 cp.sk）
+sim.petSk = (S, id) => (S.room.cp && S.room.cp[id] ? S.room.cp[id].sk : (S.room.psk && S.room.psk[id]) || D.PET_SK_OF[id]);
+sim.petSwap = function (S, a, b) {
+  if (!a || !b || a === b || !S.room.pets[a] || !S.room.pets[b] || S.cr < D.PET_SWAP || !sim.hasBld(S, 'pettrain')) return false;
+  const ka = sim.petSk(S, a), kb = sim.petSk(S, b), set = (id, k) => { if (S.room.cp && S.room.cp[id]) S.room.cp[id].sk = k; else { S.room.psk = S.room.psk || {}; S.room.psk[id] = k; } };
+  set(a, kb); set(b, ka); S.cr -= D.PET_SWAP; return true;
+};
 })();
