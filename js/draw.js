@@ -1076,7 +1076,7 @@ Dr.run = function (ctx, W, H, R, S, time, T) {
     else if (s.rock) { a = shipPt(1); b = [RX(s.to), sy + s.ty * k]; }
     else { a = shipPt(s.to); b = EP(s.to); if ((R.st.wpns[s.wi] || {}).drone) a = [a[0] - 40 * k, a[1] - 40 * k]; }   // 第 27 輪：無人機的副炮從左上方射出
     if (s.en && s.wid && (D.PARTS[s.wid] || {}).type === 'missile') {   /* 第 34 輪：掠奪對手用跟我方一樣的飛彈動畫（從對方船升空、俯衝打過來）*/
-      const wid = s.wid, L = [a[0], a[1] - 10 * k], A = [L[0] - 6 * k, Math.max(6, L[1] - 70 * k)]; b = [sx - 10 * k, sy - 4 * k];   /* 第 35 輪：瞄準我方船身中央（以前瞄船頭，近戰時對方疊在船頭上，看起來像打自己） */
+      const wid = (D.PARTS[s.wid] || {}).as || s.wid, L = [a[0], a[1] - 10 * k],   /* 第 37 輪：特殊飛彈跟我方一樣借用造型（as） */ A = [L[0] - 6 * k, Math.max(6, L[1] - 70 * k)]; b = [sx - 10 * k, sy - 4 * k];   /* 第 35 輪：瞄準我方船身中央（以前瞄船頭，近戰時對方疊在船頭上，看起來像打自己） */
       const at = q => { if (q < 0.3) { const u = q / 0.3, e = 1 - (1 - u) * (1 - u); return [L[0] + (A[0] - L[0]) * e, L[1] + (A[1] - L[1]) * e]; } const v = (q - 0.3) / 0.7, e = v * v * 0.6 + v * 0.4; return [A[0] + (b[0] - A[0]) * e, A[1] + (b[1] - A[1]) * e]; };
       const n = wid === 's_swarm' ? 3 : 1, ms = Math.max(1, k * 1.3);
       for (let j = 0; j < n; j++) {
