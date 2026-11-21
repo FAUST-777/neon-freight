@@ -1073,6 +1073,8 @@ G.I18N.en = {
 "裝備中": "Equipped",
 "飄在飛船右上方": "Flies at the ship's upper right",
 "飄在飛船左上方": "Flies at the ship's upper left",
+"先裝上的，飛在飛船後方": "Equipped first, flies behind the ship",
+"後裝上的，飛在飛船前方": "Equipped later, flies ahead of the ship",
 "做好的無人機會一直跟著飛船：攻擊型飄在左上、防禦型飄在右上。可以在「改造飛船」裝上／卸下、在「外觀」調整顏色。": "Finished drones always fly with your ship: attack drone top-left, defense drone top-right. Equip or remove them in the Shipyard and change their colors under Look.",
 "噴火": "Exhaust",
 "機身": "Body",

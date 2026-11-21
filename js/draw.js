@@ -1412,9 +1412,9 @@ function droneTint(im, paint, flame, key) {
   return (DTINT[key] = cv);
 }
 Dr.DRONE_POS = { atk: [-100, -94], def: [100, -94] };   // 相對飛船中心（飛船圖約 280 寬）；第 29 輪：放大 2 倍，往外上方挪一點才不壓到船
-Dr.DRONE_SLOT = [[-100, -94], [100, -94]];   // 第 47 輪：裝上的第 1 台在左上、第 2 台在右上
+Dr.DRONE_SLOT = [[-100, -94], [100, -94]];   // 第 47 輪：第 1 台在飛船後方（左）、第 2 台在前方（右）；第 48 輪：依裝上的先後
 Dr.drones = function (ctx, dr, look, t, pos) {
-  Object.keys(D.DRONES).filter(id => dr[id]).slice(0, D.DRONE_MAX).forEach((id, n) => {
+  Object.keys(dr).filter(id => dr[id] && D.DRONES[id]).slice(0, D.DRONE_MAX).forEach((id, n) => {   // 第 48 輪：照 dr 的順序（先裝的在後方、後裝的在前方）
     const fr = DRONE_IMG[id], fi = Math.floor(t * 6 + n) % 3, im = fr && fr[fi], [x, y] = pos || Dr.DRONE_SLOT[n], bob = Math.sin(t * 1.1 + n * 1.7) * 4;   // 第 38 輪：漂浮放慢一半（2.2→1.1）、動畫格 8→6
     if (im && im.complete && im.naturalWidth) {
       const L = look || {}, paint = L.dbody || '', fc = L.dflame || '', cv = droneTint(im, paint, fc, id + fi + '|' + paint + '|' + fc), w = 84, h = w * cv.height / cv.width, sm = ctx.imageSmoothingEnabled;

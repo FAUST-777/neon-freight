@@ -711,11 +711,12 @@ sim.farmUp = function (S, L) {
 // 第 27 輪：無人機（第 28 輪：S.droneOff[id]＝做好了但卸下）
 sim.droneOn = (S, id) => !!((S.drones || {})[id] && !(S.droneOff || {})[id]);
 // 第 47 輪：裝上的超過 2 台 → 多的自動卸下（造新無人機、讀舊存檔、密碼全拿時）
-sim.droneFix = S => { S.droneOff = S.droneOff || {}; Object.keys(D.DRONES).filter(id => sim.droneOn(S, id)).slice(D.DRONE_MAX).forEach(id => { S.droneOff[id] = 1; }); };
-sim.dronesOn = S => Object.keys(D.DRONES).filter(id => sim.droneOn(S, id)).slice(0, D.DRONE_MAX);
-sim.droneToggle = (S, id) => { if (!(S.drones || {})[id]) return false; S.droneOff = S.droneOff || {}; if (S.droneOff[id]) { if (sim.dronesOn(S).length >= D.DRONE_MAX) return false; delete S.droneOff[id]; } else S.droneOff[id] = 1; return true; };   /* 第 47 輪：最多同時 2 台 */
+sim.droneFix = S => { S.droneOff = S.droneOff || {}; const o = S.droneOrd || [], ix = id => (o.indexOf(id) + 1 || 99); Object.keys(D.DRONES).filter(id => sim.droneOn(S, id)).sort((a, b) => ix(a) - ix(b)).slice(D.DRONE_MAX).forEach(id => { S.droneOff[id] = 1; }); sim.droneOrdFix(S); };
+sim.dronesOn = S => { const o = S.droneOrd || [], ix = id => (o.indexOf(id) + 1 || 99); return Object.keys(D.DRONES).filter(id => sim.droneOn(S, id)).sort((a, b) => ix(a) - ix(b)).slice(0, D.DRONE_MAX); };   /* 第 48 輪：依裝上的先後排（S.droneOrd），先裝的在後方、後裝的在前方 */
+sim.droneOrdFix = S => { S.droneOrd = sim.dronesOn(S); };
+sim.droneToggle = (S, id) => { if (!(S.drones || {})[id]) return false; S.droneOff = S.droneOff || {}; if (S.droneOff[id]) { if (sim.dronesOn(S).length >= D.DRONE_MAX) return false; delete S.droneOff[id]; S.droneOrd = sim.dronesOn(S).filter(k => k !== id).concat(id); } else { S.droneOff[id] = 1; sim.droneOrdFix(S); } return true; };   /* 第 47 輪：最多同時 2 台 */
 sim.droneOk = (S, id) => { const d = D.DRONES[id]; return !!d && sim.hasBld(S, 'drone') && !(S.drones || {})[id] && S.cr >= d.cr && Object.entries(d.mat).every(([k, n]) => (S.col.bag[k] || 0) >= n); };
-sim.buildDrone = function (S, id) { if (!sim.droneOk(S, id)) return false; const d = D.DRONES[id]; S.cr -= d.cr; Object.entries(d.mat).forEach(([k, n]) => { S.col.bag[k] -= n; }); S.drones[id] = 1; if (S.droneOff) delete S.droneOff[id]; if (sim.dronesOn(S).length > D.DRONE_MAX || Object.keys(D.DRONES).filter(k => sim.droneOn(S, k)).length > D.DRONE_MAX) { S.droneOff = S.droneOff || {}; S.droneOff[id] = 1; }; S.nw.yard = 1; return true; };
+sim.buildDrone = function (S, id) { if (!sim.droneOk(S, id)) return false; const d = D.DRONES[id]; S.cr -= d.cr; Object.entries(d.mat).forEach(([k, n]) => { S.col.bag[k] -= n; }); S.drones[id] = 1; if (S.droneOff) delete S.droneOff[id]; if (sim.dronesOn(S).length > D.DRONE_MAX || Object.keys(D.DRONES).filter(k => sim.droneOn(S, k)).length > D.DRONE_MAX) { S.droneOff = S.droneOff || {}; S.droneOff[id] = 1; } else S.droneOrd = sim.dronesOn(S).filter(k => k !== id).concat(id); S.nw.yard = 1; return true; };
 sim.changeJob = function (S, id) { const me = S.crew[0]; if (!D.JOBS.find(j => j.id === id) || me.job === id || S.cr < D.JOB_CHANGE) return false; S.cr -= D.JOB_CHANGE; me.job = id; return true; };
 sim.canRes = (S, r) => r.rs && !S.col.bp[r.id] && !S.col.rs && sim.hasBld(S, 'lab') && S.cr >= r.rs[0];
 sim.research = function (S, id) {

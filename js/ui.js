@@ -185,7 +185,7 @@ function pYard() {
   let list = '';
   if (UI.tab === 'drone') {
     list = Object.entries(D.DRONES).map(([id, dd]) => { const own = (S.drones || {})[id], on = sim.droneOn(S, id);
-      return `<div class="part ${on ? 'eq' : ''} ${own ? '' : 'lockp'}"><canvas class="pthumb" width="96" height="64" data-dronei="${id}"></canvas><div class="pi"><b>${t(dd.n)}${on ? ` <span class="tag small">${t('裝備中')}</span>` : ''}</b><span class="sxs">${chip('c-fire', t(dd.d))}</span><small class="muted">${on ? t(sim.dronesOn(S).indexOf(id) === 0 ? '飄在飛船左上方' : '飄在飛船右上方') : t('無人機最多同時裝 {n} 台', { n: D.DRONE_MAX })}</small></div>${!own ? `<span class="muted small">🔒 ${t('到「星球殖民」的無人機建造場製作')}</span>` : `<button class="${on ? '' : 'primary'}" data-dronetg="${id}">${on ? t('卸下') : t('裝上')}</button>`}</div>`; }).join('')
+      return `<div class="part ${on ? 'eq' : ''} ${own ? '' : 'lockp'}"><canvas class="pthumb" width="96" height="64" data-dronei="${id}"></canvas><div class="pi"><b>${t(dd.n)}${on ? ` <span class="tag small">${t('裝備中')}</span>` : ''}</b><span class="sxs">${chip('c-fire', t(dd.d))}</span><small class="muted">${on ? t(sim.dronesOn(S).indexOf(id) === 0 ? '先裝上的，飛在飛船後方' : '後裝上的，飛在飛船前方') : t('無人機最多同時裝 {n} 台', { n: D.DRONE_MAX })}</small></div>${!own ? `<span class="muted small">🔒 ${t('到「星球殖民」的無人機建造場製作')}</span>` : `<button class="${on ? '' : 'primary'}" data-dronetg="${id}">${on ? t('卸下') : t('裝上')}</button>`}</div>`; }).join('')
       + `<p class="muted small">${t('無人機不佔武器格和容量。機身和噴火的顏色在「外觀 → 無人機顏色」調整。')}</p>`;
   } else if (UI.tab === 'look') {
     const L = S.look, sw = (k, arr) => `<button class="${!L[k] ? 'on' : ''}" data-look="${k}" data-v="">${t('原色')}</button>` + arr.map(c => `<button class="swatch ${L[k] === c ? 'on' : ''}" style="background:${c}" data-look="${k}" data-v="${c}"></button>`).join('');   // 第 14 輪：原色＝美術圖不染
@@ -358,7 +358,7 @@ function ldSaveModal() {
 }
 function ldPut(k) {
   S.loadouts = S.loadouts || {};
-  S.loadouts[k] = JSON.parse(JSON.stringify({ ship: { hull: S.ship.hull, bridge: S.ship.bridge, bow: S.ship.bow, engine: S.ship.engine, cargo: S.ship.cargo, wpn: S.ship.wpn }, look: S.look, lp: S.lookPart || {}, doff: S.droneOff || {} }));
+  S.loadouts[k] = JSON.parse(JSON.stringify({ ship: { hull: S.ship.hull, bridge: S.ship.bridge, bow: S.ship.bow, engine: S.ship.engine, cargo: S.ship.cargo, wpn: S.ship.wpn }, look: S.look, lp: S.lookPart || {}, doff: S.droneOff || {}, dord: S.droneOrd || [] }));
   save(); closeModal(); toast(t('已儲存到裝備組 {k}', { k }), 'good'); const b = $('#pdLd'); if (b) { b.innerHTML = loadoutBox(); drawLdThumbs(b); }
 }
 function ldLoad(k) {
@@ -368,7 +368,7 @@ function ldLoad(k) {
   S.ship.wpn = (x.ship.wpn || []).filter(id => { const ok = S.own[id] && D.PARTS[id]; if (!ok) miss.push(id); return ok; }).slice(0, D.WPN_SLOTS);
   S.look = JSON.parse(JSON.stringify(x.look)); if (!S.look.pc) S.look.pc = {};
   S.lookPart = {}; Object.entries(x.lp || {}).forEach(([sl, id]) => { if (id && sim.hasSkin(S, id)) S.lookPart[sl] = id; });
-  S.droneOff = Object.assign({}, x.doff || {});
+  S.droneOff = Object.assign({}, x.doff || {}); S.droneOrd = (x.dord || []).slice(); sim.droneFix(S);
   const nh = sim.stats(S).hp; S.hp = Math.max(1, Math.min(nh, S.hp * nh / oldHp));
   save(); topbar();
   toast(miss.length ? t('已讀取裝備組 {k}（{n} 個零件已經不在了，維持原本的）', { k, n: miss.length }) : t('已讀取裝備組 {k}', { k }), miss.length ? '' : 'good');
