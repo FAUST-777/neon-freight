@@ -1487,6 +1487,7 @@ G.I18N.en = {
 "碎片": "Shards",
 "聖騎士": "Paladin",
 "聖騎士修復 +{n}": "Paladin repair +{n}",
+"緊急修復 +{n}": "Emergency repair +{n}",
 "致盲": "Blind",
 "致盲！": "Blinded!",
 "航空母艦": "Aircraft Carrier",

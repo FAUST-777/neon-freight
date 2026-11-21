@@ -203,7 +203,7 @@ sim.stats = function (S) {
   const speedCut = RL.C ? Math.round(speed0 * 0.5) : 0, speed = speed0 - speedCut;   /* 第 39 輪：碎片 C 速度 50% 轉 HP */
   const fire = wpns.reduce((a, w) => a + w.dmg * (1 + w.jobDmg) / (w.cd / (1 + rateB + w.rate)) * Math.min(0.98, w.acc + accB), 0);
   return {
-    hp: Math.round(((hull.hp || 1) + sum('hpF') + bv('hpF') + (RL.E ? eng.thrust || 0 : 0)) * (1 + bv('hpP') / 100 + (oI ? 0.2 : 0)) * (RL.D ? 0.2 : 1)) + speedCut, armor: RL.D ? 0 : sum('armor') + bv('armor') + (oI ? 5 : 0), dmgX, acidB: !!RL.B, nite: sim.droneOn(S, 'nite'), pal: sim.droneOn(S, 'pal'), total, used, free: total - used, speed, lowRepG: RL.G ? 2 : 0,
+    hp: Math.round(((hull.hp || 1) + sum('hpF') + bv('hpF') + (RL.E ? eng.thrust || 0 : 0)) * (1 + bv('hpP') / 100 + (oI ? 0.2 : 0)) * (RL.D ? 0.2 : 1)) + speedCut, armor: RL.D ? 0 : sum('armor') + bv('armor') + (oI ? 5 : 0), dmgX, acidB: !!RL.B, nite: sim.droneOn(S, 'nite'), pal: bv('palHeal') > 0, total, used, free: total - used, speed, lowRepG: RL.G ? 2 : 0,
     eva: Math.min(25, 2 + sum('eva') + v(nav, 'pil') * 0.3 + v(cap, 'pil') * 0.06 + bv('eva')),   // 第 12 輪：閃避再降（基礎 3→2、領航長 ×0.45→×0.3、上限 40→25）
     accB, rateB, repair: (v(en, 'eng') * 0.06 + v(cap, 'eng') * 0.015 + bv('repair') + sum('repr') + (oI ? 1 : 0)) * (RL.D ? 0.4 : 1), cold: !!cg.cold,
     rock: Math.min(80, sum('rock') + bv('rock')), fire: Math.round(fire * (1 + bv('dmgP') / 100) * dmgX * 10) / 10, wpns,
@@ -507,7 +507,7 @@ sim.step = function (R, dt) {
   R.shots = R.shots.filter(s => !s.done);
   R.fx.forEach(f => { f.t += dt; }); R.fx = R.fx.filter(f => f.t < (f.life || 1.4));
   // 航行中維修
-  if (st.pal && R.hp > 0) { R.palCD = (R.palCD || 0) - dt; if (R.palCD <= 0 && R.hp <= st.hp * 0.5) { R.hp = Math.min(st.hp, R.hp + st.hp * 0.15); R.palCD = 30; R.fx.push({ k: 'txt', v: G.t('聖騎士修復 +{n}', { n: Math.round(st.hp * 0.15) }), t: 0, c: '#7cff4f' }); } }   /* 第 47 輪：聖騎士 */
+  if (st.pal && R.hp > 0) { R.palCD = (R.palCD || 0) - dt; if (R.palCD <= 0 && R.hp <= st.hp * 0.5) { R.hp = Math.min(st.hp, R.hp + st.hp * 0.15); R.palCD = 30; R.fx.push({ k: 'txt', v: G.t('緊急修復 +{n}', { n: Math.round(st.hp * 0.15) }), t: 0, c: '#7cff4f' }); } }   /* 第 47 輪：聖騎士 */
   { const rp = st.repair + (st.lowRep && R.hp < st.hp * 0.5 ? st.lowRep : 0) + (st.lowRepG && R.hp < st.hp * 0.33 ? st.lowRepG : 0);   /* 第 39 輪：碎片 G */   /* 第 31 輪：不要睡起來嗨 */
     if (R.hp > 0 && R.hp < st.hp && rp) R.hp = Math.min(st.hp, R.hp + rp * dt); }
   if (R.result) return;
@@ -826,7 +826,7 @@ sim.mkRaider = function (tgt, my) {
   const speed = tgt.friend ? tgt.st.speed : Math.round(raw.speed * SG.spd);
   return { raid: 1, type: 'raid', n: tgt.n, lv: tgt.lv, tier: tgt.tier, strat: tgt.strat, ship: tgt.ship, look: tgt.look, hp, max: hp, wpns, range: wpns.reduce((a, w) => Math.max(a, w.range), 0),
     eva: tgt.friend ? Math.min(25, tgt.st.eva) : raw.eva, spd: speed, hold: holdFor(tgt.strat, wpns), d: 1300, time: D.RAID.TIME, loot: 0, alive: true, t: 0,
-    ...(tgt.friend ? { armor: tgt.st.armor || 0, rep: (tgt.st.rep || 0) / Math.max(1, tgt.st.hp) * hp, pal: (tgt.dr || []).includes('pal') } : {}) };   /* 第 47 輪：好友的裝甲、維修（依 HP 比例換算）、聖騎士 */
+    ...(tgt.friend ? { armor: tgt.st.armor || 0, rep: (tgt.st.rep || 0) / Math.max(1, tgt.st.hp) * hp, pal: (tgt.dr || []).some(id => (D.DRONES[id].fx || {}).palHeal) } : {}) };   /* 第 47 輪：好友的裝甲、維修（依 HP 比例換算）、聖騎士 */
 };
 sim.raidReward = (S, tgt) => Math.round(D.RAID.REWARD[tgt.friend ? sim.friendTier(S, tgt) : tgt.tier] * (1 + tgt.lv * 0.03) * (tgt.friend ? 2 : 1) / 10) * 10;
 sim.startRaid = function (S, tgt) {
