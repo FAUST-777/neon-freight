@@ -1083,7 +1083,8 @@ Dr.run = function (ctx, W, H, R, S, time, T) {
       ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.45 + Math.sin(time * 3) * 0.12; ctx.scale(1, 0.45); const gg = ctx.createRadialGradient(0, 0, 10 * k1, 0, 0, 120 * k1); gg.addColorStop(0, 'rgba(60,255,140,.55)'); gg.addColorStop(1, 'rgba(60,255,140,0)'); ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(0, 0, 120 * k1, 0, TAU); ctx.fill(); ctx.restore();
       ctx.globalAlpha *= 0.82 + Math.sin(time * 9) * 0.1; ctx.scale(-0.68 * k1, 0.68 * k1); Dr.ship(ctx, Dr.GHOST, Dr.GHOST_LOOK, time, { flame: 1.2 });
     }
-    else if (en.type === 'raid') { ctx.scale(flip * 0.7 * k1, 0.7 * k1); Dr.ship(ctx, en.ship, en.look, time, { flame: 1.1 }); }   /* 第 33 輪：掠奪對手（原始零件外觀＋隨機顏色）*/
+    else if (en.type === 'raid') { ctx.scale(flip * 0.7 * k1, 0.7 * k1); Dr.ship(ctx, en.ship, en.look, time, { flame: 1.1 }); }
+    else if (en.ship) { ctx.scale(flip * 0.66 * k1, 0.66 * k1); Dr.ship(ctx, en.ship, en.look, time, { flame: en.kite ? 1.5 : 0.8 }); }   /* 第 50 輪：零件海盜 */   /* 第 33 輪：掠奪對手（原始零件外觀＋隨機顏色）*/
     else { ctx.scale(flip * 0.62 * k1, 0.62 * k1); Dr.ship(ctx, Dr.PIRATE, Dr.PIRATE_LOOK, time, { flame: 1 }); }
     ctx.restore();
     if (en.alive) {
@@ -1392,7 +1393,7 @@ function colWeather(ctx, W, H, wx, t) {
 // ---------------- 第 27 輪：無人機（攻擊型在左上、防禦型在右上，寬度約飛船的 15%）----------------
 // 第 29 輪：顏色獨立（外觀 → 無人機顏色）：機身（灰色鋼板）＝look.dbody、噴火（藍色火焰）＝look.dflame；紅燈和骷髏保持原色；空字串＝原色
 const DTINT = {};
-function droneTint(im, paint, flame, key) {
+function droneTint(im, paint, flame, key, lumK) {
   if (DTINT[key]) return DTINT[key];
   const w = im.naturalWidth, h = im.naturalHeight, cv = document.createElement('canvas'); cv.width = w; cv.height = h;
   const c = cv.getContext('2d'); c.drawImage(im, 0, 0); const P = rgbOf(paint), Fl = rgbOf(flame);
@@ -1406,18 +1407,31 @@ function droneTint(im, paint, flame, key) {
         continue;
       }
       if (!P || lum > 185) continue;
-      const k = lum / 88; for (let j = 0; j < 3; j++) px[i + j] = Math.min(255, k <= 1 ? P[j] * k : P[j] + (255 - P[j]) * (k - 1) * 0.55);
+      const k = lum / (lumK || 88); for (let j = 0; j < 3; j++) px[i + j] = Math.min(255, k <= 1 ? P[j] * k : P[j] + (255 - P[j]) * (k - 1) * 0.55);
     }
     c.putImageData(d, 0, 0); }
   return (DTINT[key] = cv);
 }
 Dr.DRONE_POS = { atk: [-100, -94], def: [100, -94] };   // 相對飛船中心（飛船圖約 280 寬）；第 29 輪：放大 2 倍，往外上方挪一點才不壓到船
 Dr.DRONE_SLOT = [[-100, -94], [100, -94]];   // 第 47 輪：第 1 台在飛船後方（左）、第 2 台在前方（右）；第 48 輪：依裝上的先後
+// 第 50 輪：程式畫的噴射火焰（從噴嘴往左噴、會閃動）；x0＝圖的左緣，nz＝噴嘴高度比例
+function droneFlame(ctx, x0, y0, h, nz, col, t, n) {
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  nz.forEach((f, i) => {
+    const cy = y0 + h * f, len = 30 + Math.sin(t * 31 + i * 2.1 + n) * 5 + Math.sin(t * 17 + i) * 3, r = h * 0.1;
+    const g = ctx.createLinearGradient(x0, 0, x0 - len, 0); g.addColorStop(0, col); g.addColorStop(0.55, col + '88'); g.addColorStop(1, col + '00');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x0, cy - r * 1.5); ctx.quadraticCurveTo(x0 - len * 0.45, cy - r * 1.2, x0 - len, cy); ctx.quadraticCurveTo(x0 - len * 0.45, cy + r * 1.2, x0, cy + r * 1.5); ctx.closePath(); ctx.fill();
+    const g2 = ctx.createLinearGradient(x0, 0, x0 - len * 0.55, 0); g2.addColorStop(0, '#ffffffee'); g2.addColorStop(1, '#ffffff00');
+    ctx.fillStyle = g2; ctx.beginPath(); ctx.ellipse(x0 - len * 0.2, cy, len * 0.3, r * 0.7, 0, 0, TAU); ctx.fill();
+  });
+  ctx.restore();
+}
 Dr.drones = function (ctx, dr, look, t, pos) {
   Object.keys(dr).filter(id => dr[id] && D.DRONES[id]).slice(0, D.DRONE_MAX).forEach((id, n) => {   // 第 48 輪：照 dr 的順序（先裝的在後方、後裝的在前方）
     const fr = DRONE_IMG[id], fi = Math.floor(t * 6 + n) % 3, im = fr && fr[fi], [x, y] = pos || Dr.DRONE_SLOT[n], bob = Math.sin(t * 1.1 + n * 1.7) * 4;   // 第 38 輪：漂浮放慢一半（2.2→1.1）、動畫格 8→6
     if (im && im.complete && im.naturalWidth) {
-      const L = look || {}, paint = L.dbody || '', fc = L.dflame || '', cv = droneTint(im, paint, fc, id + fi + '|' + paint + '|' + fc), w = 84, h = w * cv.height / cv.width, sm = ctx.imageSmoothingEnabled;
+      const L = look || {}, paint = L.dbody || '', fc = L.dflame || '', cv = droneTint(im, paint, fc, id + fi + '|' + paint + '|' + fc, D.DRONES[id].lumK), w = 84, h = w * cv.height / cv.width, sm = ctx.imageSmoothingEnabled;
+      if (D.DRONES[id].nz) droneFlame(ctx, x - w / 2 + 3, y + bob - h / 2, h, D.DRONES[id].nz, fc || '#2fe6ff', t, n);   /* 第 50 輪：夜鶯／聖騎士的尾部噴射火焰（顏色跟著「噴火」） */
       ctx.imageSmoothingEnabled = true; ctx.drawImage(cv, x - w / 2, y + bob - h / 2, w, h); ctx.imageSmoothingEnabled = sm;
     } else {   // 圖還沒載好：簡單的方塊無人機
       ctx.fillStyle = (look || {}).dbody || '#4a5160'; ctx.fillRect(x - 28, y + bob - 12, 56, 24); ctx.fillStyle = (look || {}).dflame || '#2fe6ff'; ctx.fillRect(x - 36, y + bob - 4, 8, 8);

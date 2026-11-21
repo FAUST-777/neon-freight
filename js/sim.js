@@ -240,8 +240,8 @@ sim.addRep = function (S, fac, n) { if (!fac || S.rep[fac] == null) return 0; co
 sim.repTier = r => (r >= 60 ? '盟友' : r >= 30 ? '信任' : r >= 10 ? '友好' : r > -10 ? '中立' : r > D.REP_BAN ? '冷淡' : '敵對');
 
 // ---------------- 任務 ----------------
-const HAZ_EASY = ['pirate', 'aster', 'chase', 'pirate', 'aster', 'alien'];
-const HAZ_HARD = ['hole', 'alien', 'alien', 'storm', 'blockade', 'chase', 'pirate', 'aster', 'ghost', 'ghost', 'siege', 'siege'];   // 第 11 輪：加包圍戰
+const HAZ_EASY = ['pirate', 'aster', 'chase', 'pirate', 'aster', 'alien', 'kite', 'heavy'];   /* 第 50 輪：加新海盜 */
+const HAZ_HARD = ['hole', 'alien', 'alien', 'storm', 'blockade', 'chase', 'pirate', 'aster', 'ghost', 'ghost', 'siege', 'siege', 'kite', 'heavy'];   // 第 11 輪：加包圍戰
 sim.genMission = function (S, fac, easy, beg) {
   const here = S.station;
   const dests = D.STATIONS.filter(s => s.id !== here);
@@ -284,7 +284,7 @@ sim.storyMission = function (S) {
   const sm = D.STORY[S.story];
   if (!sm || S.done < sm.need) return null;
   const to = sm.toN ? sm.to : sm.to === S.station ? 'k77' : sm.to;
-  return { id: 'story' + S.story, story: S.story, fac: sm.fac, org: sm.org, toN: sm.toN, aliens: sm.aliens, title: sm.title, to, cargo: sm.cargo, wt: sm.wt, diff: sm.diff, stages: sim.calmRule(sm.stages, sm.diff), dist: sm.dist || D.dist(S.station, to), cold: sm.cold || 0, reward: sm.reward, tag: '劇情' };
+  return { id: 'story' + S.story, story: S.story, fac: sm.fac, org: sm.org, toN: sm.toN, aliens: sm.aliens, title: sm.title, to, cargo: sm.cargo, wt: sm.wt, diff: sm.diff, stages: sim.calmRule(sm.stages, sm.diff), dist: sm.dist || D.dist(S.station, to), cold: sm.cold || 0, reward: sm.reward * D.STORY_REWARD_K, tag: '劇情' };   /* 第 50 輪：主線獎金 ×2 */
 };
 // 第 15 輪：平穩航行最多一次、中等以上沒有（劇情任務也套用）
 sim.calmRule = (st, diff) => { let seen = false; const o = st.filter(s => { if (s !== 'cruise') return true; if (diff >= 5 || seen) return false; seen = true; return true; }); return o.length ? o : ['pirate']; };
@@ -314,6 +314,8 @@ function mkEnemy(R, type, front, mul) {
   const hm = A ? A.hp : 1, dm = A ? A.dmg : 1;
   const e = { type, sp: A && A.id, n: A ? A.n : E.n, hp: E.hp * ks * hm * mul, dmg: E.dmg * (0.7 + ks * 0.3) * dm * mul, cd: E.cd, acc: E.acc, range: E.range, eva: E.eva, spd: E.spd ? E.spd * (0.85 + ks * 0.15) : 0, kspd: (E.kspd || 0) * (0.85 + ks * 0.15), hold: E.hold || 0, loot: E.loot || 1, t: rnd(0.5, 1), alive: true };
   e.max = e.hp;
+  if (E.ship) { e.ship = E.ship; e.look = E.look; e.kite = E.kite || 0; e.armor = E.armor || 0; const dk = (0.7 + ks * 0.3) * mul;   /* 第 50 輪：零件海盜，每門武器各自開火 */
+    e.wpns = E.wpns.map(w => ({ id: w.id, type: D.PARTS[w.id].type, fxc: D.PARTS[w.id].fxc, range: w.range, cd: w.cd, acc: w.acc, dmg: w.dmg * dk, t: rnd(0.4, 1.4) })); }
   if (front) { e.d = 1400; if (type === 'alien') { e.hold = 90; e.spd = 0; } }
   else {
     e.d = type === 'chase' ? -260 : -330;
@@ -368,7 +370,7 @@ function bossMove(R, en, dt) {
   else if (en.kind === 'ranged') en.d = clamp(en.d + Math.max(-60, (en.spd * (1 + 0.3 * osc) - sp) * 0.8) * dt, D.MIN_D, 980);   /* 第 42 輪：最近 100，靠近最快 60/秒 */
   else en.d = en.d > en.hold ? Math.max(en.hold, en.d - 160 * dt) : Math.max(D.MIN_D, en.d - pushIn(sp, en.kspd || ((D.BOSSES[en.boss] || {}).anc ? 130 : 100)) * dt);   /* 第 42 輪：到定點後，比牠快就慢慢逼近 */
 }
-const WHY = { alien: '被異形撕裂了', blockade: '被封鎖衛星擊沉了', ghost: '被鬼盜船擊沉了', boss: '被 {n} 擊沉了' };
+const WHY = { alien: '被異形撕裂了', blockade: '被封鎖衛星擊沉了', ghost: '被鬼盜船擊沉了', kite: '被疾風飛彈海盜擊沉了', heavy: '被重裝堡壘海盜擊沉了', boss: '被 {n} 擊沉了' };
 function dropMats(R, en) {
   const tb = D.DROPS[en.boss ? 'boss' : en.type] || D.DROPS.other, got = [];
   const dk = R.adv ? R.adv.dropK : 1;   // 第 21 輪：冒險越久掉寶率越高
@@ -419,7 +421,8 @@ sim.step = function (R, dt) {
     else if (en.prac) { const P = R.prac; if (P.mode) { const v = P.mode === 'int' ? st.speed + 160 : Math.max(40, st.speed * 0.45); const mn = Math.min(P.mode === 'int' ? 260 : 380, Math.min(...st.wpns.map(w => w.range), 9999) * 0.9); en.d = Math.sign(en.d) * Math.max(mn, Math.abs(en.d) - v * dt); } }   /* 第 39 輪：靶船從遠到近，最近 260（射程更短的武器就再靠近一點），不會疊在船上 */
     else if (en.raid) { const away = en.d < en.hold; en.d = clamp(en.d + Math.max(-60, ((away ? en.spd : -en.spd) - st.speed) * 0.8) * dt, D.MIN_D, 1500); }   /* 第 42 輪：最近 100、靠近最快 60/秒 */   /* 第 33 輪：你一直追；對方想保持 hold 的距離 */
     else {
-      if (en.d > 0) en.d = en.d > en.hold || en.hold <= D.MIN_D ? Math.max(en.hold, en.d - 150 * dt) : Math.max(D.MIN_D, en.d - pushIn(st.speed, en.kspd) * dt);   /* 第 42 輪：到定點後，比牠快就慢慢逼近到 100 */                 // 前方：慢慢逼近到自己的射程
+      if (en.d > 0 && en.kite && en.d < en.hold && st.speed <= en.kspd) en.d = Math.min(en.hold, en.d + 70 * dt);   /* 第 50 輪：風箏海盜——你追不上牠就往後退回原本的距離 */
+      else if (en.d > 0) en.d = en.d > en.hold || en.hold <= D.MIN_D ? Math.max(en.hold, en.d - 150 * dt) : Math.max(D.MIN_D, en.d - pushIn(st.speed, en.kspd) * dt);   /* 第 42 輪：到定點後，比牠快就慢慢逼近到 100 */                 // 前方：慢慢逼近到自己的射程
       else en.d += (en.spd - st.speed) * dt;                                    // 後方追兵：比速度
       if (en.d < -1150) { en.alive = false; en.gone = 1; R.fx.push({ k: 'txt', v: G.t('成功甩掉了！'), t: 0, c: '#7cff4f' }); return; }
       if (en.d < 0 && en.d > -40) en.d = -40;
@@ -427,7 +430,7 @@ sim.step = function (R, dt) {
     if (en.wpns) {   /* 第 33 輪：掠奪對手每一門武器各自開火 */
       en.wpns.forEach(w => { w.t -= dt; if (Math.abs(en.d) > w.range || w.t > 0) return; w.t = w.cd * rnd(0.9, 1.1);
         const hit = Math.random() < Math.max(0.02, w.acc - (en.blind > 0 ? 0.15 : 0)) * (1 - st.eva / 100), mis = w.type === 'missile';   /* 第 47 輪：致盲 -15% */
-        R.shots.push({ en: 1, src: en, from: en.d, to: 0, t: 0, dur: mis ? 1.5 : w.type === 'main' ? 0.4 : 0.22, wid: w.id, hit, dmg: w.dmg * (1 - Math.min(0.5, st.armor * 0.03)) * (en.stun > 0 ? 0.8 : 1), kind: mis ? 'bmis' : 'laser', fxc: w.fxc }); });   /* 第 47 輪：震盪 -20% */   /* 傷害已依你的 HP 校正：裝甲改成百分比減傷（每點 3%，最多 50%），沒有每發最少 1 點 */
+        R.shots.push({ en: 1, src: en, from: en.d, to: 0, t: 0, dur: mis ? 1.5 : w.type === 'main' ? 0.4 : 0.22, wid: w.id, hit, dmg: (en.raid ? w.dmg * (1 - Math.min(0.5, st.armor * 0.03)) : dmgAfterArmor(w.dmg, st.armor)) * (en.stun > 0 ? 0.8 : 1), kind: mis ? 'bmis' : 'laser', fxc: w.fxc }); });   /* 第 47 輪：震盪 -20% */   /* 傷害已依你的 HP 校正：裝甲改成百分比減傷（每點 3%，最多 50%），沒有每發最少 1 點 */
       return;
     }
     en.t -= dt;

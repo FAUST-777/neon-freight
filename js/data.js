@@ -93,7 +93,7 @@ D.PARTS = {
   // 貨倉
   c_small: { slot: 'cargo', n: '小貨艙', v: 0, w: 6, cap: 20, cost: 0, d: '大概塞得下二十噸貨。' },
   c_std:   { slot: 'cargo', n: '標準貨櫃艙', v: 1, w: 10, cap: 40, cost: 3800, d: '兩排標準貨櫃。' },
-  c_cold:  { slot: 'cargo', n: '冷凍生醫艙', v: 2, w: 10, cap: 45, cold: 1, cost: 7500, d: '零下 80 度的冷凍艙，生醫貨物不會壞。' },
+  c_cold:  { slot: 'cargo', n: '冷凍生醫艙', v: 2, w: 10, cap: 45, cold: 1, cost: 2077, d: '零下 80 度的冷凍艙，生醫貨物不會壞。' },
   c_kitchen:{ slot: 'cargo', n: '中央廚房貨艙', v: 2, w: 12, cap: 55, cold: 1, cost: 12000, fac: 'tsmc', rep: 20, d: '自帶冷凍和油炸設備，送到的時候炸雞還是熱的。' },
   c_mega:  { slot: 'cargo', n: '天空洞巨型礦艙', v: 3, w: 22, cap: 95, cost: 19000, fac: 'rift', rep: 30, d: '可以裝下一整座小山。' },
   // 武器：副炮
@@ -313,6 +313,8 @@ D.STAGES = {
   storm:    { n: '離子風暴', i: 'ϟ', bg: '#081a2a' },
   blockade: { n: '集團封鎖線', i: '▣', bg: '#1f1a06' },
   ghost:    { n: '鬼盜船', i: '💀', bg: '#0a1a16' },
+  kite:     { n: '疾風飛彈海盜', i: '🚀', bg: '#0b1a2a' },   // 第 50 輪
+  heavy:    { n: '重裝堡壘海盜', i: '🛡', bg: '#241a08' },   // 第 50 輪
   raid:     { n: '海盜掠奪', i: '🏴‍☠️', bg: '#1f0a1a' },   // 第 33 輪
   prac:     { n: '練習靶場', i: '🎯', bg: '#0a1420' },   // 第 39 輪
 };
@@ -327,6 +329,15 @@ D.ENEMY = {
   alien:    { n: '虛空異形', hp: 210, dmg: 16, cd: 1.6, acc: 0.7, range: 130, eva: 5, spd: 0 },   // 第 7 輪：血變多、速度跟你差不多（快的船甩得掉）、只有被追到很近才會被咬
   blockade: { n: '封鎖衛星', hp: 200, dmg: 12, cd: 1.5, acc: 0.65, range: 650, eva: 0, spd: 0, hold: 300, kspd: 30 },
   ghost:    { n: '鬼盜船', hp: 320, dmg: 17, cd: 0.95, acc: 0.72, range: 540, eva: 14, spd: 0, hold: 260, loot: 2.2, kspd: 120 },   // 高級海盜：更強更硬、戰利品多
+  // 第 50 輪：零件組成的新海盜（ship＝外觀；wpns＝各自開火的武器，dmg 跟著難度放大）
+  kite:     { n: '疾風飛彈海盜', hp: 60, dmg: 0, cd: 1, acc: 0.85, range: 880, eva: 20, spd: 0, hold: 680, kspd: 190, kite: 1, loot: 1.5,   // 高速風箏：停在很遠的地方丟飛彈，你靠近牠就往後退（比牠快才逼得近）
+    ship: { hull: 'h_dart', bridge: 'b_cab', bow: 'w_spike', engine: 'e_twin', cargo: null, wpn: ['s_swarm', 's_chick', 's_spiral'] },
+    look: { hull: '#101c2c', trim: '#2fe6ff', glow: '#ff3b5c', stripe: 1, decal: '' },
+    wpns: [{ id: 's_swarm', dmg: 11, cd: 5.6, acc: 0.85, range: 880 }, { id: 's_chick', dmg: 11, cd: 5, acc: 0.85, range: 860 }, { id: 's_spiral', dmg: 13, cd: 6.2, acc: 0.85, range: 880 }] },
+  heavy:    { n: '重裝堡壘海盜', hp: 420, dmg: 0, cd: 1, acc: 0.7, range: 520, eva: 0, spd: 0, hold: 220, kspd: 25, armor: 8, loot: 2.2,   // 重型防禦：很慢、很硬（裝甲 8＝你的傷害 -24%），主炮＋副炮一起打
+    ship: { hull: 'h_haul', bridge: 'b_ai', bow: 'w_shield', engine: 'e_sail', cargo: null, wpn: ['m_rail', 'g_laser', 'g_laser'] },
+    look: { hull: '#3a2a14', trim: '#ffb03b', glow: '#ff6a2b', stripe: 2, decal: '' },
+    wpns: [{ id: 'm_rail', dmg: 15, cd: 2.2, acc: 0.7, range: 520 }, { id: 'g_laser', dmg: 4, cd: 0.6, acc: 0.6, range: 300 }, { id: 'g_laser', dmg: 4, cd: 0.6, acc: 0.6, range: 300 }] },
 };
 // 第 7 輪：異形種類（每次異形階段隨機一種；hp／dmg 是倍率）
 D.ALIENS = [
@@ -525,6 +536,7 @@ Object.assign(D.PARTS, {
   g_storm: { slot: 'wpn', type: 'gun', fxc: '#b57bff', n: '季夜離子連射砲', w: 1, range: 300, cd: 0.14, dmg: 8, acc: 0.74, cost: 0, gift: 1, as: 'g_fab', d: '季夜傭兵團的制式副炮。像離子風暴一樣停不下來。' },
   g_huang: { slot: 'wpn', type: 'gun', fxc: '#76ff03', n: '老黃 GPU 加速速射砲', w: 1, range: 300, cd: 0.12, dmg: 9, acc: 0.76, cost: 0, gift: 1, as: 'g_hose', d: '一萬個核心同時開火。老黃說：「買越多，省越多。」' },
 });
+D.STORY_REWARD_K = 2;   // 第 50 輪：主線任務獎金倍率
 D.STORY_WPN = ['s_nova', 's_hive', 'm_rail2', 'm_v', 'g_storm', 'g_huang'];   // 第 1～6 個主線任務各給一把
 // ---------------- ★ 陣營 Boss 進階零件（每個部位一個，多的給指揮艦橋、艦首）----------------
 Object.assign(D.PARTS, {
@@ -572,9 +584,9 @@ D.DRONES = {
   def: { n: '防禦無人機', cr: 40000, mat: { scrap: 13, xeno: 3 }, fx: { armor: 5, palHeal: 1 },   // 第 48 輪：和聖騎士能力對調
     d: '裝甲 +5；HP 降到 50% 以下時自動修復 15% HP（冷卻 30 秒，每一段重新計算）' },
   // 第 47 輪：製作無人機（最多同時裝 2 台）
-  nite: { n: '夜鶯', cr: 60000, mat: { chip: 6, ecto: 4 }, gun: 'g_pulse', fx: {},
+  nite: { n: '夜鶯', cr: 60000, mat: { chip: 6, ecto: 4 }, gun: 'g_pulse', fx: {}, nz: [0.416, 0.674], lumK: 40,   // 第 50 輪：nz＝尾部兩個噴嘴的高度（圖高的比例），畫噴射火焰；lumK＝機身很暗，調色時加亮
     d: '飛彈命中 5% 讓敵人「震盪」5 秒（受到傷害 +10%、造成傷害 -20%）；主炮命中 5% 讓敵人「致盲」5 秒（命中率 -15%）；副炮命中 1% 讓敵人「出血」5 秒（每秒固定 50 傷害，不疊加）；另外多一門「7.7mm 脈衝機砲」（不佔武器格和容量）' },
-  pal: { n: '聖騎士', cr: 60000, mat: { scrap: 12, core: 1 }, fx: { repair: 2, armor: 1, lowDef15: 50 },   // 第 48 輪：和防禦無人機能力對調
+  pal: { n: '聖騎士', cr: 60000, mat: { scrap: 12, core: 1 }, nz: [0.382, 0.618], lumK: 40, fx: { repair: 2, armor: 1, lowDef15: 50 },   // 第 48 輪：和防禦無人機能力對調
     d: '航行中維修 +2/秒、裝甲 +1、HP 降到 15% 以下受到的傷害 -50%' },
 };
 D.DRONE_MAX = 2;   // 第 47 輪：同時最多裝 2 台
@@ -593,8 +605,8 @@ D.ADV = {
   mult: w => Math.round((1 + (w - 1) * 0.3) * 10) / 10,   // 報酬倍率：1.0、1.3、1.6…第 10 輪 3.7
   dropK: w => 1 + (w - 1) * 0.1,                  // 素材掉落機率倍率
   petP: w => Math.min(0.5, 0.06 + (w - 1) * 0.03),// 每輪結束、每打倒一隻異形，拿到寵物的機率
-  EASY: ['pirate', 'chase', 'alien', 'pirate', 'aster', 'siegeP'],
-  HARD: ['pirate', 'chase', 'alien', 'blockade', 'ghost', 'siege', 'siegeA', 'siegeP', 'aster', 'ghost', 'blockade'],
+  EASY: ['pirate', 'chase', 'alien', 'pirate', 'aster', 'siegeP', 'kite', 'heavy'],
+  HARD: ['pirate', 'chase', 'alien', 'blockade', 'ghost', 'siege', 'siegeA', 'siegeP', 'aster', 'ghost', 'blockade', 'kite', 'heavy'],
   BOSS_EARLY: ['robooct', 'mutant', 'smuggler', 'worm', 'chickmech', 'tanker', 'judge'],   // 第 7 輪前：陣營 Boss（比較弱）
 };
 D.FARM_UP = lv => 1000 * lv;   // Lv → Lv+1 的升級費（第 31 輪：1,000 起、每級 +1,000）
@@ -615,6 +627,8 @@ D.DROPS = {
   blockade: [['scrap', 1, 2, 4], ['chip', 0.6, 1, 2], ['plasma', 0.5, 1, 1]],
   alien:    [['xeno', 1, 1, 2], ['plasma', 0.2, 1, 1]],
   ghost:    [['ecto', 1, 1, 2], ['chip', 0.5, 1, 2], ['scrap', 0.6, 1, 2]],
+  kite:     [['scrap', 1, 1, 2], ['chip', 0.6, 1, 2], ['plasma', 0.4, 1, 1]],   // 第 50 輪
+  heavy:    [['scrap', 1, 3, 5], ['chip', 0.5, 1, 2], ['plasma', 0.4, 1, 1]],
   boss:     [['core', 1, 1, 1], ['plasma', 1, 2, 3], ['chip', 1, 2, 3], ['scrap', 1, 4, 6]],
   other:    [['scrap', 1, 1, 2], ['plasma', 0.3, 1, 1]],
 };
@@ -764,6 +778,8 @@ D.DEX = [
   { k: 'e_pirate', cr: 500, d: '最常見的海盜。會在前方攔路，停在約 240 的距離開火；30 秒打不掉就會自己撤退。你的速度比它快，就能慢慢逼近。' },
   { k: 'e_chase', cr: 500, d: '從後面追上來的小快艇，速度跟你差不多。船夠快就能把它甩掉；太慢就會被貼到 40 的距離一直咬。' },
   { k: 'e_blockade', cr: 600, d: '航道上的軍用封鎖衛星。HP 很厚、射程 650，停在 300 的距離不動；它幾乎不會移動，任何船都能慢慢靠過去。' },
+  { k: 'e_kite', cr: 700, d: '高速海盜：疾風快遞船殼＋三款飛彈。停在約 680 的遠處一直丟飛彈，你靠近牠就往後退；速度要比牠快（約 190 以上）才逼得近，或是用長射程武器打。HP 很低。' },
+  { k: 'e_heavy', cr: 700, d: '重型防禦海盜：重載船殼＋盾牌船首。速度很慢、裝甲 8（你的傷害 -24%）、HP 很厚，主炮和兩門副炮一起打。任何船都能逼近牠。' },
   { k: 'e_ghost', cr: 800, d: '高級海盜。半透明、閃避高、火力強，戰利品也比較多。要速度夠快才能逼近它。' },
   { k: 'a_nautilus', cr: 800, d: '在虛空裡漂流的巨大鸚鵡螺，殼很硬（HP ×1.25），攻擊比較弱。' },
   { k: 'a_squid', cr: 800, d: '長著發光觸手的星際烏賊，攻擊和 HP 都比一般異形高一點。' },

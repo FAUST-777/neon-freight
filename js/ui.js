@@ -60,9 +60,11 @@ function placeDockMe() {
 }
 // 第 18 輪：船體 HP 低於 80% → 星球碼頭、修船按鈕亮紅點
 const needRepair = () => S.hp < sim.stats(S).hp * 0.8;
+// 第 50 輪：任務板上有冷凍任務、但你沒有任何冷凍貨艙 → 星球碼頭和冷凍艙閃爍提示去買
+const needCold = () => ((S.missions || []).some(m => m.cold) || ((sim.storyMission(S) || {}).cold)) && !sim.stats(S).cold && !Object.keys(S.own).some(id => S.own[id] && D.PARTS[id] && D.PARTS[id].cold);
 function navs() {
   const lowHp = needRepair();
-  const b = ([id, ic, n]) => `<button data-nav="${id}" class="${UI.panel === id ? 'on' : ''} ${id === 'missions' && !S.stats.runs ? 'blink' : ''} ${(id === 'missions' && (sim.storyMission(S) || sim.bossMissions(S).length)) || (S.nw && S.nw[id]) || (id === 'market' && lowHp) || (id === 'colony' && sim.stkUp(S)) || (id === 'room' && (sim.achReady(S) || sim.dexReady(S))) ? 'dot' : ''}"><span class="ic">${ic}</span>${t(n)}</button>`;
+  const b = ([id, ic, n]) => `<button data-nav="${id}" class="${UI.panel === id ? 'on' : ''} ${(id === 'missions' && !S.stats.runs) || (id === 'market' && needCold()) ? 'blink' : ''} ${(id === 'missions' && (sim.storyMission(S) || sim.bossMissions(S).length)) || (S.nw && S.nw[id]) || (id === 'market' && lowHp) || (id === 'colony' && sim.stkUp(S)) || (id === 'room' && (sim.achReady(S) || sim.dexReady(S))) ? 'dot' : ''}"><span class="ic">${ic}</span>${t(n)}</button>`;
   $('#topnav').innerHTML = NAV_TOP.map(b).join('');
   $('#botnav').innerHTML = NAV_BOT.map(b).join('');
 }
@@ -109,6 +111,8 @@ function missionCard(m) {
     <div class="row small" style="margin-top:4px">${stageIcons(m)}<span class="sp"></span>${reps}</div>
     <div class="row" style="margin-top:6px"><span class="reasons">${bad.map(esc).join('・')}</span><span class="sp"></span><button class="primary" data-go="${m.id}" ${bad.length ? 'disabled' : ''}>${t('出發')} ▶</button></div></div>`;
 }
+// 第 50 輪：被隕石砸沉 → 提示要裝更多副炮（只有副炮能打碎隕石）
+const rockTip = out => (out.why === '被隕石砸沉了' ? `<div class="rocktip">☄️ <b>${t('武器不足，需要裝備更多副炮打隕石')}</b><small>${t('只有副炮能把隕石打碎；副炮越多、射速越快，越不會被砸到。')}</small></div>` : '');
 // 第 18 輪：修船按鈕（金額加 $、錢不夠提示、沒錢可免費維修，CD 300 秒）
 const freeLeft = () => Math.max(0, Math.ceil(((S.freeRepAt || 0) - Date.now()) / 1000));
 function repairUI(short) {
@@ -159,7 +163,8 @@ function partRow(id, mode) {
     btn = own ? (eq || D.START_PARTS.includes(id) ? `<span class="muted small">${t('已擁有')}</span>` : `<button data-sell="${id}">${t('賣出')} ${fmt(p.cost / 2)}</button>`)
       : lock ? `<span class="bad small">🔒 ${t('需要聲望 {n}', { n: p.rep })}</span>` : `<button class="primary" data-buy="${id}" ${S.cr < p.cost ? 'disabled' : ''}>💰 ${fmt(p.cost)}</button>`;
   }
-  return `<div class="part ${eq ? 'eq' : ''} ${p.gift ? 'giftp' : ''}"><img class="pthumb" src="${Dr.partURL(id, S.look)}" alt=""><div class="pi"><b>${fac ? D.logoSVG(p.fac, 16) + ' ' : ''}${t(p.n)}</b>${p.type ? ` <span class="tag small">${t(D.WTYPE_N[p.type])}</span>` : ''}${p.gift ? ` <span class="tag small warn">${t('獎勵')}</span>` : ''}${mode === 'yard' && UI.fresh && UI.fresh[id] ? ' <span class="tag small newt">NEW</span>' : ''}<div class="sxs">${STAT_LINE(p)}${eq ? '' : partDelta(id)}</div><small>${t(p.d)}</small></div>${btn}</div>`;
+  const coldB = mode === 'shop' && id === 'c_cold' && !S.own[id] && needCold();   /* 第 50 輪 */
+  return `<div class="part ${eq ? 'eq' : ''} ${p.gift ? 'giftp' : ''} ${coldB ? 'coldb' : ''}"><img class="pthumb" src="${Dr.partURL(id, S.look)}" alt=""><div class="pi"><b>${fac ? D.logoSVG(p.fac, 16) + ' ' : ''}${t(p.n)}</b>${p.type ? ` <span class="tag small">${t(D.WTYPE_N[p.type])}</span>` : ''}${p.gift ? ` <span class="tag small warn">${t('獎勵')}</span>` : ''}${mode === 'yard' && UI.fresh && UI.fresh[id] ? ' <span class="tag small newt">NEW</span>' : ''}${coldB ? ` <span class="tag small newt">❄ ${t('冷凍任務需要')}</span>` : ''}<div class="sxs">${STAT_LINE(p)}${eq ? '' : partDelta(id)}</div><small>${t(p.d)}</small></div>${btn}</div>`;
 }
 function statsBox(st) {
   const over = st.free < 0;
@@ -185,7 +190,7 @@ function pYard() {
   let list = '';
   if (UI.tab === 'drone') {
     list = Object.entries(D.DRONES).map(([id, dd]) => { const own = (S.drones || {})[id], on = sim.droneOn(S, id);
-      return `<div class="part ${on ? 'eq' : ''} ${own ? '' : 'lockp'}"><canvas class="pthumb" width="96" height="64" data-dronei="${id}"></canvas><div class="pi"><b>${t(dd.n)}${on ? ` <span class="tag small">${t('裝備中')}</span>` : ''}</b><span class="sxs">${chip('c-fire', t(dd.d))}</span><small class="muted">${on ? t(sim.dronesOn(S).indexOf(id) === 0 ? '先裝上的，飛在飛船後方' : '後裝上的，飛在飛船前方') : t('無人機最多同時裝 {n} 台', { n: D.DRONE_MAX })}</small></div>${!own ? `<span class="muted small">🔒 ${t('到「星球殖民」的無人機建造場製作')}</span>` : `<button class="${on ? '' : 'primary'}" data-dronetg="${id}">${on ? t('卸下') : t('裝上')}</button>`}</div>`; }).join('')
+      return `<div class="part ${on ? 'eq' : ''} ${own ? '' : 'lockp'}"><canvas class="pthumb" width="96" height="64" data-dronei="${id}"></canvas><div class="pi"><b>${t(dd.n)}${on ? ` <span class="tag small">${t('裝備中')}</span>` : ''}</b><span class="sxs">${chip('c-fire', t(dd.d))}</span><small class="muted">${on ? t(sim.dronesOn(S).indexOf(id) === 0 ? '先裝上的，飛在飛船後方' : '後裝上的，飛在飛船前方') : t('無人機最多同時裝 {n} 台', { n: D.DRONE_MAX })}</small></div>${!own ? `<span class="muted small dlock">🔒 ${t('到「星球殖民」的無人機建造場製作')}</span>` : `<button class="${on ? '' : 'primary'}" data-dronetg="${id}">${on ? t('卸下') : t('裝上')}</button>`}</div>`; }).join('')
       + `<p class="muted small">${t('無人機不佔武器格和容量。機身和噴火的顏色在「外觀 → 無人機顏色」調整。')}</p>`;
   } else if (UI.tab === 'look') {
     const L = S.look, sw = (k, arr) => `<button class="${!L[k] ? 'on' : ''}" data-look="${k}" data-v="">${t('原色')}</button>` + arr.map(c => `<button class="swatch ${L[k] === c ? 'on' : ''}" style="background:${c}" data-look="${k}" data-v="${c}"></button>`).join('');   // 第 14 輪：原色＝美術圖不染
@@ -468,10 +473,10 @@ function pRoom() {
   const RM = S.room, pf = sim.petFx(S), on = RM.on, own = Object.keys(D.PETS).concat(Object.keys(RM.cp || {})).filter(id => RM.pets[id]), skin = D.ROOMS.find(r => r.id === RM.skin) || D.ROOMS[0];
   const fxOn = id => (pf.find(x => x.id === id) || {}).on;
   return `<div class="brow"><button class="primary ${sim.achReady(S) ? 'dot' : ''}" data-medals>🏅 ${t('勳章盒')}　${D.ACH.filter(a => (S.ach || {})[a.id]).length}/${D.ACH.length}</button><button class="primary ${sim.dexReady(S) ? 'dot' : ''}" data-dex>📖 ${t('怪物圖鑑')}　${D.DEX.filter(x => sim.dexOf(S).seen[x.k]).length}/${D.DEX.length}</button></div><div class="room"><img src="assets/room/${skin.id}.webp" alt=""><canvas id="roomCv" width="${ROOM_W}" height="${ROOM_H}"></canvas></div>
-    <div class="row small roomsum"><span>🐾 ${t('船上的寵物')} <b>${on.length}/${D.PET_ON}</b></span><span>🌙 ${t('離線收入')} <b class="money">+${fmt(sim.petRate(S))}</b> ${t('星幣／分鐘')}</span><span class="muted">${t('已收集 {a}/{b}', { a: own.length, b: Object.keys(D.PETS).length })}</span></div>
+    <div class="row small roomsum"><span>🐾 ${t('船上的寵物')} <b>${on.length}/${D.PET_ON}</b></span><span>🌙 ${t('離線收入')} <b class="money">+${fmt(sim.petRate(S))}</b> ${t('星幣／分鐘')} <small class="muted">${t('（每隻寵物 +{n} 星幣／分鐘，自選寵物 +{b}）', { n: D.PETS[Object.keys(D.PETS)[0]].inc, b: D.PET_BOSS_INC })}</small></span><span class="muted">${t('已收集 {a}/{b}', { a: own.length, b: Object.keys(D.PETS).length })}</span></div>
     <div class="card"><h3>🎨 ${t('房間風格')}<span class="muted small">${t('免費切換')}</span></h3><div class="rooms">${D.ROOMS.map(r => `<button data-rskin="${r.id}" class="${RM.skin === r.id ? 'on' : ''}"><img src="assets/room/${r.id}_s.webp" alt=""><span>${t(r.n)}</span></button>`).join('')}</div></div>
     <p class="muted small">${t('帶上船的寵物（最多 {n} 隻）會發揮特殊能力（同樣的能力不會疊加），而且在你離線的時候自己去打工賺星幣（最多算 {h} 小時）。完成任務有機會遇到新寵物，打倒異形一定會遇到。', { n: D.PET_ON, h: D.OFFLINE_MAX_H })}</p>
-    <div class="pets">${own.map(id => { const p = sim.pet(S, id), ob = on.includes(id); return `<div class="petc ${ob ? 'onb' : ''} ${ob && !fxOn(id) ? 'dup' : ''} ${p.star ? 'star' : ''}"><canvas width="128" height="96" data-petic="${sim.petSp(S, id)}"></canvas><div><b>${p.star ? '★' : ''}${t(p.n)}</b><span class="sxs">${chip('c-acc', t(p.d))}${chip('c-cap', '🌙 +' + p.inc + '/' + t('分'))}</span>${ob ? (fxOn(id) ? `<span class="tag small rolet">${t('在船上')}</span>` : `<span class="tag small">${t('能力重複（無效）')}</span>`) : ''}</div>
+    <div class="pets">${own.map(id => { const p = sim.pet(S, id), ob = on.includes(id); return `<div class="petc ${ob ? 'onb' : ''} ${ob && !fxOn(id) ? 'dup' : ''} ${p.star ? 'star' : ''}"><canvas width="128" height="96" data-petic="${sim.petSp(S, id)}"></canvas><div><b>${p.star ? '★' : ''}${t(p.n)}</b><span class="sxs">${chip('c-acc', t(p.d))}</span>${ob ? (fxOn(id) ? `<span class="tag small rolet">${t('在船上')}</span>` : `<span class="tag small">${t('能力重複（無效）')}</span>`) : ''}</div>
       ${ob ? `<button data-petoff="${id}">${t('放下船')}</button>` : `<button class="primary" data-peton="${id}" ${on.length >= D.PET_ON ? 'disabled' : ''}>${t('帶上船')}</button>`}</div>`; }).join('') || `<span class="muted small">${t('還沒有寵物，完成任務就會遇到。')}</span>`}</div>`;
 }
 function drawDroneIcons(root) { root.querySelectorAll('canvas[data-dronei]').forEach(cv => { const c = cv.getContext('2d'); c.clearRect(0, 0, cv.width, cv.height); c.save(); c.translate(cv.width / 2, cv.height / 2); c.scale(0.95, 0.95); Dr.drones(c, { [cv.dataset.dronei]: 1 }, S.look, 0.1, [0, 0]); c.restore(); }); }
@@ -802,6 +807,7 @@ function dexDraw(cv, k, tm) {
   c.save(); c.translate(W / 2, H / 2 + Math.sin(tm * 1.6) * 2);
   const id = k.slice(2);
   if (k === 'e_pirate' || k === 'e_chase') { c.scale(-0.42, 0.42); Dr.ship(c, Dr.PIRATE, Dr.PIRATE_LOOK, tm, { flame: 1 }); }
+  else if (k[0] === 'e' && D.ENEMY[id] && D.ENEMY[id].ship) { const E = D.ENEMY[id]; c.scale(-0.4, 0.4); Dr.ship(c, E.ship, E.look, tm, { flame: E.kite ? 1.5 : 0.8 }); }   /* 第 50 輪 */
   else if (k === 'e_ghost') { c.globalAlpha = 0.75 + Math.sin(tm * 9) * 0.1; c.scale(-0.42, 0.42); Dr.ship(c, Dr.GHOST, Dr.GHOST_LOOK, tm, { flame: 1.2 }); }
   else if (k === 'e_blockade') { if (!Dr.sprite(c, 'e_blockade', tm, -1, 120)) Dr.tank(c, tm, 0.6); }
   else if (k[0] === 'a') { if (!Dr.sprite(c, k, tm, -1, 100)) { c.scale(-1, 1); Dr.alienSp(c, id, tm, 0.6); } }
@@ -860,7 +866,7 @@ function advFinish(ok) {
   UI.R = null; UI.mus = 'dock'; $('#runui').hidden = true; $('#topnav').hidden = false; $('#botnav').hidden = false;
   save(); topbar(); navs();
   const ml = matsLine(out.mats);
-  const head = ok ? `<h2>🏠 ${t('平安回港！')}</h2>` : `<h2 class="bad">💥 ${t('冒險失敗')}</h2><p>${t(out.why || '飛船被打沉了', { n: t(out.whyN || '') })}。${t('飛船被拖回港口，累積獎金只拿回 {p}，素材全部掉光。', { p: pct(D.ADV.FAIL_KEEP) })}</p>`;
+  const head = ok ? `<h2>🏠 ${t('平安回港！')}</h2>` : `<h2 class="bad">💥 ${t('冒險失敗')}</h2><p>${t(out.why || '飛船被打沉了', { n: t(out.whyN || '') })}。${t('飛船被拖回港口，累積獎金只拿回 {p}，素材全部掉光。', { p: pct(D.ADV.FAIL_KEEP) })}</p>${rockTip(out)}`;
   modal(`${head}<div class="sum"><span>${t('撐過的輪數')}</span><b>${out.waves}</b><span>${t('累積獎金')}</span><b class="money">${fmt(out.pot)}</b>${ok ? '' : `<span>${t('拿回')}</span><b class="money">${fmt(out.got)}</b>`}<span>${t('船員薪水')}</span><b class="bad">-${fmt(out.wage)}</b><span>${t('淨賺')}</span><b class="money">${fmt(out.cr)}</b><span>${t('擊破')}</span><b>${out.kills}</b><span>${t('打倒 Boss')}</span><b>${out.bosses}</b><span>${t('經驗')}</span><b class="good">+${out.xp}</b><span>${t('最佳紀錄')}</span><b>${t('{n} 輪', { n: out.best })}</b></div>
     ${(out.anc || []).map(g => `<p class="gift">🗿 ${t('擊倒古代 Boss「{n}」！獎金 {c} 星幣、外星遺跡碎片 ×{f}（已直接入帳）', { n: t(D.BOSSES[g.id].n), c: fmt(g.cr), f: g.n })}</p>`).join('')}${out.pets.length ? `<p class="small">${t('這趟拿到的寵物：')}${out.pets.map(g => (g.k === 'pet' ? '🐾' + t(D.PETS[g.id].n) : '🎁' + fmt(g.n))).join('、')}</p>` : ''}${ml ? `<p class="gift">🎒 ${t('素材存進戰利品倉庫：')}${ml}</p>` : ''}
     ${out.lvUp ? `<p class="lvup">⭐ ${t('升級！Lv.{n}，獲得 {p} 點能力點（點左上名字分配）', { n: S.lv, p: out.lvUp * D.LV_PTS })}</p>` : ''}<div class="brow"><button class="primary" data-close>${t('繼續')}</button></div>`, true);
@@ -906,7 +912,7 @@ function endRun() {
   const reps = Object.entries(out.rep).filter(([, n]) => n).map(([f, n]) => repTxt(f, n)).join('<br>');
   const body = out.win
     ? `<h2>✅ ${out.fboss ? t('Boss 討伐成功！') : t('貨物安全送達！')}</h2><div class="sum"><span>${t('報酬')}</span><b class="money">+${fmt(out.reward)}</b>${out.loot ? `<span>${t('戰利品／撿到的')}</span><b class="money">+${fmt(out.loot)}</b>` : ''}<span>${t('船員薪水')}</span><b class="bad">-${fmt(out.wage)}</b><span>${t('淨賺')}</span><b class="money">${fmt(out.cr)}</b><span>${t('擊破')}</span><b>${out.kills}</b><span>${t('目前停泊')}</span><b>${t(D.ST[S.station].n)}</b><span>${t('經驗')}</span><b class="good">+${out.xp}</b></div>`
-    : `<h2 class="bad">💥 ${t('任務失敗')}</h2><p>${t(out.why || '飛船被打沉了', { n: t(out.whyN || '') })}。${t('貨物全毀，飛船被拖回港口。')}</p><div class="sum"><span>${t('拖船費＋薪水')}</span><b class="bad">${fmt(out.cr)}</b><span>${t('經驗')}</span><b class="good">+${out.xp}</b></div>`;
+    : `<h2 class="bad">💥 ${t('任務失敗')}</h2><p>${t(out.why || '飛船被打沉了', { n: t(out.whyN || '') })}。${t('貨物全毀，飛船被拖回港口。')}</p>${rockTip(out)}<div class="sum"><span>${t('拖船費＋薪水')}</span><b class="bad">${fmt(out.cr)}</b><span>${t('經驗')}</span><b class="good">+${out.xp}</b></div>`;
   const g = out.gift, giftTxt = !g ? '' : g.k === 'pet' ? `<p class="gift">🐾 ${t('獲得寵物：{n}（{d}）', { n: t(D.PETS[g.id].n), d: t(D.PETS[g.id].d) })}</p>` : g.k === 'decor' ? `<p class="gift">🛋 ${t('獲得佈置品：{n}（到艦長室擺放）', { n: t(D.DECOR[g.id].n) })}</p>` : `<p class="gift">🎁 ${t('艦長室已經收集完了，改給 {n} 星幣', { n: fmt(g.n) })}</p>`;
   const ag = (out.alienGifts || []).map(x => x.k === 'pet' ? `<p class="gift">👾 ${t('打倒異形的獎勵：{n}（{d}）', { n: t(D.PETS[x.id].n), d: t(D.PETS[x.id].d) })}</p>` : x.k === 'decor' ? `<p class="gift">👾 ${t('打倒異形的獎勵：{n}', { n: t(D.DECOR[x.id].n) })}</p>` : `<p class="gift">👾 ${t('打倒異形的獎勵：{n} 星幣', { n: fmt(x.n) })}</p>`).join('');
   const bonus = (out.wpn ? `<p class="gift big">🎯 ${t('獲得主線獎勵武器：{n}！到「改造飛船 → 武器」裝上', { n: t(pn(out.wpn)) })}</p>` : '') + (out.part ? `<p class="gift big">🔩 ${t('獲得 Boss 進階零件：{n}！到「改造飛船」裝上', { n: t(pn(out.part)) })}</p>` : '') + (out.hero ? `<p class="gift big">👤 ${t('{n} 加入了你的船員！', { n: t(D.HEROES[out.hero].n) })}</p>` : '');
