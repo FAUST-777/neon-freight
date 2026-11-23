@@ -1511,4 +1511,5 @@ G.I18N.en = {
 "重裝堡壘海盜": "Fortress Pirate",
 "高速海盜：疾風快遞船殼＋三款飛彈。停在約 680 的遠處一直丟飛彈，你靠近牠就往後退；速度要比牠快（約 190 以上）才逼得近，或是用長射程武器打。HP 很低。": "Fast pirate: courier dart hull plus three missile launchers. It hangs back around 680 and keeps firing missiles, backing off when you approach. You need to be faster than it (about 190+) to close in, or use long-range weapons. Very low HP.",
 "（每隻寵物 +{n} 星幣／分鐘，自選寵物 +{b}）": "(each pet +{n} credits/min, custom pets +{b})",
+  "日本語": "日本語",
 };

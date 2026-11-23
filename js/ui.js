@@ -1102,7 +1102,7 @@ const otherGames = () => `<div class="ogames"><div class="oglabel">🎮 ${t('作
 function settingsModal() {
   const st = G.settings, v = st.bgmVol == null ? 50 : st.bgmVol;
   $('#modalBody').innerHTML = `<h2>⚙ ${t('系統設定')}</h2>
-    <div class="sgroup"><div class="slabel">🌐 ${t('語言 Language')}</div><div class="wrow">${G.LANGS.map(l => `<button data-lang="${l.id}" class="${st.lang === l.id ? 'on' : ''}">${l.n}</button>`).join('')}</div></div>
+    <div class="sgroup"><label class="slabel" for="languageSelect">🌐 ${t('語言 Language')}</label><div class="wrow"><select id="languageSelect" data-language>${G.LANGS.map(l => `<option value="${l.id}" lang="${l.html}"${st.lang === l.id ? ' selected' : ''}>${l.n}</option>`).join('')}</select></div></div>
     <div class="sgroup"><div class="slabel">🎵 ${t('背景音樂')}</div><div class="wrow"><label><input type="checkbox" data-bgmon ${st.bgmOn !== false ? 'checked' : ''}> ${t('開啟')}</label><span>🔊</span><input id="bgmVol" type="range" min="0" max="100" value="${v}" ${st.bgmOn === false ? 'disabled' : ''}><b id="bgmVolN">${v}</b></div>
       <p class="muted small">${t('全部是程式即時合成的原創合成波音樂。')}${G.BGM && G.BGM.current() ? `　♪ ${t(D.BGM_N[G.BGM.current()])}` : ''}</p></div>
     <div class="sgroup"><div class="slabel">☕ ${t('支持作者')}</div><p class="muted small">${t('喜歡這款遊戲的話，歡迎抖內請作者喝杯咖啡，讓星際貨運繼續開下去！')}</p><a class="donate" href="${D.DONATE_URL}" target="_blank" rel="noopener noreferrer">💖 ${t('抖內作者')}</a>${otherGames()}</div>
@@ -1175,7 +1175,6 @@ function onClick(e) {
   if (d.ppsp) { UI.pp.sp = d.ppsp; petPick(); return; }
   if (d.ppsk) { UI.pp.sk = d.ppsk; petPick(); return; }
   if ('ppok' in d) { const id = sim.addBossPet(S, UI.pp.sp, UI.pp.sk), p = sim.pet(S, id); UI.pp = null; closeModal(); save(); topbar(); toast(t('★{n} 加入艦長室！（{d}）', { n: t(p.n), d: t(p.d) }), 'good'); return; }
-  if (d.lang) { G.setLang(d.lang); applyLang(); return; }
   if ('set' in d) { settingsModal(); return; }
   if ('savedl' in d) { saveDownload(); return; }
   if ('savecopy' in d) { saveCopy(); return; }
@@ -1294,6 +1293,7 @@ function onClick(e) {
 }
 function onChange(e) {
   const el = e.target, d = el.dataset;
+  if ('language' in d) { G.setLang(el.value); applyLang(); $('#languageSelect').focus(); return; }
   if ('savefile' in d) { const f = el.files && el.files[0]; if (f) f.text().then(saveCheck); return; }
   if ('bgmon' in d) { G.settings.bgmOn = el.checked; G.saveSettings(); const v = $('#bgmVol'); if (v) v.disabled = !el.checked; if (G.BGM) G.BGM.update(); return; }
   if (d.lookc) { S.look[d.lookc] = el.value; save(); renderPanel(); return; }
