@@ -1513,3 +1513,12 @@ G.I18N.en = {
 "（每隻寵物 +{n} 星幣／分鐘，自選寵物 +{b}）": "(each pet +{n} credits/min, custom pets +{b})",
   "日本語": "日本語",
 };
+
+Object.assign(G.I18N["en"], {
+  "貓狗裝盔甲": "MeowWoof Armor Up"
+});
+
+Object.assign(G.I18N["en"], {
+  "語言 Language": "Language",
+  "個": ""
+});
