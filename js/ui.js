@@ -1094,11 +1094,7 @@ async function saveCheck(code) {
 function applyImport() { if (!UI.pendingSave) return; noSave = true; try { localStorage.setItem(G.SAVE_KEY, JSON.stringify(UI.pendingSave)); } catch (e) { noSave = false; toast(t('存檔代碼不正確'), 'bad'); return; } location.reload(); }
 
 // ---------------- 系統設定 ----------------
-const otherGames = () => `<div class="ogames"><div class="oglabel">🎮 ${t('作者其他遊戲')}</div><div class="oglist">
-  <a class="oglink" href="https://sky-rift-idle.vercel.app" target="_blank" rel="noopener noreferrer">☁️ ${t('天空裂洞物語')}</a>
-  <a class="oglink" href="https://meowoof-shop-2.vercel.app" target="_blank" rel="noopener noreferrer">🐱 ${t('喵汪星人吸貓擼狗店')}</a>
-  <a class="oglink" href="https://zombie-king.vercel.app" target="_blank" rel="noopener noreferrer">🧟 ${t('殭屍之王')}</a>
-  <a class="oglink" href="https://maldives-before-i-die.vercel.app" target="_blank" rel="noopener noreferrer">🏝️ ${t('死前去一趟馬爾地夫')}</a><a class="oglink" href="https://meowoof-knights.vercel.app" target="_blank" rel="noopener noreferrer">🛡️ ${t('貓狗裝盔甲')}</a></div></div>`;
+const otherGames = () => `<div class="ogames"><div class="oglabel">🎮 ${t('作者其他遊戲')}</div><div class="oglist"><a class="oglink" href="https://meowoof-knights.vercel.app" target="_blank" rel="noopener noreferrer">🛡️ ${t('貓狗裝盔甲')}</a><a class="oglink" href="https://meowoof-shop-2.vercel.app" target="_blank" rel="noopener noreferrer">🐱 ${t('喵汪星人吸貓擼狗店')}</a><a class="oglink" href="https://maldives-before-i-die.vercel.app" target="_blank" rel="noopener noreferrer">🏝️ ${t('死前去一趟馬爾地夫')}</a><a class="oglink" href="https://zombie-king.vercel.app" target="_blank" rel="noopener noreferrer">🧟 ${t('殭屍之王')}</a><a class="oglink" href="https://sky-rift-idle.vercel.app" target="_blank" rel="noopener noreferrer">☁️ ${t('天空裂洞物語')}</a><a class="oglink" href="https://floating-kingdom.vercel.app" target="_blank" rel="noopener noreferrer">🚢 ${t('浮空國度')}</a></div></div>`;
 function settingsModal() {
   const st = G.settings, v = st.bgmVol == null ? 50 : st.bgmVol;
   $('#modalBody').innerHTML = `<h2>⚙ ${t('系統設定')}</h2>

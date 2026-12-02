@@ -1,6 +1,7 @@
 // English（key＝繁中原文；新增字串後跑 node tools/i18n.js --missing 看還缺哪些）
 window.G = window.G || {}; G.I18N = G.I18N || {};
 G.I18N.en = {
+  "浮空國度": "Floating Kingdom",
 "星際貨運": "Star Freight",
 "語言 Language": "Language 語言",
 "繁體中文": "繁體中文", "简体中文": "简体中文",
