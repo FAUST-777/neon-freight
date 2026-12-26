@@ -1,7 +1,7 @@
 > ## 🎮 [立即遊玩《星際貨運》](https://star-freight-game.vercel.app)
 >
-> **遊戲名稱：** 星際貨運
-> **正式網址：** https://star-freight-game.vercel.app
+> **遊戲名稱：** 星際貨運<br>
+> **正式網址：** https://star-freight-game.vercel.app<br>
 > **開發日期：** 2026-11-15 開始開發（最近更新 2026-12-02）
 
 # 星際貨運 STAR FREIGHT
